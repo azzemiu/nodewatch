@@ -9,6 +9,7 @@ export function setupSwagger(app: INestApplication): void {
       'REST API for infrastructure monitoring, incident management and IT team collaboration.',
     )
     .setVersion('0.1.0')
+    .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' })
     .build();
   SwaggerModule.setup('docs', app, () => SwaggerModule.createDocument(app, metadata), {
     customSiteTitle: 'Nodewatch API',

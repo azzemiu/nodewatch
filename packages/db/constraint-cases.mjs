@@ -20,7 +20,7 @@ export function defineConstraintTests(db) {
   before(async () => {
     await db.exec(`
     INSERT INTO "Workspace" VALUES ('${a}', 'A'), ('${b}', 'B');
-    INSERT INTO "User" VALUES ('${user}', 'engineer@example.test');
+    INSERT INTO "User" (id,email,"firstName","lastName") VALUES ('${user}','engineer@example.test','Test','Engineer');
     INSERT INTO "Membership" VALUES ('${a}', '${user}', 'MEMBER');
     INSERT INTO "Asset" ("workspaceId",id,name,kind) VALUES ('${a}','${asset}','Portal','SERVICE');
     INSERT INTO "Monitor" ("workspaceId","assetId",url) VALUES ('${a}','${asset}','https://portal.example.test');
@@ -30,6 +30,15 @@ export function defineConstraintTests(db) {
   `);
   });
 
+  test('an email address is unique regardless of case', async () => {
+    const sql = 'INSERT INTO "User" (id,email,"firstName","lastName") VALUES ($1,$2,$3,$4)';
+    await assert.rejects(db.query(sql, [id(9), 'engineer@example.test', 'A', 'B']), {
+      code: '23505',
+    });
+    for (const email of ['Engineer@example.test', ' engineer@example.test']) {
+      await assert.rejects(db.query(sql, [id(9), email, 'A', 'B']), { code: '23514' });
+    }
+  });
   test('a task cannot reference another workspace’s asset', async () => {
     await assert.rejects(
       db.query('INSERT INTO "Task" ("workspaceId",id,title,"assetId") VALUES ($1,$2,$3,$4)', [

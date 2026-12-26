@@ -7,7 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { TestServer } from '@nodewatch/db/testing';
 import { DatabaseService } from '../../src/database/database.service.js';
-import { readJson, startApp, testConfig } from '../support.js';
+import { readJson, startApp, TEST_JWT_SECRET, testConfig } from '../support.js';
 
 const MAIN = fileURLToPath(new URL('../../src/main.js', import.meta.url));
 
@@ -161,7 +161,13 @@ test('an outage changes readiness only, and the API recovers by itself', async (
 /** Runs the real entry point in its own process. */
 function spawnApi(env: Record<string, string>) {
   const child = spawn(process.execPath, [MAIN], {
-    env: { ...process.env, NODE_ENV: 'production', LOG_LEVEL: 'info', ...env },
+    env: {
+      ...process.env,
+      NODE_ENV: 'production',
+      LOG_LEVEL: 'info',
+      AUTH_JWT_SECRET: TEST_JWT_SECRET,
+      ...env,
+    },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let output = '';
@@ -178,15 +184,16 @@ test('the process stops with a clear message when the configuration is invalid',
   const { exited, output } = spawnApi({
     NODEWATCH_DATABASE_URL: 'mysql://user:database-secret@localhost/x',
     API_PORT: 'abc',
+    AUTH_JWT_SECRET: 'jwt-secret',
     CORS_ORIGIN: '',
   });
   const [code] = await exited;
   assert.equal(code, 1);
   assert.match(output(), /Invalid configuration:/);
-  for (const name of ['API_PORT', 'CORS_ORIGIN', 'NODEWATCH_DATABASE_URL']) {
+  for (const name of ['API_PORT', 'AUTH_JWT_SECRET', 'CORS_ORIGIN', 'NODEWATCH_DATABASE_URL']) {
     assert.ok(output().includes(`- ${name} `), name);
   }
-  assert.doesNotMatch(output(), /database-secret/);
+  assert.doesNotMatch(output(), /database-secret|jwt-secret/);
 });
 
 test(

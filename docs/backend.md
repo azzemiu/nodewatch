@@ -1,6 +1,6 @@
 # Backend
 
-The API is a NestJS 12 application in `apps/api`. It provides the technical foundation: configuration, database access, error handling, logging, health checks and documentation. It has no business endpoints, authentication or WebSocket support yet.
+The API is a NestJS 12 application in `apps/api`. It provides the technical foundation: configuration, database access, error handling, logging, health checks and documentation, as well as [authentication](authentication.md). It has no workspace or monitoring endpoints and no WebSocket support yet.
 
 ## Quick start
 
@@ -11,13 +11,14 @@ npm run db:deploy
 npm run dev:api
 ```
 
-The API then answers at `http://localhost:3000/api/v1/health`, and its documentation is at `http://localhost:3000/docs`. No environment file is needed for local development.
+The API then answers at `http://localhost:3000/api/v1/health`, and its documentation is at `http://localhost:3000/docs`. `dev:api` generates the only required setting, a signing secret, in `apps/api/.env`.
 
 ## Commands
 
 | Command                | Purpose                                                                   |
 | ---------------------- | ------------------------------------------------------------------------- |
 | `npm run dev:api`      | Start the API and restart it when a file in `apps/api/src` changes        |
+| `npm run api:setup`    | Generate the signing secret, unless there is one. `dev:api` runs it       |
 | `npm run build:api`    | Generate the database client and compile the database package and the API |
 | `npm run start:api`    | Start the compiled API. Run `build:api` first                             |
 | `npm run test:api`     | Run the tests that need no database or Docker                             |
@@ -41,6 +42,8 @@ apps/api/src/
     validation/    Global validation of request data
     openapi/       Swagger setup
   modules/
+    auth/          Accounts, sessions and the guard that protects all endpoints
+    users/         Account storage
     health/        Liveness and readiness endpoints
 ```
 
@@ -48,21 +51,22 @@ Each feature gets a directory in `modules/` with its module, controller, DTOs an
 
 ## Configuration
 
-Defaults suit local development. To change them, copy `apps/api/.env.example` to `apps/api/.env` or set variables in the shell, which take precedence. The API validates everything at startup. It lists all invalid settings by name, without their values, and stops.
+Defaults suit local development, except for `AUTH_JWT_SECRET`, which `npm run api:setup` generates. Change settings in `apps/api/.env` or in the shell, which takes precedence. `apps/api/.env.example` lists them all, and the [authentication guide](authentication.md#configuration) describes those that start with `AUTH_`. The API validates everything at startup. It lists all invalid settings by name, without their values, and stops.
 
-| Variable                         | Default                                  | Purpose                                                                                      |
-| -------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `NODE_ENV`                       | `development`                            | `development`, `test` or `production`                                                        |
-| `API_HOST`                       | `127.0.0.1`                              | Address to listen on. Use `0.0.0.0` inside a container                                       |
-| `API_PORT`                       | `3000`                                   | Port to listen on                                                                            |
-| `API_PREFIX`                     | `api`                                    | First part of every API path                                                                 |
-| `CORS_ORIGIN`                    | `http://localhost:5173`                  | Allowed browser origins, separated by commas. Required in production. A wildcard is rejected |
-| `LOG_LEVEL`                      | `debug` in development, otherwise `info` | `fatal`, `error`, `warn`, `info`, `debug` or `verbose`                                       |
-| `SWAGGER_ENABLED`                | `true` in development, otherwise `false` | Serve the documentation                                                                      |
-| `DATABASE_POOL_MAX`              | `10`                                     | Largest number of connections per process                                                    |
-| `DATABASE_CONNECTION_TIMEOUT_MS` | `5000`                                   | Time to wait for a connection                                                                |
-| `DATABASE_IDLE_TIMEOUT_MS`       | `30000`                                  | Time after which an unused connection is closed                                              |
-| `DATABASE_STATEMENT_TIMEOUT_MS`  | `15000`                                  | Time after which PostgreSQL cancels a statement                                              |
+| Variable                         | Default                                  | Purpose                                                                                                  |
+| -------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                       | `development`                            | `development`, `test` or `production`                                                                    |
+| `API_HOST`                       | `127.0.0.1`                              | Address to listen on. Use `0.0.0.0` inside a container                                                   |
+| `API_PORT`                       | `3000`                                   | Port to listen on                                                                                        |
+| `API_TRUSTED_PROXY_HOPS`         | `0`                                      | Number of reverse proxies in front of the API. [Rate limits](authentication.md#rate-limits) depend on it |
+| `API_PREFIX`                     | `api`                                    | First part of every API path                                                                             |
+| `CORS_ORIGIN`                    | `http://localhost:5173`                  | Trusted browser origins, separated by commas. Required in production. A wildcard is rejected             |
+| `LOG_LEVEL`                      | `debug` in development, otherwise `info` | `fatal`, `error`, `warn`, `info`, `debug` or `verbose`                                                   |
+| `SWAGGER_ENABLED`                | `true` in development, otherwise `false` | Serve the documentation                                                                                  |
+| `DATABASE_POOL_MAX`              | `10`                                     | Largest number of connections per process                                                                |
+| `DATABASE_CONNECTION_TIMEOUT_MS` | `5000`                                   | Time to wait for a connection                                                                            |
+| `DATABASE_IDLE_TIMEOUT_MS`       | `30000`                                  | Time after which an unused connection is closed                                                          |
+| `DATABASE_STATEMENT_TIMEOUT_MS`  | `15000`                                  | Time after which PostgreSQL cancels a statement                                                          |
 
 Set `NODE_ENV=production` in every deployment. Without it, the API uses development defaults, which include the public documentation.
 
@@ -115,17 +119,18 @@ Every error has the same structure:
 
 `errors` is present only for validation errors. Clients should use `code`, because messages can change.
 
-| Status | Code                    | Cause                                                     |
-| ------ | ----------------------- | --------------------------------------------------------- |
-| 400    | `VALIDATION_ERROR`      | The request data does not match the DTO                   |
-| 400    | `BAD_REQUEST`           | Another invalid request, such as malformed JSON           |
-| 401    | `UNAUTHORIZED`          | Authentication is required                                |
-| 403    | `FORBIDDEN`             | Access is denied                                          |
-| 404    | `NOT_FOUND`             | Unknown route or resource                                 |
-| 409    | `CONFLICT`              | Conflict with existing data, including unique constraints |
-| 413    | `PAYLOAD_TOO_LARGE`     | The body is too large                                     |
-| 500    | `INTERNAL_SERVER_ERROR` | Unexpected error                                          |
-| 503    | `DATABASE_UNAVAILABLE`  | PostgreSQL cannot be reached                              |
+| Status | Code                    | Cause                                                         |
+| ------ | ----------------------- | ------------------------------------------------------------- |
+| 400    | `VALIDATION_ERROR`      | The request data does not match the DTO                       |
+| 400    | `BAD_REQUEST`           | Another invalid request, such as malformed JSON               |
+| 401    | `UNAUTHORIZED`          | Authentication is required                                    |
+| 403    | `FORBIDDEN`             | Access is denied                                              |
+| 404    | `NOT_FOUND`             | Unknown route or resource                                     |
+| 409    | `CONFLICT`              | Conflict with existing data, including unique constraints     |
+| 413    | `PAYLOAD_TOO_LARGE`     | The body is too large                                         |
+| 429    | `RATE_LIMITED`          | Too many attempts. `Retry-After` contains the seconds to wait |
+| 500    | `INTERNAL_SERVER_ERROR` | Unexpected error                                              |
+| 503    | `DATABASE_UNAVAILABLE`  | PostgreSQL cannot be reached                                  |
 
 To send a specific code and message, throw `ApiException`. The text of all other exceptions is replaced with a general message, because it can contain request data or internal details. Stack traces are only logged.
 
@@ -162,7 +167,7 @@ Use the first to decide whether to restart a process and the second to decide wh
 
 ## Security
 
-Helmet sets the security headers, and CORS allows only the configured origins. There is no authentication and no rate limiting yet. Do not expose the API to a public network in this state.
+Helmet sets the security headers, and CORS allows only the configured origins. All endpoints require an access token, except those marked with `@Public()`. API responses are sent with `Cache-Control: no-store`. The [authentication guide](authentication.md) describes sessions, CSRF protection and rate limits. Endpoints other than registration, sign-in and refresh have no rate limit yet.
 
 ## API documentation
 
@@ -173,7 +178,7 @@ Swagger UI is at `/docs` and the OpenAPI document at `/docs-json`. Both are outs
 ```sh
 npm ci
 npm run build:api
-NODE_ENV=production CORS_ORIGIN=https://app.example.com npm run start:api
+NODE_ENV=production CORS_ORIGIN=https://app.example.com AUTH_JWT_SECRET=<secret> npm run start:api
 ```
 
 In PowerShell, set the variables with `$env:NODE_ENV = "production"` first. Provide the database through `NODEWATCH_DATABASE_URL`. A process manager should run `node dist/main.js` in `apps/api` directly, so that it receives the termination signal and shuts down cleanly.
@@ -188,6 +193,8 @@ In PowerShell, set the variables with `$env:NODE_ENV = "production"` first. Prov
 | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | `Invalid configuration`                                                | Correct the listed variables in the shell or in `apps/api/.env`                   |
 | `No database is configured`                                            | Run `npm run db:setup`, or set `NODEWATCH_DATABASE_URL`                           |
+| `AUTH_JWT_SECRET must be set`                                          | Run `npm run api:setup`, or set the variable                                      |
+| Every request answers 401                                              | Send an access token, or mark the endpoint with `@Public()`                       |
 | `The API port is already in use`                                       | Set `API_PORT` to a free port                                                     |
 | Readiness answers 503                                                  | Run `npm run db:status` and compare the port with the `target` in the startup log |
 | `Cannot find module '@nodewatch/db'` in the editor, lint or type check | Run `npm run build:db`                                                            |

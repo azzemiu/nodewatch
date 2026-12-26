@@ -16,6 +16,7 @@ import { IsInt, IsString, ValidateNested } from 'class-validator';
 import { AppModule } from '../../src/app.module.js';
 import type { AppConfig } from '../../src/config/app-config.js';
 import { DatabaseService } from '../../src/database/database.service.js';
+import { Public } from '../../src/modules/auth/decorators/public.decorator.js';
 import { captureOutput, readJson, type RunningApp, startApp, testConfig } from '../support.js';
 
 const ORIGIN = 'https://app.example.com';
@@ -45,6 +46,7 @@ class PageDto {
 }
 
 /** Endpoints that exist only in this test. */
+@Public()
 @Controller('example')
 class ExampleController {
   private readonly logger = new Logger('Example');
@@ -249,7 +251,8 @@ describe('without a database', () => {
   test('only configured origins may read responses', async () => {
     const allowed = await fetch(`${api}/health`, { headers: { Origin: ORIGIN } });
     assert.equal(allowed.headers.get('access-control-allow-origin'), ORIGIN);
-    assert.equal(allowed.headers.get('access-control-expose-headers'), 'X-Request-Id');
+    assert.equal(allowed.headers.get('access-control-allow-credentials'), 'true');
+    assert.equal(allowed.headers.get('access-control-expose-headers'), 'X-Request-Id,Retry-After');
 
     for (const origin of ['https://evil.example.com', `${ORIGIN}.evil.example.com`, 'null']) {
       const denied = await fetch(`${api}/health`, { headers: { Origin: origin } });

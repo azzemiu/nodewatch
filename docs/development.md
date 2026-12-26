@@ -45,7 +45,7 @@ Install dependencies in the workspace that uses them. Keep only repository-wide 
 
 ## Environment variables
 
-`npm run db:setup` generates `packages/db/.env` with the database settings. `apps/api/.env` is optional and changes the [API settings](backend.md#configuration). A `.env` file in the repository root is not read. The [database operations guide](database-operations.md#environment-configuration) lists the variables. Git ignores `.env` files. Never commit credentials.
+`npm run db:setup` generates `packages/db/.env` with the database settings. `npm run api:setup` generates `apps/api/.env` with the signing secret for access tokens. Other [API settings](backend.md#configuration) can be added there. A `.env` file in the repository root is not read. The [database operations guide](database-operations.md#environment-configuration) lists the variables. Git ignores `.env` files. Never commit credentials.
 
 ## TypeScript
 

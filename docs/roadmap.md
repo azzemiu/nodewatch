@@ -37,9 +37,16 @@ Each phase must leave the repository in a working state, with tests and document
 - Consistent error responses, request IDs and structured logs
 - Liveness and readiness endpoints, and OpenAPI documentation
 
+### Phase 04.1 — Authentication
+
+- Registration and sign-in with Argon2id password hashes
+- Short-lived access tokens and rotating refresh tokens with reuse detection
+- Session list, sign-out from one device or all devices, and automatic cleanup
+- Protected endpoints by default, CSRF protection and rate limits
+
 ## Planned
 
-1. **Access control.** Add sign-in, workspace creation and membership checks to the API. Test cross-workspace reads and writes.
+1. **Access control.** Add workspace creation, invitations and membership checks to the API. Test cross-workspace reads and writes.
 2. **Web application.** Add the React workspace switcher, equipment registry and Kanban board.
 3. **Monitoring worker.** Run scheduled HTTP checks against a controlled test service.
 4. **Incident response.** Automate incident creation, task ownership, notifications and confirmed recovery.

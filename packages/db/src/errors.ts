@@ -1,6 +1,9 @@
 import { Prisma } from './generated/prisma/client.js';
 
-/** Authentication, reachability, timeout, missing database, closed connection, busy pool. */
+/**
+ * Authentication, reachability, timeout, missing database, closed connection, busy pool, and
+ * transactions that could not start or finish in time.
+ */
 const UNAVAILABLE_PRISMA_CODES = new Set([
   'P1000',
   'P1001',
@@ -9,6 +12,7 @@ const UNAVAILABLE_PRISMA_CODES = new Set([
   'P1008',
   'P1017',
   'P2024',
+  'P2028',
 ]);
 
 const UNAVAILABLE_KINDS = new Set([

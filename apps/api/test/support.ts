@@ -7,12 +7,18 @@ import { type AppConfig, loadConfig } from '../src/config/app-config.js';
 /** Nothing listens on port 1, so connections are refused at once. */
 export const UNREACHABLE_DATABASE = 'postgresql://nodewatch:database-secret@127.0.0.1:1/nodewatch';
 
+/** Signs tokens in tests only. */
+export const TEST_JWT_SECRET = 'test-signing-secret-0123456789abcdef';
+
 /** Builds a configuration that does not depend on the shell or on local env files. */
 export function testConfig(
   env: Record<string, string> = {},
   databaseUrl: string = UNREACHABLE_DATABASE,
 ): AppConfig {
-  return loadConfig({ NODE_ENV: 'test', LOG_LEVEL: 'fatal', ...env }, () => databaseUrl);
+  return loadConfig(
+    { NODE_ENV: 'test', LOG_LEVEL: 'fatal', AUTH_JWT_SECRET: TEST_JWT_SECRET, ...env },
+    () => databaseUrl,
+  );
 }
 
 export interface RunningApp {

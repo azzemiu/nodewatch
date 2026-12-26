@@ -1,9 +1,13 @@
-# Initial database model
+# Database model
 
-The first migration defines eight models. Each account has a global ID. Operational records belong to a workspace. A composite foreign key includes the workspace identifier to prevent accidental links across tenants.
+The first migration defines eight models. The second adds sign-in data to accounts. Each account has a global ID. Operational records belong to a workspace. A composite foreign key includes the workspace identifier to prevent accidental links across tenants.
 
 ```mermaid
 erDiagram
+    User ||--o| PasswordCredential : "signs in with"
+    User ||--o{ Session : opens
+    Session ||--o{ RefreshToken : uses
+    RefreshToken |o--o| RefreshToken : replaces
     User ||--o{ Membership : joins
     Workspace ||--o{ Membership : includes
     Workspace ||--o{ Asset : owns
@@ -26,6 +30,17 @@ erDiagram
 - The primary task holds the response owner. A null assignee means Unassigned. Workspace membership alone does not prove write access. The API must verify role and scope on each access.
 - Resolution requires acknowledgement, recovery and resolution timestamps plus a nonblank outcome. Verifying consecutive successful checks and updating the primary task are responsibilities of the domain service.
 
+## Accounts and sessions
+
+These tables have no `workspaceId`, because one account can belong to several workspaces. The [authentication guide](authentication.md) explains how they are used.
+
+- `User.email` is stored trimmed and in lowercase. The CHECK constraint `user_email_normalized` rejects any other form, so the unique index ignores case.
+- `PasswordCredential` is optional. Accounts without one cannot sign in with a password.
+- `RefreshToken` stores a digest, never the token. `rotatedFromId` is unique, so a token has one successor at most.
+- Deleting an account deletes its credential and sessions, and deleting a session deletes its tokens. Memberships still prevent the deletion of an account.
+
+The migration keeps existing accounts. It normalizes their addresses, leaves their unknown names empty and uses the time of the migration as creation date. It stops without changes when two addresses differ only in case or surrounding spaces.
+
 ## Next migrations
 
-Add identities and sessions after choosing authentication. Add invitations, notification delivery and an append-only incident timeline before shipping the response workflow. Include workspace references in each new operational table. Review the generated SQL for preservation of custom checks and indexes. Prisma does not track CHECK constraints: `task_incident_reference`, `monitor_settings` and `resolution_evidence` exist only in the migration SQL. `npm run db:verify` checks them, as described in [database operations](database-operations.md#integrity-verification).
+Add invitations, notification delivery and an append-only incident timeline before shipping the response workflow. Include workspace references in each new operational table. Review the generated SQL for preservation of custom checks and indexes. Prisma does not track CHECK constraints: `task_incident_reference`, `monitor_settings`, `resolution_evidence` and `user_email_normalized` exist only in the migration SQL. `npm run db:verify` checks them, as described in [database operations](database-operations.md#integrity-verification).

@@ -41,6 +41,9 @@ describe('migrations', () => {
       'Incident',
       'Membership',
       'Monitor',
+      'PasswordCredential',
+      'RefreshToken',
+      'Session',
       'Task',
       'User',
       'Workspace',
@@ -65,7 +68,7 @@ describe('migrations', () => {
   });
 
   test('are verified without leaving rows behind', async () => {
-    for (const table of ['Workspace', 'Asset', 'Monitor', 'Incident', 'Task']) {
+    for (const table of ['User', 'Workspace', 'Asset', 'Monitor', 'Incident', 'Task']) {
       const { rows } = await client.query(`SELECT count(*)::int AS count FROM "${table}"`);
       assert.equal(rows[0].count, 0, table);
     }

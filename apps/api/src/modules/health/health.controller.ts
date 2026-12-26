@@ -1,4 +1,4 @@
-import { Controller, Get, Header } from '@nestjs/common';
+import { Controller, Get } from '@nestjs/common';
 import {
   ApiInternalServerErrorResponse,
   ApiOkResponse,
@@ -9,8 +9,10 @@ import {
 import { DatabaseUnavailableException } from '../../common/errors/api-exception.js';
 import { ErrorResponseDto } from '../../common/errors/error-response.dto.js';
 import { DatabaseService } from '../../database/database.service.js';
+import { Public } from '../auth/decorators/public.decorator.js';
 import { HealthDto, ReadinessDto } from './health.dto.js';
 
+@Public()
 @ApiTags('Health')
 @ApiInternalServerErrorResponse({ type: ErrorResponseDto, description: 'Unexpected error' })
 @Controller({ path: 'health', version: '1' })
@@ -18,7 +20,6 @@ export class HealthController {
   constructor(private readonly database: DatabaseService) {}
 
   @Get()
-  @Header('Cache-Control', 'no-store')
   @ApiOperation({ summary: 'Confirm that the API process is running' })
   @ApiOkResponse({ type: HealthDto })
   getHealth(): HealthDto {
@@ -26,7 +27,6 @@ export class HealthController {
   }
 
   @Get('ready')
-  @Header('Cache-Control', 'no-store')
   @ApiOperation({ summary: 'Confirm that the API can serve requests and reach PostgreSQL' })
   @ApiOkResponse({ type: ReadinessDto })
   @ApiServiceUnavailableResponse({ type: ErrorResponseDto, description: 'No database connection' })

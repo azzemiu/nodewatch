@@ -17,6 +17,10 @@ export const EXPECTED_CHECKS = {
     table: 'Task',
     definition: `CHECK ((((kind = 'PLANNED'::"TaskKind") AND ("incidentId" IS NULL)) OR ((kind <> 'PLANNED'::"TaskKind") AND ("assetId" IS NOT NULL) AND ("incidentId" IS NOT NULL))))`,
   },
+  user_email_normalized: {
+    table: 'User',
+    definition: `CHECK ((email = lower(btrim(email))))`,
+  },
 };
 
 export const EXPECTED_PARTIAL_INDEXES = {
@@ -116,6 +120,7 @@ export async function findBehaviorProblems(client) {
   const insertTask = `INSERT INTO "Task" ("workspaceId", id, title, kind, "assetId", "incidentId") VALUES ($1, $2, 'Probe', $3, $4, $5)`;
   const updateMonitor = `UPDATE "Monitor" SET "intervalSeconds" = $3, "timeoutMs" = $4, "expectedStatus" = $5 WHERE "workspaceId" = $1 AND "assetId" = $2`;
   const resolve = `UPDATE "Incident" SET state = 'RESOLVED', "acknowledgedAt" = $3, "recoveredAt" = $4, "resolvedAt" = $5, resolution = $6 WHERE "workspaceId" = $1 AND id = $2`;
+  const insertUser = `INSERT INTO "User" (id, email, "firstName", "lastName") VALUES ($1, $2, 'Probe', 'Probe')`;
   const now = new Date();
 
   await client.query('BEGIN');
@@ -177,6 +182,13 @@ export async function findBehaviorProblems(client) {
     ])) {
       await probe(label, rule, insertTask, [workspace, randomUUID(), kind, assetId, incidentId]);
     }
+
+    const email = `${randomUUID()}@probe.example.test`;
+    await probe('email in upper case', 'user_email_normalized', insertUser, [
+      randomUUID(),
+      email.toUpperCase(),
+    ]);
+    await probe('normalized email', null, insertUser, [randomUUID(), email]);
 
     const second = [workspace, asset, randomUUID()];
     await probe('second active incident', 'one_active_incident', insertIncident, second);

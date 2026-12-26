@@ -46,10 +46,62 @@ enum TaskKind {
   FOLLOW_UP
 }
 
+/// A global account. Access to operational data comes from memberships.
 model User {
-  id          String       @id @default(uuid()) @db.Uuid
-  email       String       @unique
-  memberships Membership[]
+  id              String              @id @default(uuid()) @db.Uuid
+  /// Lowercase and trimmed, enforced by the CHECK constraint user_email_normalized.
+  email           String              @unique
+  firstName       String
+  lastName        String
+  emailVerifiedAt DateTime?           @db.Timestamptz(3)
+  createdAt       DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime            @default(now()) @updatedAt @db.Timestamptz(3)
+  memberships     Membership[]
+  credential      PasswordCredential?
+  sessions        Session[]
+}
+
+/// Separate from User, so that ordinary account queries cannot return the hash.
+model PasswordCredential {
+  userId            String   @id @db.Uuid
+  passwordHash      String
+  passwordUpdatedAt DateTime @default(now()) @db.Timestamptz(3)
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+}
+
+/// One sign-in on one device. Its access and refresh tokens are valid only while it is.
+model Session {
+  id             String         @id @default(uuid()) @db.Uuid
+  userId         String         @db.Uuid
+  createdAt      DateTime       @default(now()) @db.Timestamptz(3)
+  lastActivityAt DateTime       @default(now()) @db.Timestamptz(3)
+  /// Absolute limit. Refreshing never changes it.
+  expiresAt      DateTime       @db.Timestamptz(3)
+  revokedAt      DateTime?      @db.Timestamptz(3)
+  userAgent      String?
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  refreshTokens  RefreshToken[]
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+/// Consumed tokens are kept until their session is deleted, to detect reuse.
+model RefreshToken {
+  id            String        @id @default(uuid()) @db.Uuid
+  sessionId     String        @db.Uuid
+  /// SHA-256 digest in hexadecimal. The token itself is never stored.
+  tokenDigest   String        @unique
+  createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+  expiresAt     DateTime      @db.Timestamptz(3)
+  consumedAt    DateTime?     @db.Timestamptz(3)
+  /// The token that was exchanged for this one. Unique, so a token has one successor at most.
+  rotatedFromId String?       @unique @db.Uuid
+  session       Session       @relation(fields: [sessionId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  rotatedFrom   RefreshToken? @relation("Rotation", fields: [rotatedFromId], references: [id], onDelete: NoAction, onUpdate: Restrict)
+  rotatedTo     RefreshToken? @relation("Rotation")
+
+  @@index([sessionId])
 }
 
 model Workspace {

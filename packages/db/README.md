@@ -2,7 +2,7 @@
 
 The Prisma schema, SQL migrations and constraint tests. The [database design](../../docs/database.md) explains the model.
 
-- `prisma/schema.prisma` defines eight models, scoped by workspace, and declares the partial unique indexes.
+- `prisma/schema.prisma` defines the operational models, scoped by workspace, and the global account and session models. It also declares the partial unique indexes.
 - `prisma.config.ts` sets the schema, migration and database locations.
 - `prisma/migrations/` holds the SQL. It includes CHECK constraints that the Prisma schema cannot express. Do not edit applied migrations.
 - `constraints.test.mjs` runs the constraint tests from `constraint-cases.mjs` in PGlite. `integration.test.mjs` runs them on PostgreSQL, together with migration and verification tests.

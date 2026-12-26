@@ -12,7 +12,8 @@
     "npm": ">=10"
   },
   "scripts": {
-    "dev:api": "npm run build:db && npm run dev --workspace @nodewatch/api",
+    "api:setup": "npm run setup --workspace @nodewatch/api",
+    "dev:api": "npm run api:setup && npm run build:db && npm run dev --workspace @nodewatch/api",
     "build:api": "npm run build:db && npm run build --workspace @nodewatch/api",
     "build:db": "npm run build --workspace @nodewatch/db",
     "start:api": "npm run start --workspace @nodewatch/api",

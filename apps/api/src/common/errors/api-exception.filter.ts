@@ -27,6 +27,7 @@ const DEFAULT_MESSAGES: Record<number, string> = {
   [HttpStatus.NOT_FOUND]: 'Resource not found',
   [HttpStatus.CONFLICT]: 'The request conflicts with existing data',
   [HttpStatus.PAYLOAD_TOO_LARGE]: 'The request body is too large',
+  [HttpStatus.TOO_MANY_REQUESTS]: 'Too many requests',
   [HttpStatus.INTERNAL_SERVER_ERROR]: 'An unexpected error occurred',
   [HttpStatus.SERVICE_UNAVAILABLE]: 'The service is temporarily unavailable',
 };

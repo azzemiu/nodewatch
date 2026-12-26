@@ -4,7 +4,7 @@ Infrastructure monitoring, incident response and team tasks in one workspace.
 
 Nodewatch is designed for IT teams that maintain services and equipment. When a service goes down, the team should see one incident, who owns the response, and what restored service last time. Engineers can also plan maintenance without reporting an outage.
 
-**Status** — Database design, executable constraints, the monorepo foundation and a local PostgreSQL environment are implemented. The NestJS API has its technical foundation and health endpoints, but no business features. The web app and monitoring worker are planned.
+**Status** — Database design, executable constraints, the monorepo foundation and a local PostgreSQL environment are implemented. The NestJS API provides registration, sign-in and session management, but no workspace or monitoring features. The web app and monitoring worker are planned.
 
 ## Objectives
 
@@ -16,15 +16,15 @@ Nodewatch is designed for IT teams that maintain services and equipment. When a 
 
 ## Technology stack
 
-| Area           | Technology                                   | Status                                    |
-| -------------- | -------------------------------------------- | ----------------------------------------- |
-| Database       | PostgreSQL, Prisma                           | Schema and migration implemented          |
-| Tooling        | npm workspaces, TypeScript, ESLint, Prettier | Implemented                               |
-| Web            | React, Vite, TypeScript                      | Planned                                   |
-| API            | NestJS, REST                                 | Foundation implemented, WebSocket planned |
-| Monitoring     | TypeScript worker                            | Planned                                   |
-| Infrastructure | Docker Compose                               | Local PostgreSQL implemented              |
-| Host agents    | Python                                       | Planned, after the MVP                    |
+| Area           | Technology                                   | Status                                        |
+| -------------- | -------------------------------------------- | --------------------------------------------- |
+| Database       | PostgreSQL, Prisma                           | Schema and migration implemented              |
+| Tooling        | npm workspaces, TypeScript, ESLint, Prettier | Implemented                                   |
+| Web            | React, Vite, TypeScript                      | Planned                                       |
+| API            | NestJS, REST                                 | Authentication implemented, WebSocket planned |
+| Monitoring     | TypeScript worker                            | Planned                                       |
+| Infrastructure | Docker Compose                               | Local PostgreSQL implemented                  |
+| Host agents    | Python                                       | Planned, after the MVP                        |
 
 Nodewatch is a modular monolith. Redis, RabbitMQ and AI services are not in use and will be considered only when a measured need appears.
 
@@ -33,7 +33,7 @@ Nodewatch is a modular monolith. Redis, RabbitMQ and AI services are not in use 
 ```text
 apps/
   web/        React application (planned)
-  api/        NestJS API (foundation)
+  api/        NestJS API (foundation and authentication)
   worker/     Monitoring worker (planned)
 packages/
   db/         Prisma schema, migrations, database client and tests
@@ -63,7 +63,7 @@ npm ci
 npm run check
 ```
 
-The database tests load the initial SQL migration into a disposable PostgreSQL database using PGlite. These tests need no local server, credentials or Docker installation. They check workspace references, repeated checks, incident uniqueness and recovery evidence.
+The database tests load the SQL migrations into a disposable PostgreSQL database using PGlite. These tests need no local server, credentials or Docker installation. They check workspace references, repeated checks, incident uniqueness and recovery evidence.
 
 ## Commands
 
@@ -104,6 +104,7 @@ npm run dev:api
 - [Workspaces and roles](docs/workspaces.md)
 - [Architecture and incident flow](docs/architecture.md)
 - [Backend](docs/backend.md)
+- [Authentication](docs/authentication.md)
 - [Database design](docs/database.md)
 - [Database operations](docs/database-operations.md)
 - [Prisma schema](packages/db/prisma/schema.prisma)

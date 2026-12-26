@@ -1,0 +1,231 @@
+# Authentication
+
+Users register with an email address and a password. Signing in starts a session, which provides two credentials:
+
+| Credential    | Form                           | Lifetime                        | Kept by the client in      | Used for                       |
+| ------------- | ------------------------------ | ------------------------------- | -------------------------- | ------------------------------ |
+| Access token  | Signed JWT                     | 15 minutes                      | Memory                     | `Authorization: Bearer` header |
+| Refresh token | Random value without a meaning | Until the session ends, 30 days | HttpOnly cookie, automatic | Getting a new access token     |
+
+Email verification, password recovery, external identity providers and a second factor are not implemented. Neither is workspace access: a valid token proves who the user is, not what they may do. See [Workspaces and permissions](workspaces.md).
+
+## Architecture
+
+```text
+apps/api/src/modules/
+  users/
+    users.service.ts            Stores and reads accounts
+    email.ts                    Normalizes addresses
+  auth/
+    auth.controller.ts          HTTP endpoints and cookies
+    auth.service.ts             Registration, sign-in, renewal and sign-out
+    services/
+      password.service.ts       Argon2id hashing
+      access-token.service.ts   Issues and verifies JWTs
+      session.service.ts        Sessions and refresh token rotation
+      session-cleanup.service.ts
+      refresh-cookie.service.ts Cookie name and attributes
+    guards/
+      access-token.guard.ts     Applies to the whole application
+      csrf.guard.ts             Refresh and sign-out
+      rate-limit.guard.ts       Registration, sign-in and refresh
+    decorators/                 Public and CurrentUser
+```
+
+### Protecting endpoints
+
+Every endpoint requires an access token by default. A new controller needs no guard. Mark exceptions with `@Public()`, and read the account with `@CurrentUser()`:
+
+```ts
+@Get('example')
+getExample(@CurrentUser() user: AuthenticatedUser) {
+  return this.examples.findFor(user.id);
+}
+```
+
+`AuthenticatedUser` contains the account ID and the session ID. It has no role, because roles belong to a workspace and must be read from the database for each request.
+
+## Endpoints
+
+All paths start with `/api/v1/auth`.
+
+| Endpoint               | Authentication      | Success | Purpose                                              |
+| ---------------------- | ------------------- | ------- | ---------------------------------------------------- |
+| `POST /register`       | None                | 201     | Create an account. Does not sign in                  |
+| `POST /login`          | Email and password  | 200     | Start a session                                      |
+| `POST /refresh`        | Cookie, CSRF header | 200     | Get a new access token and replace the refresh token |
+| `POST /logout`         | Cookie, CSRF header | 204     | End the current session                              |
+| `POST /logout-all`     | Access token        | 204     | End all sessions of the user                         |
+| `GET /me`              | Access token        | 200     | Get the current account                              |
+| `GET /sessions`        | Access token        | 200     | List the active sessions and mark the current one    |
+| `DELETE /sessions/:id` | Access token        | 204     | End one session of the user                          |
+
+Errors have the [standard format](backend.md#errors). These codes are specific to authentication:
+
+| Status | Code                       | Meaning                                                               |
+| ------ | -------------------------- | --------------------------------------------------------------------- |
+| 401    | `UNAUTHORIZED`             | The access token is missing, invalid or expired, or its session ended |
+| 401    | `INVALID_CREDENTIALS`      | Unknown address or wrong password. The response does not say which    |
+| 401    | `INVALID_REFRESH_TOKEN`    | The user must sign in again                                           |
+| 403    | `CSRF_REJECTED`            | Untrusted origin or missing CSRF header                               |
+| 404    | `SESSION_NOT_FOUND`        | The user has no active session with this ID                           |
+| 409    | `EMAIL_ALREADY_REGISTERED` | The address is taken                                                  |
+| 429    | `RATE_LIMITED`             | Too many attempts. `Retry-After` contains the seconds to wait         |
+
+## Accounts and passwords
+
+- **Email addresses** are trimmed and converted to lowercase. A unique index and the constraint `user_email_normalized` enforce this in the database, also for simultaneous registrations. Only ASCII addresses are accepted, because the lowercase form of other characters is ambiguous.
+- **Passwords** have 15 to 128 characters. Every character is allowed and no composition is required. The API uses the password exactly as sent, without trimming or truncating it.
+- **Hashes** use Argon2id with 19456 KiB of memory, two iterations and one thread. They are stored in `PasswordCredential`, apart from the account, so account queries cannot return them by accident.
+- **Unknown accounts** cost the same hashing work at sign-in as existing ones, so the response time does not reveal them.
+
+Registration does reveal whether an address is taken. Avoiding that requires an email to the owner of the address, which is part of email verification. The rate limit slows down automated checks.
+
+## Access tokens
+
+The API signs access tokens with HMAC SHA-256 and accepts no other algorithm. It verifies the signature, expiration, issuer and audience. The claims are `sub` (account ID), `sid` (session ID), `iat`, `exp`, `iss` and `aud`. Tokens contain no personal data and no roles.
+
+The API also checks on every request that the session is active. This costs one indexed query, and in return a revoked session loses access at once instead of after up to 15 minutes.
+
+Changing `AUTH_JWT_SECRET` invalidates all access tokens. Sessions continue, because clients get new tokens with their refresh token.
+
+## Refresh token rotation
+
+A refresh token has 256 random bits. The database stores only its SHA-256 digest, so a copy of the database cannot be used to sign in.
+
+```mermaid
+sequenceDiagram
+    participant Client
+    participant API
+    participant DB as PostgreSQL
+    Client->>API: POST /refresh with token A
+    API->>DB: Mark A as consumed, if it is unused
+    API->>DB: Store the digest of token B
+    API->>Client: Access token, cookie with token B
+    Note over Client,DB: Later, someone uses token A again
+    Client->>API: POST /refresh with token A
+    API->>DB: A is consumed, so revoke the session
+    API->>Client: 401 INVALID_REFRESH_TOKEN
+```
+
+- Each token works once. PostgreSQL locks its row during the exchange, so only one of several simultaneous requests succeeds.
+- A second use means that two parties have the token. The API cannot tell which one is legitimate, so it ends the session and logs a warning with the session ID. Other sessions of the user continue.
+- The new token expires at the same time as the old one. Refreshing never extends a session beyond its absolute limit.
+- There is no grace period for repeated tokens. [Frontend integration](#frontend-integration) describes what this means for clients.
+
+## Sessions
+
+Every sign-in creates a session, so a user can be signed in on several devices. A session is active until it expires or is revoked. All tokens depend on it, so revoking the session is enough to invalidate them.
+
+- `lastActivityAt` is the time of the sign-in or of the latest refresh. Clients in use refresh at least every 15 minutes. Updating it on each request would add a write to every read.
+- `userAgent` is the browser's own description at sign-in, limited to 256 printable ASCII characters. It is not verified, so display it as plain text. IP addresses are not stored.
+- **Cleanup.** Every API process deletes expired sessions once an hour, together with their tokens. Revoked sessions are kept for seven days for investigations. Consumed tokens stay until their session is deleted, because they are needed to detect reuse. The cleanup only saves space: ended sessions are rejected whether or not they have been deleted.
+
+## Cookie
+
+| Attribute  | Value                                            | Reason                                                            |
+| ---------- | ------------------------------------------------ | ----------------------------------------------------------------- |
+| Name       | `nodewatch_refresh`, with `__Secure-` over HTTPS | Browsers accept the prefix only from HTTPS responses              |
+| `HttpOnly` | Always                                           | Scripts cannot read the token                                     |
+| `Secure`   | Always in production                             | The token is sent over HTTPS only                                 |
+| `SameSite` | `Lax`                                            | Other sites cannot send the cookie with `POST` requests           |
+| `Path`     | `/api/v1/auth`                                   | Other endpoints never receive the token                           |
+| `Max-Age`  | Remaining lifetime of the session                |                                                                   |
+| `Domain`   | Not set                                          | Only the host that set the cookie receives it, not its subdomains |
+
+The web application and the API must be on the same site, for example `app.example.com` and `api.example.com`. The cookie does not work between unrelated domains.
+
+## CSRF protection
+
+Browsers attach the cookie by themselves, so `POST /refresh` and `POST /logout` need proof that the request comes from the application. Both conditions apply:
+
+1. The `Origin` header is one of the trusted origins: those in `CORS_ORIGIN` and, outside production, the local Swagger page. A missing `Origin` is rejected.
+2. The header `X-CSRF-Protection: 1` is present. Other sites cannot add it, because the browser first asks the API for permission through CORS.
+
+`SameSite=Lax` alone is not sufficient, because it allows requests from every subdomain and port of the same site. Endpoints that use the `Authorization` header need no such protection, because browsers never add that header by themselves. Sign-in accepts only JSON, which other sites cannot send without CORS permission.
+
+CORS allows credentials for the configured origins only. A wildcard is rejected at startup.
+
+## Rate limits
+
+Attempts are counted within a window of 15 minutes. A blocked client can try again when the window has passed. Accounts are never locked permanently.
+
+| Endpoint | Limit per window                                   |
+| -------- | -------------------------------------------------- |
+| Register | 10 per IP address                                  |
+| Login    | 50 per IP address and 10 per account               |
+| Refresh  | 300 per IP address, for offices behind one address |
+
+Limits for IPv6 clients apply to their network. The limit per account counts successful attempts too. It stops attacks that use many addresses, but it also lets an attacker block sign-in to a known account for one window. Existing sessions are not affected.
+
+The counters are kept in the memory of the process. A restart resets them, and with several API processes each one counts separately, so the effective limit is multiplied. A shared store is needed before running more than one.
+
+Behind a reverse proxy, set `API_TRUSTED_PROXY_HOPS` to the number of proxies. Otherwise all clients share the address of the proxy and its limit. Do not set it without a proxy, because clients could then choose their own address.
+
+## Configuration
+
+`npm run api:setup` writes a random `AUTH_JWT_SECRET` to `apps/api/.env`. `dev:api` runs it automatically. It never changes an existing value and does not print the secret. The [backend guide](backend.md#configuration) describes the other settings.
+
+| Variable                         | Default                                 | Purpose                                                |
+| -------------------------------- | --------------------------------------- | ------------------------------------------------------ |
+| `AUTH_JWT_SECRET`                | None, required                          | Signs access tokens. At least 32 random characters     |
+| `AUTH_JWT_ISSUER`                | `nodewatch-api`                         | `iss` claim. Use a different value in each environment |
+| `AUTH_JWT_AUDIENCE`              | `nodewatch`                             | `aud` claim                                            |
+| `AUTH_ACCESS_TOKEN_TTL_SECONDS`  | `900`                                   | Lifetime of access tokens, 60 to 3600                  |
+| `AUTH_SESSION_TTL_DAYS`          | `30`                                    | Absolute lifetime of new sessions, 1 to 365            |
+| `AUTH_COOKIE_SECURE`             | `true` in production, otherwise `false` | `Secure` attribute. `false` is rejected in production  |
+| `AUTH_RATE_LIMIT_WINDOW_SECONDS` | `900`                                   | Window for all limits                                  |
+| `AUTH_REGISTER_LIMIT_PER_IP`     | `10`                                    | Registrations                                          |
+| `AUTH_LOGIN_LIMIT_PER_IP`        | `50`                                    | Sign-in attempts                                       |
+| `AUTH_LOGIN_LIMIT_PER_ACCOUNT`   | `10`                                    | Sign-in attempts                                       |
+| `AUTH_REFRESH_LIMIT_PER_IP`      | `300`                                   | Refresh requests                                       |
+
+To create a secret for a deployment, run:
+
+```sh
+node -p "require('node:crypto').randomBytes(48).toString('base64url')"
+```
+
+## Frontend integration
+
+- Keep the access token in memory only. Do not store either token in `localStorage` or `sessionStorage`.
+- Send `credentials: 'include'` with all requests to `/auth`, including sign-in. Otherwise the browser ignores the cookie.
+- Get a new access token when the page loads, and shortly before the current one expires.
+- After a 401 with `UNAUTHORIZED`, refresh once and repeat the request. After `INVALID_REFRESH_TOKEN`, show the sign-in page.
+- In development, open the application at `http://localhost:5173` and call the API at `http://localhost:3000`. Browsers treat `localhost` and `127.0.0.1` as different sites.
+
+**Never send two refresh requests at the same time.** The second one would use a consumed token and end the session. Tabs share the cookie, so a shared promise in one tab is not enough. Use a lock across tabs:
+
+```ts
+let accessToken: string | undefined;
+
+function refresh(): Promise<boolean> {
+  return navigator.locks.request('nodewatch-refresh', async () => {
+    const response = await fetch(`${API_URL}/api/v1/auth/refresh`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'X-CSRF-Protection': '1' },
+    });
+    if (!response.ok) return false;
+    ({ accessToken } = await response.json());
+    return true;
+  });
+}
+```
+
+Requests in one tab that fail together should wait for the same call. If the connection breaks before the response arrives, the browser keeps the consumed token, and the next refresh ends the session. The user then has to sign in again. After a 503, the token is still valid and the request can be repeated.
+
+## Swagger
+
+1. Run `npm run dev:api` and open `http://localhost:3000/docs`.
+2. Execute `POST /auth/register` with invented data, then `POST /auth/login`.
+3. Copy `accessToken` from the response, select **Authorize** and paste it without the word `Bearer`.
+4. Execute `GET /auth/me` and `GET /auth/sessions`.
+5. Execute `POST /auth/refresh`. The browser sends the cookie, and the page fills in the CSRF header.
+6. Execute `POST /auth/logout`. After that, `GET /auth/me` answers 401.
+
+If you open the page under an address other than `localhost` or `127.0.0.1`, add its origin to `CORS_ORIGIN`. These steps write to the development database.
+
+## Tests
+
+`npm run test:api` checks configuration, validation, CSRF protection and rate limits without a database. `npm run test:api:e2e` checks the complete flows on a disposable PostgreSQL server, including simultaneous refresh requests, token reuse and the content of the logs.

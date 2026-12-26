@@ -15,16 +15,39 @@ export interface DatabaseConfig {
   statementTimeoutMs: number;
 }
 
+export interface RateLimitConfig {
+  windowSeconds: number;
+  registerPerIp: number;
+  loginPerIp: number;
+  loginPerAccount: number;
+  refreshPerIp: number;
+}
+
+export interface AuthConfig {
+  jwtSecret: string;
+  jwtIssuer: string;
+  jwtAudience: string;
+  accessTokenTtlSeconds: number;
+  /** Absolute lifetime of a session. Refreshing does not extend it. */
+  sessionTtlDays: number;
+  cookieSecure: boolean;
+  /** Origins that may send requests authenticated by the refresh cookie. */
+  trustedOrigins: readonly string[];
+  rateLimits: RateLimitConfig;
+}
+
 /** Validated settings. A class, because interfaces cannot be injected. */
 export class AppConfig {
   readonly environment!: Environment;
   readonly host!: string;
   readonly port!: number;
+  readonly trustedProxyHops!: number;
   readonly prefix!: string;
   readonly corsOrigins!: readonly string[];
   readonly logLevel!: LogLevelName;
   readonly swaggerEnabled!: boolean;
   readonly database!: DatabaseConfig;
+  readonly auth!: AuthConfig;
 
   constructor(values: AppConfig) {
     Object.assign(this, values);
@@ -77,6 +100,43 @@ function isOrigin(text: string): boolean {
   return ['http:', 'https:'].includes(url.protocol) && url.origin === text;
 }
 
+/** HS256 needs a key of at least 256 bits. */
+const MIN_SECRET_BYTES = 32;
+
+function readAuthConfig(
+  reader: EnvReader,
+  isProduction: boolean,
+  trustedOrigins: readonly string[],
+): AuthConfig {
+  const jwtSecret = reader.text('AUTH_JWT_SECRET', '');
+  reader.check(
+    'AUTH_JWT_SECRET',
+    Buffer.byteLength(jwtSecret) >= MIN_SECRET_BYTES,
+    `must be set to a random value of at least ${MIN_SECRET_BYTES} characters. For local development, run "npm run api:setup"`,
+  );
+  const cookieSecure =
+    reader.oneOf('AUTH_COOKIE_SECURE', ['true', 'false'], isProduction ? 'true' : 'false') ===
+    'true';
+  reader.check('AUTH_COOKIE_SECURE', cookieSecure || !isProduction, 'must be true in production');
+
+  return {
+    jwtSecret,
+    jwtIssuer: reader.text('AUTH_JWT_ISSUER', 'nodewatch-api'),
+    jwtAudience: reader.text('AUTH_JWT_AUDIENCE', 'nodewatch'),
+    accessTokenTtlSeconds: reader.integer('AUTH_ACCESS_TOKEN_TTL_SECONDS', 900, 60, 3600),
+    sessionTtlDays: reader.integer('AUTH_SESSION_TTL_DAYS', 30, 1, 365),
+    cookieSecure,
+    trustedOrigins,
+    rateLimits: {
+      windowSeconds: reader.integer('AUTH_RATE_LIMIT_WINDOW_SECONDS', 900, 1, 86_400),
+      registerPerIp: reader.integer('AUTH_REGISTER_LIMIT_PER_IP', 10, 1, 100_000),
+      loginPerIp: reader.integer('AUTH_LOGIN_LIMIT_PER_IP', 50, 1, 100_000),
+      loginPerAccount: reader.integer('AUTH_LOGIN_LIMIT_PER_ACCOUNT', 10, 1, 100_000),
+      refreshPerIp: reader.integer('AUTH_REFRESH_LIMIT_PER_IP', 300, 1, 100_000),
+    },
+  };
+}
+
 /**
  * Validates the environment and applies defaults.
  *
@@ -86,6 +146,7 @@ export function loadConfig(env: Env, readDatabaseUrl: () => string = loadDatabas
   const reader = new EnvReader(env);
   const environment = reader.oneOf('NODE_ENV', ENVIRONMENTS, 'development');
   const isDevelopment = environment === 'development';
+  const isProduction = environment === 'production';
 
   const host = reader.text('API_HOST', '127.0.0.1');
   reader.check('API_HOST', /^[\w.:-]+$/.test(host), 'must be a host name or an IP address');
@@ -97,7 +158,7 @@ export function loadConfig(env: Env, readDatabaseUrl: () => string = loadDatabas
     'must contain only lowercase letters, digits, hyphens and inner slashes',
   );
 
-  if (environment === 'production') {
+  if (isProduction) {
     reader.check('CORS_ORIGIN', Boolean(env['CORS_ORIGIN']?.trim()), 'is required in production');
   }
   const corsOrigins = reader
@@ -119,19 +180,23 @@ export function loadConfig(env: Env, readDatabaseUrl: () => string = loadDatabas
     reader.problems.push(error instanceof Error ? error.message : 'The database is not configured');
   }
 
-  const swaggerEnabled = reader.oneOf(
-    'SWAGGER_ENABLED',
-    ['true', 'false'],
-    isDevelopment ? 'true' : 'false',
-  );
+  const port = reader.integer('API_PORT', 3000, 1, 65535);
+  const swaggerEnabled =
+    reader.oneOf('SWAGGER_ENABLED', ['true', 'false'], isDevelopment ? 'true' : 'false') === 'true';
+  // The local documentation page sends requests from the address of the API itself.
+  const documentationOrigins =
+    swaggerEnabled && !isProduction ? [`http://localhost:${port}`, `http://127.0.0.1:${port}`] : [];
+
   const config = new AppConfig({
     environment,
     host,
-    port: reader.integer('API_PORT', 3000, 1, 65535),
+    port,
+    trustedProxyHops: reader.integer('API_TRUSTED_PROXY_HOPS', 0, 0, 10),
     prefix,
     corsOrigins,
     logLevel: reader.oneOf('LOG_LEVEL', LOG_LEVELS, isDevelopment ? 'debug' : 'info'),
-    swaggerEnabled: swaggerEnabled === 'true',
+    swaggerEnabled,
+    auth: readAuthConfig(reader, isProduction, [...corsOrigins, ...documentationOrigins]),
     database: {
       url: databaseUrl,
       poolMax: reader.integer('DATABASE_POOL_MAX', 10, 1, 100),
