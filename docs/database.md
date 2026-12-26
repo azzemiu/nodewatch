@@ -1,6 +1,6 @@
 # Database model
 
-The first migration defines eight models. The second adds sign-in data to accounts. Each account has a global ID. Operational records belong to a workspace. A composite foreign key includes the workspace identifier to prevent accidental links across tenants.
+The first migration defines eight models. The second adds sign-in data to accounts, and the third adds tokens for email verification and password resets. Each account has a global ID. Operational records belong to a workspace. A composite foreign key includes the workspace identifier to prevent accidental links across tenants.
 
 ```mermaid
 erDiagram
@@ -8,6 +8,8 @@ erDiagram
     User ||--o{ Session : opens
     Session ||--o{ RefreshToken : uses
     RefreshToken |o--o| RefreshToken : replaces
+    User ||--o{ EmailVerificationToken : "verifies with"
+    User ||--o{ PasswordResetToken : "recovers with"
     User ||--o{ Membership : joins
     Workspace ||--o{ Membership : includes
     Workspace ||--o{ Asset : owns
@@ -37,9 +39,11 @@ These tables have no `workspaceId`, because one account can belong to several wo
 - `User.email` is stored trimmed and in lowercase. The CHECK constraint `user_email_normalized` rejects any other form, so the unique index ignores case.
 - `PasswordCredential` is optional. Accounts without one cannot sign in with a password.
 - `RefreshToken` stores a digest, never the token. `rotatedFromId` is unique, so a token has one successor at most.
-- Deleting an account deletes its credential and sessions, and deleting a session deletes its tokens. Memberships still prevent the deletion of an account.
+- `EmailVerificationToken` and `PasswordResetToken` also store digests only. They are separate tables, so that a token cannot be used for the wrong purpose. `consumedAt` marks a used token and `revokedAt` one that was replaced.
+- `User.emailVerifiedAt` is set only by a verification. The third migration does not change existing accounts.
+- Deleting an account deletes its credential, sessions and email tokens, and deleting a session deletes its tokens. Memberships still prevent the deletion of an account.
 
-The migration keeps existing accounts. It normalizes their addresses, leaves their unknown names empty and uses the time of the migration as creation date. It stops without changes when two addresses differ only in case or surrounding spaces.
+The second migration keeps existing accounts. It normalizes their addresses, leaves their unknown names empty and uses the time of the migration as creation date. It stops without changes when two addresses differ only in case or surrounding spaces.
 
 ## Next migrations
 

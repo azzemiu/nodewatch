@@ -6,6 +6,8 @@ import { JwtService } from '@nestjs/jwt';
 import { TestServer } from '@nodewatch/db/testing';
 import { DatabaseService } from '../../src/database/database.service.js';
 import { SessionService } from '../../src/modules/auth/services/session.service.js';
+import { Client, ORIGIN, PASSWORD } from '../client.js';
+import { SmtpSink } from '../smtp-sink.js';
 import {
   captureOutput,
   type RunningApp,
@@ -14,14 +16,12 @@ import {
   testConfig,
 } from '../support.js';
 
-const ORIGIN = 'https://app.example.com';
-const PASSWORD = '  Correct horse, bättery 🐎 staple  ';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 let server: TestServer;
 let databaseUrl: string;
 let running: RunningApp;
-let api: string;
+let mail: SmtpSink;
 let db: DatabaseService['client'];
 
 function config(env: Record<string, string> = {}) {
@@ -30,6 +30,7 @@ function config(env: Record<string, string> = {}) {
       CORS_ORIGIN: ORIGIN,
       AUTH_REGISTER_LIMIT_PER_IP: '1000',
       AUTH_LOGIN_LIMIT_PER_IP: '1000',
+      ...mail.env,
       ...env,
     },
     databaseUrl,
@@ -39,88 +40,20 @@ function config(env: Record<string, string> = {}) {
 before(async () => {
   server = await TestServer.start();
   databaseUrl = await server.createDatabase();
+  mail = await SmtpSink.start();
   running = await startApp(config());
-  api = `${running.baseUrl}/api/v1/auth`;
+  Client.defaultUrl = `${running.baseUrl}/api/v1/auth`;
   db = running.app.get(DatabaseService).client;
 });
 after(async () => {
   await running.app.close();
+  await mail.stop();
   await server.stop();
 });
 
-/** Behaves like a browser on the trusted origin: it stores and sends the refresh cookie. */
-class Client {
-  cookie = '';
-  accessToken = '';
-  lastSetCookie = '';
-
-  constructor(
-    readonly email = `user-${randomUUID()}@example.test`,
-    private readonly url = api,
-  ) {}
-
-  async send(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
-    const response = await fetch(`${this.url}/${path}`, {
-      method,
-      headers: {
-        Origin: ORIGIN,
-        'X-CSRF-Protection': '1',
-        ...(body !== undefined && { 'Content-Type': 'application/json' }),
-        ...(this.cookie && { Cookie: this.cookie }),
-        ...(this.accessToken && { Authorization: `Bearer ${this.accessToken}` }),
-        ...headers,
-      },
-      ...(body !== undefined && { body: JSON.stringify(body) }),
-    });
-    this.lastSetCookie = response.headers.get('set-cookie') ?? '';
-    if (this.lastSetCookie) {
-      const pair = this.lastSetCookie.split(';', 1)[0] ?? '';
-      this.cookie = pair.endsWith('=') ? '' : pair;
-    }
-    const text = await response.text();
-    const json = (text ? JSON.parse(text) : {}) as Record<string, unknown>;
-    if (typeof json['accessToken'] === 'string') this.accessToken = json['accessToken'];
-    return { status: response.status, json, text };
-  }
-
-  register(change: Record<string, unknown> = {}) {
-    const account = { firstName: 'Alex', lastName: 'Morgan', email: this.email };
-    return this.send('POST', 'register', { ...account, password: PASSWORD, ...change });
-  }
-
-  login(password = PASSWORD, headers?: Record<string, string>) {
-    return this.send('POST', 'login', { email: this.email, password }, headers);
-  }
-
-  /** A second browser of the same user. */
-  async signInElsewhere(): Promise<Client> {
-    const other = new Client(this.email, this.url);
-    assert.equal((await other.login()).status, 200);
-    return other;
-  }
-
-  /** Remaining lifetime of the cookie in seconds, from the latest response. */
-  get maxAge(): number {
-    return Number(/Max-Age=(\d+)/.exec(this.lastSetCookie)?.[1]);
-  }
-
-  get refreshToken(): string {
-    return this.cookie.split('=')[1] ?? '';
-  }
-
-  get sessionId(): string {
-    const payload = Buffer.from(this.accessToken.split('.')[1] ?? '', 'base64url').toString();
-    return (JSON.parse(payload) as { sid: string }).sid;
-  }
-
-  async status(): Promise<number> {
-    return (await this.send('GET', 'me')).status;
-  }
-}
-
 async function signedIn(): Promise<Client> {
   const client = new Client();
-  assert.equal((await client.register()).status, 201);
+  assert.equal((await client.register()).status, 202);
   assert.equal((await client.login()).status, 200);
   return client;
 }
@@ -130,27 +63,19 @@ describe('registration', () => {
     const id = randomUUID();
     const client = new Client(`  Alex-${id}@Example.TEST `);
     const { status, json, text } = await client.register({ firstName: ' Alex ' });
-    assert.equal(status, 201);
-    assert.deepEqual(Object.keys(json).sort(), [
-      'createdAt',
-      'email',
-      'emailVerifiedAt',
-      'firstName',
-      'id',
-      'lastName',
-      'updatedAt',
-    ]);
-    assert.equal(json['email'], `alex-${id}@example.test`);
-    assert.equal(json['firstName'], 'Alex');
-    assert.equal(json['emailVerifiedAt'], null);
-    assert.doesNotMatch(text, /password|argon2/i);
+    assert.equal(status, 202);
+    assert.deepEqual(Object.keys(json), ['message']);
+    assert.doesNotMatch(text, /argon2|alex/i);
     assert.equal(client.lastSetCookie, '', 'registration does not sign in');
 
-    const { passwordHash } = await db.passwordCredential.findUniqueOrThrow({
-      where: { userId: String(json['id']) },
+    const user = await db.user.findUniqueOrThrow({
+      where: { email: `alex-${id}@example.test` },
+      include: { credential: true, memberships: true },
     });
-    assert.match(passwordHash, /^\$argon2id\$v=19\$m=19456,t=2,p=1\$/);
-    assert.equal(await db.membership.count({ where: { userId: String(json['id']) } }), 0);
+    assert.equal(user.firstName, 'Alex');
+    assert.equal(user.emailVerifiedAt, null);
+    assert.match(user.credential?.passwordHash ?? '', /^\$argon2id\$v=19\$m=19456,t=2,p=1\$/);
+    assert.deepEqual(user.memberships, []);
   });
 
   test('keeps the password exactly as sent', async () => {
@@ -160,25 +85,29 @@ describe('registration', () => {
     assert.equal((await client.login(PASSWORD)).status, 200);
 
     const long = new Client();
-    assert.equal((await long.register({ password: 'x'.repeat(128) })).status, 201);
+    assert.equal((await long.register({ password: 'x'.repeat(128) })).status, 202);
     assert.equal((await long.login('x'.repeat(127))).status, 401);
     assert.equal((await long.login('x'.repeat(128))).status, 200);
   });
 
-  test('rejects an address that is taken, regardless of case', async () => {
+  test('does not reveal or change an account that exists, regardless of case', async () => {
     const client = new Client();
-    await client.register();
+    const first = await client.register();
+    const where = { email: client.email };
+    const stored = await db.user.findUniqueOrThrow({ where, include: { credential: true } });
     for (const email of [client.email, ` ${client.email.toUpperCase()}`]) {
-      const { status, json } = await client.register({ email });
-      assert.equal(status, 409);
-      assert.equal(json['code'], 'EMAIL_ALREADY_REGISTERED');
+      const change = { email, firstName: 'Other', password: 'another long passphrase' };
+      assert.deepEqual(await client.register(change), first);
     }
+    const after = await db.user.findUniqueOrThrow({ where, include: { credential: true } });
+    assert.deepEqual(after, stored);
+    assert.equal((await client.login()).status, 200);
   });
 
   test('creates one account when requests arrive at the same time', async () => {
     const client = new Client();
     const results = await Promise.all(Array.from({ length: 6 }, () => client.register()));
-    assert.deepEqual(results.map(({ status }) => status).sort(), [201, 409, 409, 409, 409, 409]);
+    assert.deepEqual(new Set(results.map(({ status }) => status)), new Set([202]));
     assert.equal(await db.user.count({ where: { email: client.email } }), 1);
   });
 });
@@ -186,14 +115,15 @@ describe('registration', () => {
 describe('sign-in', () => {
   test('returns an access token and sets the refresh token as a protected cookie', async () => {
     const client = new Client();
-    const { json: user } = await client.register();
+    await client.register();
+    const user = await db.user.findUniqueOrThrow({ where: { email: client.email } });
     const { status, json, text } = await client.login();
     assert.equal(status, 200);
     const { accessToken, ...rest } = json;
     assert.deepEqual(rest, {
       tokenType: 'Bearer',
       expiresIn: 900,
-      user: { id: user['id'], email: client.email, firstName: 'Alex', lastName: 'Morgan' },
+      user: { id: user.id, email: client.email, firstName: 'Alex', lastName: 'Morgan' },
     });
 
     assert.match(client.refreshToken, /^[\w-]{43}$/);
@@ -214,7 +144,7 @@ describe('sign-in', () => {
     const { iat, exp, ...claims } = payload as Record<string, unknown>;
     assert.equal(Number(exp) - Number(iat), 900);
     assert.deepEqual(claims, {
-      sub: user['id'],
+      sub: user.id,
       sid: client.sessionId,
       iss: 'nodewatch-api',
       aud: 'nodewatch',

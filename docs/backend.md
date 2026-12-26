@@ -8,10 +8,11 @@ The API is a NestJS 12 application in `apps/api`. It provides the technical foun
 npm ci
 npm run db:up
 npm run db:deploy
+npm run mail:up
 npm run dev:api
 ```
 
-The API then answers at `http://localhost:3000/api/v1/health`, and its documentation is at `http://localhost:3000/docs`. `dev:api` generates the only required setting, a signing secret, in `apps/api/.env`.
+The API then answers at `http://localhost:3000/api/v1/health`, and its documentation is at `http://localhost:3000/docs`. `dev:api` generates the only required setting, a signing secret, in `apps/api/.env`. [Mailpit](email.md) shows the messages that the API sends at `http://localhost:8025`. The API also works without it.
 
 ## Commands
 
@@ -37,12 +38,14 @@ apps/api/src/
   config/          Validates environment variables into AppConfig
   database/        Owns the database client and its connections
   common/
+    background/    Work that continues after the response
     errors/        ApiException, the exception filter and the error response
     logging/       Request IDs, request records and the log format
     validation/    Global validation of request data
     openapi/       Swagger setup
   modules/
     auth/          Accounts, sessions and the guard that protects all endpoints
+    mail/          SMTP transport and message templates
     users/         Account storage
     health/        Liveness and readiness endpoints
 ```
@@ -51,7 +54,7 @@ Each feature gets a directory in `modules/` with its module, controller, DTOs an
 
 ## Configuration
 
-Defaults suit local development, except for `AUTH_JWT_SECRET`, which `npm run api:setup` generates. Change settings in `apps/api/.env` or in the shell, which takes precedence. `apps/api/.env.example` lists them all, and the [authentication guide](authentication.md#configuration) describes those that start with `AUTH_`. The API validates everything at startup. It lists all invalid settings by name, without their values, and stops.
+Defaults suit local development, except for `AUTH_JWT_SECRET`, which `npm run api:setup` generates. Change settings in `apps/api/.env` or in the shell, which takes precedence. `apps/api/.env.example` lists them all, and the [authentication guide](authentication.md#configuration) describes those that start with `AUTH_`. The [email guide](email.md#configuration) describes `APP_URL`, `MAIL_*` and the lifetimes of links. The API validates everything at startup. It lists all invalid settings by name, without their values, and stops.
 
 | Variable                         | Default                                  | Purpose                                                                                                  |
 | -------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -167,7 +170,7 @@ Use the first to decide whether to restart a process and the second to decide wh
 
 ## Security
 
-Helmet sets the security headers, and CORS allows only the configured origins. All endpoints require an access token, except those marked with `@Public()`. API responses are sent with `Cache-Control: no-store`. The [authentication guide](authentication.md) describes sessions, CSRF protection and rate limits. Endpoints other than registration, sign-in and refresh have no rate limit yet.
+Helmet sets the security headers, and CORS allows only the configured origins. All endpoints require an access token, except those marked with `@Public()`. API responses are sent with `Cache-Control: no-store`. The [authentication guide](authentication.md) describes sessions, CSRF protection and rate limits. The other endpoints have no rate limit yet.
 
 ## API documentation
 
@@ -178,27 +181,32 @@ Swagger UI is at `/docs` and the OpenAPI document at `/docs-json`. Both are outs
 ```sh
 npm ci
 npm run build:api
-NODE_ENV=production CORS_ORIGIN=https://app.example.com AUTH_JWT_SECRET=<secret> npm run start:api
+export NODE_ENV=production
+export CORS_ORIGIN=https://app.example.com APP_URL=https://app.example.com
+export MAIL_HOST=smtp.example.com MAIL_FROM='Nodewatch <noreply@example.com>'
+export AUTH_JWT_SECRET=<secret> MAIL_USER=<user> MAIL_PASSWORD=<password>
+npm run start:api
 ```
 
 In PowerShell, set the variables with `$env:NODE_ENV = "production"` first. Provide the database through `NODEWATCH_DATABASE_URL`. A process manager should run `node dist/main.js` in `apps/api` directly, so that it receives the termination signal and shuts down cleanly.
 
 ## Tests
 
-`test/unit` covers configuration and HTTP behavior with an unreachable database. `test/e2e` uses the same kind of disposable server as the database integration tests, and simulates outages with a proxy. No test uses the development database.
+`test/unit` covers configuration and HTTP behavior with an unreachable database. `test/e2e` uses the same kind of disposable server as the database integration tests, and simulates outages with a proxy. A small SMTP server in the test process receives the messages. No test uses the development database or Mailpit.
 
 ## Troubleshooting
 
-| Symptom                                                                | Solution                                                                          |
-| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `Invalid configuration`                                                | Correct the listed variables in the shell or in `apps/api/.env`                   |
-| `No database is configured`                                            | Run `npm run db:setup`, or set `NODEWATCH_DATABASE_URL`                           |
-| `AUTH_JWT_SECRET must be set`                                          | Run `npm run api:setup`, or set the variable                                      |
-| Every request answers 401                                              | Send an access token, or mark the endpoint with `@Public()`                       |
-| `The API port is already in use`                                       | Set `API_PORT` to a free port                                                     |
-| Readiness answers 503                                                  | Run `npm run db:status` and compare the port with the `target` in the startup log |
-| `Cannot find module '@nodewatch/db'` in the editor, lint or type check | Run `npm run build:db`                                                            |
-| The browser reports a CORS error                                       | Add the exact origin, including the port, to `CORS_ORIGIN`                        |
-| A table does not exist                                                 | Run `npm run db:deploy`                                                           |
+| Symptom                                                                | Solution                                                                             |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `Invalid configuration`                                                | Correct the listed variables in the shell or in `apps/api/.env`                      |
+| `No database is configured`                                            | Run `npm run db:setup`, or set `NODEWATCH_DATABASE_URL`                              |
+| `AUTH_JWT_SECRET must be set`                                          | Run `npm run api:setup`, or set the variable                                         |
+| Every request answers 401                                              | Send an access token, or mark the endpoint with `@Public()`                          |
+| `The API port is already in use`                                       | Set `API_PORT` to a free port                                                        |
+| Readiness answers 503                                                  | Run `npm run db:status` and compare the port with the `target` in the startup log    |
+| `Cannot find module '@nodewatch/db'` in the editor, lint or type check | Run `npm run build:db`                                                               |
+| The browser reports a CORS error                                       | Add the exact origin, including the port, to `CORS_ORIGIN`                           |
+| No email arrives                                                       | Run `npm run mail:status` and look for `Email could not be delivered` in the API log |
+| A table does not exist                                                 | Run `npm run db:deploy`                                                              |
 
 See [database operations](database-operations.md#troubleshooting) for problems with PostgreSQL itself.

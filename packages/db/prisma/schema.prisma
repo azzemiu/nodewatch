@@ -48,17 +48,19 @@ enum TaskKind {
 
 /// A global account. Access to operational data comes from memberships.
 model User {
-  id              String              @id @default(uuid()) @db.Uuid
+  id                      String                   @id @default(uuid()) @db.Uuid
   /// Lowercase and trimmed, enforced by the CHECK constraint user_email_normalized.
-  email           String              @unique
-  firstName       String
-  lastName        String
-  emailVerifiedAt DateTime?           @db.Timestamptz(3)
-  createdAt       DateTime            @default(now()) @db.Timestamptz(3)
-  updatedAt       DateTime            @default(now()) @updatedAt @db.Timestamptz(3)
-  memberships     Membership[]
-  credential      PasswordCredential?
-  sessions        Session[]
+  email                   String                   @unique
+  firstName               String
+  lastName                String
+  emailVerifiedAt         DateTime?                @db.Timestamptz(3)
+  createdAt               DateTime                 @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime                 @default(now()) @updatedAt @db.Timestamptz(3)
+  memberships             Membership[]
+  credential              PasswordCredential?
+  sessions                Session[]
+  emailVerificationTokens EmailVerificationToken[]
+  passwordResetTokens     PasswordResetToken[]
 }
 
 /// Separate from User, so that ordinary account queries cannot return the hash.
@@ -102,6 +104,40 @@ model RefreshToken {
   rotatedTo     RefreshToken? @relation("Rotation")
 
   @@index([sessionId])
+}
+
+/// Proves control of the address of an account. Cannot be used to reset a password.
+model EmailVerificationToken {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  /// SHA-256 digest in hexadecimal. The token itself is never stored.
+  tokenDigest String    @unique
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  expiresAt   DateTime  @db.Timestamptz(3)
+  consumedAt  DateTime? @db.Timestamptz(3)
+  /// Set when a newer token or a password change makes this one invalid.
+  revokedAt   DateTime? @db.Timestamptz(3)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+}
+
+/// Allows one password reset. A separate table, so the two purposes cannot be confused.
+model PasswordResetToken {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  /// SHA-256 digest in hexadecimal. The token itself is never stored.
+  tokenDigest String    @unique
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  expiresAt   DateTime  @db.Timestamptz(3)
+  consumedAt  DateTime? @db.Timestamptz(3)
+  /// Set when a newer token or a password change makes this one invalid.
+  revokedAt   DateTime? @db.Timestamptz(3)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
 }
 
 model Workspace {

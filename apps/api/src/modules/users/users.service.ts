@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { isUniqueViolation } from '@nodewatch/db';
+import { type DatabaseTransaction, isUniqueViolation } from '@nodewatch/db';
 import { DatabaseService } from '../../database/database.service.js';
 
 export interface UserSummary {
@@ -26,7 +26,10 @@ export interface NewUser {
 const SUMMARY = { id: true, email: true, firstName: true, lastName: true } as const;
 const PROFILE = { ...SUMMARY, emailVerifiedAt: true, createdAt: true, updatedAt: true } as const;
 
-/** Reads and writes accounts. Password hashes leave it only through `findForLogin`. */
+/**
+ * Reads and writes accounts. Password hashes leave it only through `findForLogin` and
+ * `findPasswordHash`.
+ */
 @Injectable()
 export class UsersService {
   constructor(private readonly database: DatabaseService) {}
@@ -57,6 +60,53 @@ export class UsersService {
     if (!found) return undefined;
     const { credential, ...user } = found;
     return { user, passwordHash: credential?.passwordHash };
+  }
+
+  findByEmail(email: string): Promise<UserProfile | null> {
+    return this.database.client.user.findUnique({ where: { email }, select: PROFILE });
+  }
+
+  async findPasswordHash(
+    userId: string,
+    db: DatabaseTransaction = this.database.client,
+  ): Promise<string | undefined> {
+    const credential = await db.passwordCredential.findUnique({
+      where: { userId },
+      select: { passwordHash: true },
+    });
+    return credential?.passwordHash;
+  }
+
+  /**
+   * Runs a transaction that has the account to itself. Everything that depends on the
+   * password or replaces tokens uses it, so those operations cannot overlap. Lock the account
+   * before any other row, because a different order could cause deadlocks.
+   */
+  withLock<Result>(
+    userId: string,
+    work: (tx: DatabaseTransaction) => Promise<Result>,
+  ): Promise<Result> {
+    return this.database.client.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT 1 FROM "User" WHERE id = ${userId}::uuid FOR NO KEY UPDATE`;
+      return work(tx);
+    });
+  }
+
+  async markEmailVerified(userId: string, tx: DatabaseTransaction): Promise<void> {
+    await tx.user.updateMany({
+      where: { id: userId, emailVerifiedAt: null },
+      data: { emailVerifiedAt: new Date() },
+    });
+  }
+
+  /** Also gives a password to accounts that have none. */
+  async setPassword(userId: string, passwordHash: string, tx: DatabaseTransaction): Promise<void> {
+    const change = { passwordHash, passwordUpdatedAt: new Date() };
+    await tx.passwordCredential.upsert({
+      where: { userId },
+      create: { userId, ...change },
+      update: change,
+    });
   }
 
   getProfile(id: string): Promise<UserProfile> {

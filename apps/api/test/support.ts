@@ -15,10 +15,18 @@ export function testConfig(
   env: Record<string, string> = {},
   databaseUrl: string = UNREACHABLE_DATABASE,
 ): AppConfig {
-  return loadConfig(
-    { NODE_ENV: 'test', LOG_LEVEL: 'fatal', AUTH_JWT_SECRET: TEST_JWT_SECRET, ...env },
-    () => databaseUrl,
-  );
+  const defaults = {
+    NODE_ENV: 'test',
+    LOG_LEVEL: 'fatal',
+    AUTH_JWT_SECRET: TEST_JWT_SECRET,
+    // Nothing may reach the Mailpit service of the developer. Use an SmtpSink instead.
+    MAIL_PORT: '1',
+    // Only production needs these.
+    MAIL_HOST: '127.0.0.1',
+    MAIL_FROM: 'Nodewatch <noreply@example.test>',
+    ...(env['NODE_ENV'] === 'production' && { APP_URL: 'https://app.example.com' }),
+  };
+  return loadConfig({ ...defaults, ...env }, () => databaseUrl);
 }
 
 export interface RunningApp {

@@ -15,7 +15,7 @@ function TransformText(change: (text: string) => string) {
   );
 }
 
-function EmailField() {
+export function EmailField() {
   return applyDecorators(
     ApiProperty({ example: 'alex@example.com', maxLength: 254 }),
     TransformText(normalizeEmail),
@@ -37,6 +37,26 @@ function NameField(example: string) {
   );
 }
 
+/** Used exactly as sent. Every character is allowed, including spaces at the ends. */
+export function NewPasswordField(example: string) {
+  return applyDecorators(
+    ApiProperty({ example, minLength: PASSWORD_MIN_LENGTH, maxLength: PASSWORD_MAX_LENGTH }),
+    MaxLength(PASSWORD_MAX_LENGTH),
+    MinLength(PASSWORD_MIN_LENGTH),
+    IsString(),
+  );
+}
+
+/** Accepts passwords that a future policy would no longer allow. */
+export function ExistingPasswordField() {
+  return applyDecorators(
+    ApiProperty({ example: PASSWORD_EXAMPLE, maxLength: PASSWORD_MAX_LENGTH }),
+    MaxLength(PASSWORD_MAX_LENGTH),
+    IsNotEmpty(),
+    IsString(),
+  );
+}
+
 export class RegisterDto {
   @NameField('Alex')
   firstName!: string;
@@ -47,15 +67,7 @@ export class RegisterDto {
   @EmailField()
   email!: string;
 
-  /** Used exactly as sent. Every character is allowed, including spaces at the ends. */
-  @ApiProperty({
-    example: PASSWORD_EXAMPLE,
-    minLength: PASSWORD_MIN_LENGTH,
-    maxLength: PASSWORD_MAX_LENGTH,
-  })
-  @MaxLength(PASSWORD_MAX_LENGTH)
-  @MinLength(PASSWORD_MIN_LENGTH)
-  @IsString()
+  @NewPasswordField(PASSWORD_EXAMPLE)
   password!: string;
 }
 
@@ -63,10 +75,7 @@ export class LoginDto {
   @EmailField()
   email!: string;
 
-  @ApiProperty({ example: PASSWORD_EXAMPLE, maxLength: PASSWORD_MAX_LENGTH })
-  @MaxLength(PASSWORD_MAX_LENGTH)
-  @IsNotEmpty()
-  @IsString()
+  @ExistingPasswordField()
   password!: string;
 }
 

@@ -21,16 +21,17 @@ npm 11 may report that Prisma has install scripts not covered by `allowScripts`.
 
 ## Commands
 
-| Command                | Purpose                                                                               |
-| ---------------------- | ------------------------------------------------------------------------------------- |
-| `npm run check`        | Run formatting, lint, type and test checks in sequence                                |
-| `npm run format`       | Format all supported files with Prettier                                              |
-| `npm run format:check` | Report files that are not formatted                                                   |
-| `npm run lint`         | Run ESLint. Warnings fail the command                                                 |
-| `npm run lint:fix`     | Apply automatic ESLint fixes                                                          |
-| `npm run typecheck`    | Run the `typecheck` script of each workspace that defines one                         |
-| `npm test`             | Run the `test` script of each workspace that defines one                              |
-| `npm run db:<command>` | Manage the local database. See [database operations](database-operations.md#commands) |
+| Command                  | Purpose                                                                               |
+| ------------------------ | ------------------------------------------------------------------------------------- |
+| `npm run check`          | Run formatting, lint, type and test checks in sequence                                |
+| `npm run format`         | Format all supported files with Prettier                                              |
+| `npm run format:check`   | Report files that are not formatted                                                   |
+| `npm run lint`           | Run ESLint. Warnings fail the command                                                 |
+| `npm run lint:fix`       | Apply automatic ESLint fixes                                                          |
+| `npm run typecheck`      | Run the `typecheck` script of each workspace that defines one                         |
+| `npm test`               | Run the `test` script of each workspace that defines one                              |
+| `npm run db:<command>`   | Manage the local database. See [database operations](database-operations.md#commands) |
+| `npm run mail:<command>` | Manage the local mail server. See [email](email.md#mailpit)                           |
 
 The [backend guide](backend.md#commands) lists the API commands. `npm run lint` and `npm run typecheck` need the compiled database package. `npm run check` builds it first. Otherwise run `npm run build:db` once after `npm ci`.
 
@@ -45,7 +46,7 @@ Install dependencies in the workspace that uses them. Keep only repository-wide 
 
 ## Environment variables
 
-`npm run db:setup` generates `packages/db/.env` with the database settings. `npm run api:setup` generates `apps/api/.env` with the signing secret for access tokens. Other [API settings](backend.md#configuration) can be added there. A `.env` file in the repository root is not read. The [database operations guide](database-operations.md#environment-configuration) lists the variables. Git ignores `.env` files. Never commit credentials.
+`npm run db:setup` generates `packages/db/.env` with the database settings. `npm run api:setup` generates `apps/api/.env` with the signing secret for access tokens. Other [API settings](backend.md#configuration), including those for [email](email.md#configuration), can be added there. A `.env` file in the repository root is not read. The [database operations guide](database-operations.md#environment-configuration) lists the variables. Git ignores `.env` files. Never commit credentials.
 
 ## TypeScript
 
@@ -109,4 +110,5 @@ Review them at every Prisma upgrade. Remove an override when `npm view prisma@<v
 | ----------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
 | TypeScript  | 6.0     | typescript-eslint 8 supports versions below 6.1. The NestJS 12 CLI also uses 6.0. Move to TypeScript 7 when both support it |
 | Prisma      | 7.10.1  | Supported until June 2028. Prisma 8 replaces the migration history and the client API, so it needs a separate decision      |
+| nodemailer  | 10.6    | Version 11 was four days old and changing daily when email was added. It only parses addresses more strictly                |
 | @types/node | 22      | Matches the oldest supported Node.js version, so newer APIs are not used by accident                                        |

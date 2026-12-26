@@ -22,22 +22,22 @@ npm run db:verify
 
 ## Commands
 
-| Command                                | Purpose                                                                                |
-| -------------------------------------- | -------------------------------------------------------------------------------------- |
-| `npm run db:setup`                     | Generate local credentials if none exist. Existing values are never changed            |
-| `npm run db:up`                        | Run setup, then create or start the container and wait until it is healthy             |
-| `npm run db:stop` / `npm run db:start` | Stop or start the existing container                                                   |
-| `npm run db:restart`                   | Restart the container and wait until it is healthy                                     |
-| `npm run db:down`                      | Remove the container and network. The data volume is kept                              |
-| `npm run db:status`                    | Show the container, its health and its port                                            |
-| `npm run db:logs`                      | Show the last 100 log lines. Add `-- --follow` to keep reading                         |
-| `npm run db:generate`                  | Generate the Prisma Client source. See [the backend guide](backend.md#database-client) |
-| `npm run db:validate`                  | Validate the Prisma schema without connecting                                          |
-| `npm run db:deploy`                    | Apply pending migrations                                                               |
-| `npm run db:migrate -- --name <name>`  | Write a new migration from schema changes, without applying it                         |
-| `npm run db:verify`                    | Check migration status, schema drift and the custom rules                              |
-| `npm run db:studio`                    | Open Prisma Studio in the browser. Stop it with Ctrl+C                                 |
-| `npm run db:test:integration`          | Run the integration tests in a disposable container                                    |
+| Command                                | Purpose                                                                                                                |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `npm run db:setup`                     | Generate local credentials if none exist. Existing values are never changed                                            |
+| `npm run db:up`                        | Run setup, then create or start the container and wait until it is healthy                                             |
+| `npm run db:stop` / `npm run db:start` | Stop or start the existing container                                                                                   |
+| `npm run db:restart`                   | Restart the container and wait until it is healthy                                                                     |
+| `npm run db:down`                      | Remove the container and network. The data volume is kept. The network stays while [Mailpit](email.md#mailpit) uses it |
+| `npm run db:status`                    | Show the container, its health and its port                                                                            |
+| `npm run db:logs`                      | Show the last 100 log lines. Add `-- --follow` to keep reading                                                         |
+| `npm run db:generate`                  | Generate the Prisma Client source. See [the backend guide](backend.md#database-client)                                 |
+| `npm run db:validate`                  | Validate the Prisma schema without connecting                                                                          |
+| `npm run db:deploy`                    | Apply pending migrations                                                                                               |
+| `npm run db:migrate -- --name <name>`  | Write a new migration from schema changes, without applying it                                                         |
+| `npm run db:verify`                    | Check migration status, schema drift and the custom rules                                                              |
+| `npm run db:studio`                    | Open Prisma Studio in the browser. Stop it with Ctrl+C                                                                 |
+| `npm run db:test:integration`          | Run the integration tests in a disposable container                                                                    |
 
 No command deletes the data volume or resets the database.
 
@@ -45,12 +45,13 @@ No command deletes the data volume or resets the database.
 
 `packages/db/.env` holds the local settings. Docker Compose, Prisma and the database scripts all read this file. Git ignores it.
 
-| Variable                 | Required                                                                   | Purpose                                                                                                                                 |
-| ------------------------ | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `POSTGRES_PASSWORD`      | Yes, unless `NODEWATCH_DATABASE_URL` is set. The container always needs it | Password of the `nodewatch` user                                                                                                        |
-| `POSTGRES_PORT`          | No, 5433 by default                                                        | Port on 127.0.0.1                                                                                                                       |
-| `NODEWATCH_DATABASE_URL` | No                                                                         | Complete connection string for another server. Replaces the values above for Prisma, the API and the scripts, but not for the container |
-| `TEST_DATABASE_URL`      | No                                                                         | Server for the integration tests. Without it, they start their own container                                                            |
+| Variable                                | Required                                                                   | Purpose                                                                                                                                 |
+| --------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD`                     | Yes, unless `NODEWATCH_DATABASE_URL` is set. The container always needs it | Password of the `nodewatch` user                                                                                                        |
+| `POSTGRES_PORT`                         | No, 5433 by default                                                        | Port on 127.0.0.1                                                                                                                       |
+| `NODEWATCH_DATABASE_URL`                | No                                                                         | Complete connection string for another server. Replaces the values above for Prisma, the API and the scripts, but not for the container |
+| `MAILPIT_SMTP_PORT`, `MAILPIT_WEB_PORT` | No, 1025 and 8025 by default                                               | Ports of [Mailpit](email.md#mailpit) on 127.0.0.1                                                                                       |
+| `TEST_DATABASE_URL`                     | No                                                                         | Server for the integration tests. Without it, they start their own container                                                            |
 
 The password is stored once. `packages/db/scripts/env.mjs` builds the connection string from it and encodes special characters. If you choose your own password, keep the single quotes around it and do not use a single quote inside it.
 

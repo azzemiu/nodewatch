@@ -1,10 +1,10 @@
-import { createHash, randomBytes } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
+import type { DatabaseTransaction } from '@nodewatch/db';
 import { AppConfig } from '../../../config/app-config.js';
 import { DatabaseService } from '../../../database/database.service.js';
+import { digest, generateToken } from './token.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const REFRESH_TOKEN_BYTES = 32;
 const USER_AGENT_MAX_LENGTH = 256;
 /** Revoked sessions are kept for a while, to investigate incidents. */
 const REVOKED_RETENTION_DAYS = 7;
@@ -23,15 +23,6 @@ export interface ActiveSession {
   createdAt: Date;
   lastActivityAt: Date;
   expiresAt: Date;
-}
-
-/** A fast hash is enough, because the tokens are random and cannot be guessed. */
-function digest(token: string): string {
-  return createHash('sha256').update(token).digest('hex');
-}
-
-function generateToken(): string {
-  return randomBytes(REFRESH_TOKEN_BYTES).toString('base64url');
 }
 
 function sanitizeUserAgent(userAgent: string | undefined): string | null {
@@ -59,10 +50,15 @@ export class SessionService {
     this.ttlMs = auth.sessionTtlDays * DAY_MS;
   }
 
-  async create(userId: string, userAgent: string | undefined): Promise<IssuedSession> {
+  /** Needs a transaction, because the password must not change before the session exists. */
+  async create(
+    userId: string,
+    userAgent: string | undefined,
+    tx: DatabaseTransaction,
+  ): Promise<IssuedSession> {
     const refreshToken = generateToken();
     const expiresAt = new Date(Date.now() + this.ttlMs);
-    const { id } = await this.database.client.session.create({
+    const { id } = await tx.session.create({
       data: {
         userId,
         expiresAt,
@@ -176,9 +172,9 @@ export class SessionService {
     });
   }
 
-  async revokeAll(userId: string): Promise<void> {
+  async revokeAll(userId: string, db: DatabaseTransaction = this.database.client): Promise<void> {
     const now = new Date();
-    await this.database.client.session.updateMany({
+    await db.session.updateMany({
       where: { userId, ...activeAt(now) },
       data: { revokedAt: now },
     });

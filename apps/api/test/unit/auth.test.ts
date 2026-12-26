@@ -247,12 +247,23 @@ test('the documentation describes authentication', async () => {
       'delete sessions/{id}',
       'get me',
       'get sessions',
+      'post change-password',
+      'post forgot-password',
       'post login',
       'post logout',
       'post logout-all',
       'post refresh',
       'post register',
+      'post resend-verification',
+      'post reset-password',
+      'post verify-email',
     ]);
+    const change = document.paths['/api/v1/auth/change-password']?.['post'];
+    assert.deepEqual(change?.security, [{ bearer: [] }]);
+    const forgot = document.paths['/api/v1/auth/forgot-password']?.['post'];
+    assert.equal(forgot?.security, undefined);
+    const statuses = Object.keys(forgot?.responses ?? {});
+    assert.deepEqual(statuses, ['202', '400', '429', '500', '503']);
     assert.ok(document.components.securitySchemes['bearer']);
     assert.deepEqual(document.paths['/api/v1/auth/me']?.['get']?.security, [{ bearer: [] }]);
     const refresh = document.paths['/api/v1/auth/refresh']?.['post'];

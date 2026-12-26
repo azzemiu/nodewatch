@@ -40,7 +40,11 @@
     "db:migrate": "npm run migrate --workspace @nodewatch/db --",
     "db:studio": "npm run studio --workspace @nodewatch/db --",
     "db:verify": "npm run verify --workspace @nodewatch/db",
-    "db:test:integration": "npm run build:db && npm run test:integration --workspace @nodewatch/db"
+    "db:test:integration": "npm run build:db && npm run test:integration --workspace @nodewatch/db",
+    "mail:up": "npm run db:setup && docker compose --env-file packages/db/.env up --detach --wait mailpit",
+    "mail:stop": "docker compose --env-file packages/db/.env stop mailpit",
+    "mail:status": "docker compose --env-file packages/db/.env ps --all mailpit",
+    "mail:logs": "docker compose --env-file packages/db/.env logs --tail 100 mailpit"
   },
   "devDependencies": {
     "@nodewatch/config": "*",

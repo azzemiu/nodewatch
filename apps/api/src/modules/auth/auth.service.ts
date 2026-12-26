@@ -1,9 +1,10 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { ApiException } from '../../common/errors/api-exception.js';
 import { AppConfig } from '../../config/app-config.js';
-import { type UserProfile, UsersService } from '../users/users.service.js';
+import { UsersService } from '../users/users.service.js';
 import type { LoginDto, RegisterDto } from './dto/account.dto.js';
 import type { AccessTokenDto, LoginResponseDto } from './dto/session.dto.js';
+import { EmailVerificationService } from './email-verification.service.js';
 import { AccessTokenService } from './services/access-token.service.js';
 import { PasswordService } from './services/password.service.js';
 import { type IssuedSession, SessionService } from './services/session.service.js';
@@ -24,20 +25,21 @@ export class AuthService {
     private readonly passwords: PasswordService,
     private readonly sessions: SessionService,
     private readonly accessTokens: AccessTokenService,
+    private readonly verification: EmailVerificationService,
     { auth }: AppConfig,
   ) {
     this.expiresIn = auth.accessTokenTtlSeconds;
   }
 
-  async register({ password, ...details }: RegisterDto): Promise<UserProfile> {
+  /**
+   * Creates an account and sends a verification email. The caller learns nothing when the
+   * address is taken, and the existing account is not changed. Its owner gets no email either:
+   * a verification link would let someone else's registration pass for their own.
+   */
+  async register({ password, ...details }: RegisterDto): Promise<void> {
     const passwordHash = await this.passwords.hash(password);
     const user = await this.users.create({ ...details, passwordHash });
-    if (user) return user;
-    throw new ApiException(
-      HttpStatus.CONFLICT,
-      'EMAIL_ALREADY_REGISTERED',
-      'An account with this email address already exists',
-    );
+    if (user) this.verification.sendTo(user);
   }
 
   async login(
@@ -46,15 +48,33 @@ export class AuthService {
   ): Promise<Authentication<LoginResponseDto>> {
     const account = await this.users.findForLogin(email);
     const isValid = await this.passwords.verify(account?.passwordHash, password);
-    if (!account || !isValid) {
+    const session =
+      account && isValid
+        ? await this.startSession(account.user.id, account.passwordHash, userAgent)
+        : undefined;
+    if (!account || !session) {
       throw new ApiException(
         HttpStatus.UNAUTHORIZED,
         'INVALID_CREDENTIALS',
         'The email address or password is incorrect',
       );
     }
-    const session = await this.sessions.create(account.user.id, userAgent);
     return { session, body: { ...(await this.issueAccessToken(session)), user: account.user } };
+  }
+
+  /**
+   * Checking a password takes a while, and it can be changed in the meantime. The session is
+   * created only if the checked password is still the current one.
+   */
+  private startSession(
+    userId: string,
+    checkedHash: string | undefined,
+    userAgent: string | undefined,
+  ): Promise<IssuedSession | undefined> {
+    return this.users.withLock(userId, async (tx) => {
+      if ((await this.users.findPasswordHash(userId, tx)) !== checkedHash) return undefined;
+      return this.sessions.create(userId, userAgent, tx);
+    });
   }
 
   /** Returns undefined for every token that is not valid, whatever the reason. */

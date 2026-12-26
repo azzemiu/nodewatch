@@ -4,7 +4,7 @@ Infrastructure monitoring, incident response and team tasks in one workspace.
 
 Nodewatch is designed for IT teams that maintain services and equipment. When a service goes down, the team should see one incident, who owns the response, and what restored service last time. Engineers can also plan maintenance without reporting an outage.
 
-**Status** — Database design, executable constraints, the monorepo foundation and a local PostgreSQL environment are implemented. The NestJS API provides registration, sign-in and session management, but no workspace or monitoring features. The web app and monitoring worker are planned.
+**Status** — Database design, executable constraints, the monorepo foundation and a local PostgreSQL environment are implemented. The NestJS API provides registration, email verification, sign-in, session management and password recovery, but no workspace or monitoring features. The web app and monitoring worker are planned.
 
 ## Objectives
 
@@ -23,7 +23,7 @@ Nodewatch is designed for IT teams that maintain services and equipment. When a 
 | Web            | React, Vite, TypeScript                      | Planned                                       |
 | API            | NestJS, REST                                 | Authentication implemented, WebSocket planned |
 | Monitoring     | TypeScript worker                            | Planned                                       |
-| Infrastructure | Docker Compose                               | Local PostgreSQL implemented                  |
+| Infrastructure | Docker Compose                               | Local PostgreSQL and Mailpit implemented      |
 | Host agents    | Python                                       | Planned, after the MVP                        |
 
 Nodewatch is a modular monolith. Redis, RabbitMQ and AI services are not in use and will be considered only when a measured need appears.
@@ -44,7 +44,7 @@ agents/
   python/     Host monitoring agents (planned)
 infra/
   docker/     Supporting files for local services (planned)
-compose.yaml  Local PostgreSQL service
+compose.yaml  Local PostgreSQL and Mailpit services
 docs/         Architecture, database, development and roadmap
 ```
 
@@ -78,6 +78,7 @@ The database tests load the SQL migrations into a disposable PostgreSQL database
 | `npm run build:api` / `npm run start:api`   | Build and start the API                                      |
 | `npm run test:api` / `npm run test:api:e2e` | Test the API without or with PostgreSQL                      |
 | `npm run db:up` / `npm run db:down`         | Start or remove the local PostgreSQL container. Data is kept |
+| `npm run mail:up` / `npm run mail:stop`     | Start or stop Mailpit, which receives development email      |
 | `npm run db:deploy`                         | Apply migrations                                             |
 | `npm run db:verify`                         | Check for drift and test the custom database rules           |
 | `npm run db:test:integration`               | Run the integration tests in a disposable container          |
@@ -93,8 +94,11 @@ npm run db:verify
 To start the API at `http://localhost:3000/api/v1`, with documentation at `http://localhost:3000/docs`:
 
 ```sh
+npm run mail:up
 npm run dev:api
 ```
+
+The messages that the API sends appear at `http://localhost:8025`. The [email guide](docs/email.md) shows how to verify an account and reset a password without the web app.
 
 `db:up` generates a local password in `packages/db/.env`, which Git ignores. [Database operations](docs/database-operations.md) covers all commands, pgAdmin, backups and troubleshooting.
 
@@ -105,6 +109,7 @@ npm run dev:api
 - [Architecture and incident flow](docs/architecture.md)
 - [Backend](docs/backend.md)
 - [Authentication](docs/authentication.md)
+- [Email](docs/email.md)
 - [Database design](docs/database.md)
 - [Database operations](docs/database-operations.md)
 - [Prisma schema](packages/db/prisma/schema.prisma)

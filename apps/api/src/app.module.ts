@@ -1,4 +1,5 @@
 import { type DynamicModule, Module } from '@nestjs/common';
+import { BackgroundModule } from './common/background/background.module.js';
 import type { AppConfig } from './config/app-config.js';
 import { ConfigModule } from './config/config.module.js';
 import { DatabaseModule } from './database/database.module.js';
@@ -10,7 +11,13 @@ export class AppModule {
   static register(config: AppConfig): DynamicModule {
     return {
       module: AppModule,
-      imports: [ConfigModule.register(config), DatabaseModule, AuthModule, HealthModule],
+      imports: [
+        ConfigModule.register(config),
+        BackgroundModule,
+        DatabaseModule,
+        AuthModule,
+        HealthModule,
+      ],
     };
   }
 }

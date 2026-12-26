@@ -38,10 +38,12 @@ describe('migrations', () => {
     assert.deepEqual(rows.map((row) => row.tablename).sort(), [
       'Asset',
       'CheckResult',
+      'EmailVerificationToken',
       'Incident',
       'Membership',
       'Monitor',
       'PasswordCredential',
+      'PasswordResetToken',
       'RefreshToken',
       'Session',
       'Task',

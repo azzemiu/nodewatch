@@ -1,4 +1,5 @@
-# Local development services. Start them with `npm run db:up`, which reads packages/db/.env.
+# Local development services. `npm run db:up` starts PostgreSQL and `npm run mail:up` starts
+# Mailpit. Both read packages/db/.env.
 name: nodewatch
 
 services:
@@ -23,6 +24,29 @@ services:
       retries: 10
       start_period: 30s
     stop_grace_period: 30s
+
+  # Receives all development email and shows it in the browser. It has no relay or forwarding
+  # settings, so nothing leaves this machine.
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    # The profile keeps it out of the db commands, which do not name a service.
+    profiles: [mail]
+    restart: unless-stopped
+    environment:
+      # Stops websites from reading messages through a DNS name that points to this machine.
+      MP_ALLOWED_HOSTS: localhost,127.0.0.1
+      MP_DISABLE_VERSION_CHECK: 'true'
+      MP_BLOCK_REMOTE_CSS_AND_FONTS: 'true'
+    ports:
+      - '127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025'
+      - '127.0.0.1:${MAILPIT_WEB_PORT:-8025}:8025'
+    networks:
+      - backend
+    healthcheck:
+      test: ['CMD', '/mailpit', 'readyz']
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
 volumes:
   postgres-data:

@@ -44,6 +44,13 @@ Each phase must leave the repository in a working state, with tests and document
 - Session list, sign-out from one device or all devices, and automatic cleanup
 - Protected endpoints by default, CSRF protection and rate limits
 
+### Phase 04.2 — Email verification and password management
+
+- Email delivery over SMTP with HTML and plain-text templates, and Mailpit for development
+- Address verification with single-use links, and a guard for endpoints that need a verified address
+- Password recovery and password changes that end all sessions
+- Responses that do not reveal which addresses have an account
+
 ## Planned
 
 1. **Access control.** Add workspace creation, invitations and membership checks to the API. Test cross-workspace reads and writes.

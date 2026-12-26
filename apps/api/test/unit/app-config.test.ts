@@ -4,6 +4,13 @@ import { ConfigError, loadConfig } from '../../src/config/app-config.js';
 
 const DATABASE_URL = 'postgresql://nodewatch:database-secret@127.0.0.1:5434/nodewatch';
 const JWT_SECRET = 'signing-secret-0123456789abcdef-0123';
+const PRODUCTION = {
+  NODE_ENV: 'production',
+  CORS_ORIGIN: 'https://a.example.com',
+  APP_URL: 'https://a.example.com',
+  MAIL_HOST: 'smtp.example.com',
+  MAIL_FROM: 'Nodewatch <noreply@example.com>',
+};
 
 function load(env: Record<string, string>, databaseUrl = DATABASE_URL) {
   return loadConfig({ AUTH_JWT_SECRET: JWT_SECRET, ...env }, () => databaseUrl);
@@ -36,10 +43,10 @@ test('development defaults need only a signing secret', () => {
 });
 
 test('production requires CORS origins and turns the documentation off', () => {
-  assert.deepEqual(problemsOf({ NODE_ENV: 'production' }), [
+  assert.deepEqual(problemsOf({ ...PRODUCTION, CORS_ORIGIN: '' }), [
     'CORS_ORIGIN is required in production',
   ]);
-  const production = { NODE_ENV: 'production', CORS_ORIGIN: 'https://a.example.com' };
+  const production = { ...PRODUCTION };
   assert.equal(load(production).swaggerEnabled, false);
   assert.equal(load(production).logLevel, 'info');
   assert.equal(load({ ...production, SWAGGER_ENABLED: 'true' }).swaggerEnabled, true);
@@ -70,7 +77,21 @@ for (const [name, value] of [
   ['AUTH_SESSION_TTL_DAYS', '366'],
   ['AUTH_COOKIE_SECURE', 'maybe'],
   ['AUTH_LOGIN_LIMIT_PER_ACCOUNT', '0'],
+  ['AUTH_EMAIL_LIMIT_PER_ACCOUNT', '0'],
   ['API_TRUSTED_PROXY_HOPS', '-1'],
+  ['APP_URL', 'localhost:5173'],
+  ['APP_URL', 'https://a.example.com/app'],
+  ['APP_URL', 'javascript:alert(1)'],
+  ['EMAIL_VERIFICATION_TTL', '24h'],
+  ['PASSWORD_RESET_TTL', '10'],
+  ['EMAIL_RESEND_COOLDOWN', '0'],
+  ['MAIL_HOST', 'smtp://localhost'],
+  ['MAIL_PORT', '0'],
+  ['MAIL_SECURE', 'tls'],
+  ['MAIL_USER', 'user-without-password'],
+  ['MAIL_FROM', 'Nodewatch'],
+  ['MAIL_FROM', 'a@example.com, b@example.com'],
+  ['MAIL_FROM', 'Nodewatch\r\nBcc: x <a@example.com>'],
   ['DATABASE_POOL_MAX', '0'],
   ['DATABASE_STATEMENT_TIMEOUT_MS', '-1'],
 ] as const) {
@@ -99,7 +120,7 @@ test('a missing database configuration is reported as a configuration problem', 
 });
 
 test('the refresh cookie requires HTTPS in production', () => {
-  const production = { NODE_ENV: 'production', CORS_ORIGIN: 'https://a.example.com' };
+  const production = { ...PRODUCTION };
   assert.equal(load(production).auth.cookieSecure, true);
   assert.deepEqual(problemsOf({ ...production, AUTH_COOKIE_SECURE: 'false' }), [
     'AUTH_COOKIE_SECURE must be true in production',
@@ -113,9 +134,40 @@ test('the local documentation page is trusted only while it is served locally', 
     'http://127.0.0.1:4000',
   ]);
   const origins = ['https://a.example.com'];
-  const production = { NODE_ENV: 'production', CORS_ORIGIN: 'https://a.example.com' };
+  const production = { ...PRODUCTION };
   assert.deepEqual(load(production).auth.trustedOrigins, origins);
   assert.deepEqual(load({ ...production, SWAGGER_ENABLED: 'true' }).auth.trustedOrigins, origins);
   const withoutPage = load({ SWAGGER_ENABLED: 'false' });
   assert.deepEqual(withoutPage.auth.trustedOrigins, ['http://localhost:5173']);
+});
+
+test('mail and link settings default to local development', () => {
+  const { auth, mail, appUrl } = load({});
+  assert.deepEqual(mail, {
+    host: '127.0.0.1',
+    port: 1025,
+    secure: false,
+    requireTls: false,
+    credentials: undefined,
+    from: { name: 'Nodewatch', address: 'noreply@nodewatch.local' },
+  });
+  assert.equal(appUrl, 'http://localhost:5173');
+  assert.equal(auth.emailVerificationTtlSeconds, 24 * 60 * 60);
+  assert.equal(auth.passwordResetTtlSeconds, 30 * 60);
+  assert.equal(auth.emailCooldownSeconds, 60);
+});
+
+test('production needs its own mail settings, HTTPS links and an encrypted connection', () => {
+  const missing = { ...PRODUCTION, APP_URL: '', MAIL_HOST: '', MAIL_FROM: '' };
+  const names = problemsOf(missing).map((problem) => problem.split(' ', 1)[0]);
+  assert.deepEqual(names, ['MAIL_HOST', 'MAIL_FROM', 'APP_URL']);
+  assert.equal(problemsOf({ ...PRODUCTION, APP_URL: 'http://a.example.com' }).length, 1);
+
+  const { mail } = load({ ...PRODUCTION, MAIL_USER: 'user', MAIL_PASSWORD: 'mail-secret' });
+  assert.equal(mail.port, 587);
+  assert.equal(mail.requireTls, true);
+  assert.deepEqual(mail.credentials, { user: 'user', password: 'mail-secret' });
+  const { mail: implicit } = load({ ...PRODUCTION, MAIL_SECURE: 'true' });
+  assert.equal(implicit.port, 465);
+  assert.equal(implicit.requireTls, false);
 });

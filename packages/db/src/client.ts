@@ -1,7 +1,9 @@
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from './generated/prisma/client.js';
+import { type Prisma, PrismaClient } from './generated/prisma/client.js';
 
 export type DatabaseClient = PrismaClient;
+/** The client inside `$transaction`. */
+export type DatabaseTransaction = Prisma.TransactionClient;
 
 export interface DatabaseOptions {
   connectionString: string;

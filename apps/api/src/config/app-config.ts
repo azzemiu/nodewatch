@@ -21,6 +21,12 @@ export interface RateLimitConfig {
   loginPerIp: number;
   loginPerAccount: number;
   refreshPerIp: number;
+  /** Requests for a verification or reset email. */
+  emailPerIp: number;
+  emailPerAccount: number;
+  /** Attempts to use a token from an email. */
+  tokenPerIp: number;
+  passwordChangePerUser: number;
 }
 
 export interface AuthConfig {
@@ -33,7 +39,22 @@ export interface AuthConfig {
   cookieSecure: boolean;
   /** Origins that may send requests authenticated by the refresh cookie. */
   trustedOrigins: readonly string[];
+  emailVerificationTtlSeconds: number;
+  passwordResetTtlSeconds: number;
+  /** Shortest time between two messages of the same kind to one account. */
+  emailCooldownSeconds: number;
   rateLimits: RateLimitConfig;
+}
+
+export interface MailConfig {
+  host: string;
+  port: number;
+  /** TLS from the first byte. Otherwise the connection can be upgraded with STARTTLS. */
+  secure: boolean;
+  /** Refuses to send anything when the server does not offer STARTTLS. */
+  requireTls: boolean;
+  credentials: { user: string; password: string } | undefined;
+  from: { name: string; address: string };
 }
 
 /** Validated settings. A class, because interfaces cannot be injected. */
@@ -48,6 +69,9 @@ export class AppConfig {
   readonly swaggerEnabled!: boolean;
   readonly database!: DatabaseConfig;
   readonly auth!: AuthConfig;
+  readonly mail!: MailConfig;
+  /** Origin of the web application. Links in emails point to it. */
+  readonly appUrl!: string;
 
   constructor(values: AppConfig) {
     Object.assign(this, values);
@@ -127,14 +151,71 @@ function readAuthConfig(
     sessionTtlDays: reader.integer('AUTH_SESSION_TTL_DAYS', 30, 1, 365),
     cookieSecure,
     trustedOrigins,
+    emailVerificationTtlSeconds: reader.integer('EMAIL_VERIFICATION_TTL', 86_400, 300, 604_800),
+    passwordResetTtlSeconds: reader.integer('PASSWORD_RESET_TTL', 1800, 300, 86_400),
+    emailCooldownSeconds: reader.integer('EMAIL_RESEND_COOLDOWN', 60, 1, 300),
     rateLimits: {
       windowSeconds: reader.integer('AUTH_RATE_LIMIT_WINDOW_SECONDS', 900, 1, 86_400),
       registerPerIp: reader.integer('AUTH_REGISTER_LIMIT_PER_IP', 10, 1, 100_000),
       loginPerIp: reader.integer('AUTH_LOGIN_LIMIT_PER_IP', 50, 1, 100_000),
       loginPerAccount: reader.integer('AUTH_LOGIN_LIMIT_PER_ACCOUNT', 10, 1, 100_000),
       refreshPerIp: reader.integer('AUTH_REFRESH_LIMIT_PER_IP', 300, 1, 100_000),
+      emailPerIp: reader.integer('AUTH_EMAIL_LIMIT_PER_IP', 20, 1, 100_000),
+      emailPerAccount: reader.integer('AUTH_EMAIL_LIMIT_PER_ACCOUNT', 5, 1, 100_000),
+      tokenPerIp: reader.integer('AUTH_TOKEN_LIMIT_PER_IP', 30, 1, 100_000),
+      passwordChangePerUser: reader.integer('AUTH_PASSWORD_CHANGE_LIMIT', 10, 1, 100_000),
     },
   };
+}
+
+const ADDRESS = String.raw`[^\s<>@,;"]+@[^\s<>@,;"]+`;
+const SENDER = new RegExp(
+  `^(?:(?<name>[^<>"\\r\\n]*?)\\s*<(?<named>${ADDRESS})>|(?<plain>${ADDRESS}))$`,
+);
+
+function readMailConfig(reader: EnvReader, isProduction: boolean): MailConfig {
+  // The defaults are those of the local Mailpit service.
+  const host = reader.text('MAIL_HOST', isProduction ? '' : '127.0.0.1');
+  reader.check(
+    'MAIL_HOST',
+    /^[\w.:-]+$/.test(host),
+    'must be a host name or an IP address. It is required in production',
+  );
+  const secure = reader.oneOf('MAIL_SECURE', ['true', 'false'], 'false') === 'true';
+  const port = reader.integer('MAIL_PORT', isProduction ? (secure ? 465 : 587) : 1025, 1, 65535);
+
+  const user = reader.text('MAIL_USER', '');
+  const password = reader.text('MAIL_PASSWORD', '');
+  reader.check('MAIL_USER', !user === !password, 'and MAIL_PASSWORD must be set together');
+
+  const from = reader.text('MAIL_FROM', isProduction ? '' : 'Nodewatch <noreply@nodewatch.local>');
+  const sender = SENDER.exec(from)?.groups;
+  reader.check(
+    'MAIL_FROM',
+    sender !== undefined,
+    'must look like "Nodewatch <noreply@example.com>". It is required in production',
+  );
+  return {
+    host,
+    port,
+    secure,
+    // Messages contain links that give access to accounts.
+    requireTls: isProduction && !secure,
+    credentials: user ? { user, password } : undefined,
+    from: { name: sender?.['name'] ?? '', address: sender?.['named'] ?? sender?.['plain'] ?? '' },
+  };
+}
+
+function readAppUrl(reader: EnvReader, isProduction: boolean): string {
+  const appUrl = reader.text('APP_URL', isProduction ? '' : 'http://localhost:5173');
+  reader.check(
+    'APP_URL',
+    isOrigin(appUrl) && (!isProduction || appUrl.startsWith('https:')),
+    isProduction
+      ? 'is required in production and must look like https://app.example.com'
+      : 'must look like http://localhost:5173, without a path',
+  );
+  return appUrl;
 }
 
 /**
@@ -197,6 +278,8 @@ export function loadConfig(env: Env, readDatabaseUrl: () => string = loadDatabas
     logLevel: reader.oneOf('LOG_LEVEL', LOG_LEVELS, isDevelopment ? 'debug' : 'info'),
     swaggerEnabled,
     auth: readAuthConfig(reader, isProduction, [...corsOrigins, ...documentationOrigins]),
+    mail: readMailConfig(reader, isProduction),
+    appUrl: readAppUrl(reader, isProduction),
     database: {
       url: databaseUrl,
       poolMax: reader.integer('DATABASE_POOL_MAX', 10, 1, 100),

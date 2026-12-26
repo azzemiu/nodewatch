@@ -12,8 +12,8 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
+  ApiAcceptedResponse,
   ApiBearerAuth,
-  ApiCreatedResponse,
   ApiHeader,
   ApiNoContentResponse,
   ApiOkResponse,
@@ -28,6 +28,7 @@ import { AuthService } from './auth.service.js';
 import { type AuthenticatedUser, CurrentUser } from './decorators/current-user.decorator.js';
 import { Public } from './decorators/public.decorator.js';
 import { LoginDto, RegisterDto, UserProfileDto } from './dto/account.dto.js';
+import { MessageDto } from './dto/account-recovery.dto.js';
 import {
   AccessTokenDto,
   LoginResponseDto,
@@ -60,13 +61,22 @@ export class AuthController {
 
   @Public()
   @Post('register')
+  @HttpCode(HttpStatus.ACCEPTED)
   @UseGuards(RateLimitGuard)
   @RateLimit(['registerPerIp'])
-  @ApiOperation({ summary: 'Create an account. Does not sign in' })
-  @ApiCreatedResponse({ type: UserProfileDto })
-  @ApiErrors({ 400: 'Invalid data', 409: 'The email address is taken', 429: 'Too many attempts' })
-  register(@Body() body: RegisterDto): Promise<UserProfileDto> {
-    return this.auth.register(body);
+  @ApiOperation({
+    summary: 'Create an account and send a verification email',
+    description:
+      'Does not sign in. The response is the same when the address is already registered. The existing account is then not changed and no email is sent.',
+  })
+  @ApiAcceptedResponse({ type: MessageDto })
+  @ApiErrors({ 400: 'Invalid data', 429: 'Too many attempts' })
+  async register(@Body() body: RegisterDto): Promise<MessageDto> {
+    await this.auth.register(body);
+    return {
+      message:
+        'If this email address is not registered yet, you will receive an email to verify it. If you already have an account, sign in or reset your password.',
+    };
   }
 
   @Public()
