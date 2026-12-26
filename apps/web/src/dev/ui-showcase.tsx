@@ -1,16 +1,18 @@
 import './showcase.css';
 import { Link } from 'react-router';
 import { PageHeader } from '@/components/shared/headers';
-import { Wordmark } from '@/components/shared/wordmark';
+import { NodewatchLogo } from '@/components/shared/nodewatch-logo';
 import { Badge } from '@/components/ui/badge';
 import { Toaster } from '@/components/ui/sonner';
 import { ThemeSwitch } from '@/features/theme/theme-switch';
+import { Branding } from './branding';
 import { Content, Feedback, States, Statuses, Tables } from './content';
 import { Buttons, Forms } from './controls';
 import { Colors, Shapes, Typography } from './foundations';
 import { Navigation, Overlays } from './overlays';
 
 const SECTIONS = [
+  ['branding', 'Branding'],
   ['colors', 'Colors'],
   ['typography', 'Typography'],
   ['shapes', 'Radius and shadow'],
@@ -33,7 +35,7 @@ export function UiShowcase() {
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <Link to="/" className="rounded-sm">
-              <Wordmark />
+              <NodewatchLogo width={152} />
             </Link>
             <Badge variant="secondary" className="max-sm:hidden">
               Development only
@@ -62,6 +64,7 @@ export function UiShowcase() {
             title="UI components"
             description="The design system of Nodewatch. All content on this page is sample content."
           />
+          <Branding />
           <Colors />
           <Typography />
           <Shapes />

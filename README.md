@@ -120,6 +120,8 @@ The messages that the API sends appear at `http://localhost:8025`. The [email gu
 - [Frontend](docs/frontend.md)
 - [Frontend authentication](docs/frontend-authentication.md)
 - [Design system](docs/design-system.md)
+- [Branding](docs/branding.md)
+- [Design references](docs/design-references.md)
 - [Authentication](docs/authentication.md)
 - [Email](docs/email.md)
 - [Database design](docs/database.md)

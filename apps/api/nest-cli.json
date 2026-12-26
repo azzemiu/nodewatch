@@ -1,5 +1,10 @@
 {
   "$schema": "https://json.schemastore.org/nest-cli",
   "sourceRoot": "src",
-  "compilerOptions": { "deleteOutDir": true, "tsConfigPath": "tsconfig.build.json" }
+  "compilerOptions": {
+    "deleteOutDir": true,
+    "tsConfigPath": "tsconfig.build.json",
+    "assets": ["modules/mail/assets/*.png"],
+    "watchAssets": true
+  }
 }

@@ -7,18 +7,20 @@ export interface ReceivedEmail {
   headers: string;
   html: string;
   text: string;
+  /** All parts that are neither the HTML nor the plain text. */
+  attachments: { headers: string; content: Buffer }[];
 }
 
 type Reply = 'accept' | 'temporary failure' | 'permanent failure';
 
-function decode(headers: string, body: string): string {
+function decode(headers: string, body: string): Buffer {
   const encoding = /^content-transfer-encoding: *(\S+)/im.exec(headers)?.[1]?.toLowerCase();
-  if (encoding === 'base64') return Buffer.from(body, 'base64').toString();
-  if (encoding !== 'quoted-printable') return body;
+  if (encoding === 'base64') return Buffer.from(body, 'base64');
+  if (encoding !== 'quoted-printable') return Buffer.from(body, 'latin1');
   const bytes = body
     .replace(/=\r\n/g, '')
     .replace(/=([0-9A-F]{2})/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
-  return Buffer.from(bytes, 'latin1').toString();
+  return Buffer.from(bytes, 'latin1');
 }
 
 function split(message: string): [headers: string, body: string] {
@@ -26,16 +28,31 @@ function split(message: string): [headers: string, body: string] {
   return [message.slice(0, end).replace(/\r\n[ \t]+/g, ' '), message.slice(end + 4)];
 }
 
-function parse(to: string, message: string): ReceivedEmail {
+/** Lists the contents of a message. Parts can contain further parts. */
+function listParts(message: string): { headers: string; content: Buffer }[] {
   const [headers, body] = split(message);
-  const boundary = /boundary="?([^";\r\n]+)/.exec(headers)?.[1] ?? '';
-  const parts = body.split(`--${boundary}`).map((part) => split(part.replace(/^\r\n/, '')));
-  const find = (type: string) => {
-    const part = parts.find(([partHeaders]) => partHeaders.toLowerCase().includes(type));
-    return part ? decode(...part).trim() : '';
-  };
+  const boundary = /^content-type: *multipart\/.*boundary="?([^";\r\n]+)/im.exec(headers)?.[1];
+  if (!boundary) return [{ headers, content: decode(headers, body) }];
+  // Before the first boundary is a preamble, and after the last one an epilogue.
+  const parts = body.split(`--${boundary}`).slice(1, -1);
+  return parts.flatMap((part) => listParts(part.replace(/^\r\n/, '')));
+}
+
+function parse(to: string, message: string): ReceivedEmail {
+  const [headers] = split(message);
+  const parts = listParts(message);
+  const isType = (type: string) => (part: { headers: string }) =>
+    part.headers.toLowerCase().includes(`content-type: ${type}`);
+  const find = (type: string) => parts.find(isType(type))?.content.toString().trim() ?? '';
   const subject = /^subject: (.*)$/im.exec(headers)?.[1] ?? '';
-  return { to, subject, headers, html: find('text/html'), text: find('text/plain') };
+  return {
+    to,
+    subject,
+    headers,
+    html: find('text/html'),
+    text: find('text/plain'),
+    attachments: parts.filter((part) => !isType('text/html')(part) && !isType('text/plain')(part)),
+  };
 }
 
 /** A mail server for tests that keeps messages in memory and can be told to fail. */

@@ -72,10 +72,17 @@ Each phase must leave the repository in a working state, with tests and document
 - Shared components for statuses, page headers, and loading, empty and error states
 - Showcase of all components, available in development only
 
+### Phase 06.2 — Branding
+
+- Approved Signal logo as one component, in headers and on error pages
+- Browser icons
+- Logo in all emails, attached to the message
+- Guides for the brand and for the design of future pages
+
 ## Planned
 
 1. **Access control.** Add workspace creation, invitations and membership checks to the API. Test cross-workspace reads and writes.
-2. **Web application.** Add pages for sign-in and accounts, the workspace switcher, equipment registry and Kanban board.
+2. **Web application.** Add a landing page, pages for sign-in and accounts, the workspace switcher, dashboard, equipment registry and Kanban board. The [design references](design-references.md) describe the approved direction.
 3. **Monitoring worker.** Run scheduled HTTP checks against a controlled test service.
 4. **Incident response.** Automate incident creation, task ownership, notifications and confirmed recovery.
 5. **Live overview.** Add WebSocket updates and demonstrate an outage with two users.

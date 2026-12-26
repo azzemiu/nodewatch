@@ -10,7 +10,7 @@
     "build": "nest build",
     "start": "node --enable-source-maps dist/main.js",
     "typecheck": "tsc --project tsconfig.json",
-    "build:test": "tsc --project tsconfig.test.json",
+    "build:test": "tsc --project tsconfig.test.json && node scripts/copy-assets.mjs",
     "test": "npm run build:test && node --enable-source-maps --test \"build/test/test/unit/*.test.js\"",
     "test:e2e": "npm run build:test && node --enable-source-maps --test \"build/test/test/e2e/*.test.js\""
   },

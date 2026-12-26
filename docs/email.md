@@ -26,6 +26,8 @@ apps/api/src/
   modules/
     mail/
       mail.service.ts               SMTP transport and repeated attempts
+      branding.ts                   Logo that is attached to every message
+      assets/                       Image file of the logo
       templates/                    Content, HTML and plain text
     auth/
       account.controller.ts         Endpoints
@@ -41,9 +43,18 @@ apps/api/src/
 ## Templates
 
 - Every message has an HTML and a plain-text version with the same content. The HTML uses tables and inline styles and is at most 600 pixels wide.
-- Messages contain no scripts, images, tracking or other remote content.
+- Messages contain no scripts, tracking or remote content. The only image is the attached logo.
 - The `html` tag escapes every inserted value. Use it for all markup.
 - Anyone can register someone else's address with any name. The greeting therefore uses a name only if it consists of letters, spaces, hyphens and apostrophes. Otherwise a name could carry a link or an advertisement.
+
+### Logo
+
+The shared layout shows the [Nodewatch logo](branding.md) above every message, so templates do not deal with it.
+
+- The image is part of the message. The HTML refers to it with `cid:` and its Content-ID. An image from a server would tell its operator who opens which message.
+- `MailService` attaches this file and nothing else. It reads the file at startup from its own module, so the content is a buffer, and the transport still has `disableFileAccess` and `disableUrlAccess`.
+- If the client shows no images, the alternative text "Nodewatch" appears in a similar style.
+- `nest build` and `nest start` copy the file to `dist`, as `nest-cli.json` says. The API does not start without it.
 
 ## Tokens
 

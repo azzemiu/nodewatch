@@ -18,7 +18,7 @@ A modular monolith in an npm workspaces monorepo. The API and worker are two ent
 | `agents/python`   | Future host agents. Not an npm workspace                                                                   |
 | `infra/docker`    | Future supporting files. PostgreSQL and Mailpit are in `compose.yaml`                                      |
 
-Details: `docs/architecture.md`, `docs/workspaces.md` (roles and tenancy), `docs/database.md`, `docs/database-operations.md`, `docs/backend.md`, `docs/frontend.md`, `docs/frontend-authentication.md`, `docs/design-system.md`, `docs/authentication.md`, `docs/email.md`, `docs/development.md` (setup and conventions).
+Details: `docs/architecture.md`, `docs/workspaces.md` (roles and tenancy), `docs/database.md`, `docs/database-operations.md`, `docs/backend.md`, `docs/frontend.md`, `docs/frontend-authentication.md`, `docs/design-system.md`, `docs/branding.md`, `docs/design-references.md`, `docs/authentication.md`, `docs/email.md`, `docs/development.md` (setup and conventions).
 
 ## Commands
 
@@ -61,7 +61,7 @@ Run from the repository root.
 - Endpoints that rely on the refresh cookie need `CsrfGuard`. Never return refresh tokens, digests or password hashes.
 - Public endpoints must not reveal whether an account exists, neither by response nor by timing. Send email with `BackgroundTasksService`, after the database change.
 - Run everything that depends on the password or on email tokens inside `UsersService.withLock`. A password change must end all sessions in the same transaction.
-- Build email links from `AppConfig.appUrl` only, and markup with the `html` tag, which escapes values. Never log addresses or tokens.
+- Build email links from `AppConfig.appUrl` only, and markup with the `html` tag, which escapes values. Emails contain no images except the attached logo. Never log addresses or tokens.
 - Use `@RequireVerifiedEmail()` for workspace creation and invitation acceptance.
 - Document endpoints, responses and errors with the Swagger decorators.
 - Add tests for important business logic.
@@ -77,6 +77,8 @@ Run from the repository root.
 - Use `useAction`, not `useMutation`, for passwords and email tokens. Mark public queries with `meta: { isPublic: true }`, because all others are removed when the user changes.
 - Add a route guard only together with the pages it leads to.
 - Follow `docs/design-system.md`. Use the design tokens, such as `bg-card`, the `type-` classes and existing components, and no color values or `dark:` classes. Check both themes.
+- Before building a page, read `docs/design-references.md` for its approved direction and `docs/branding.md` for the logo.
+- Show the logo only with `NodewatchLogo`. Never change its shapes, and never use its dot as a status.
 - Adapt new shadcn/ui components as described there, and never overwrite existing ones. Add them to the showcase at `/dev/ui`.
 - Import nothing from `src/dev`. It is for development only.
 - Never show invented data or a status that was not measured. Do not rely on color alone.

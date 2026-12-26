@@ -127,10 +127,10 @@ Use `code` for decisions, because messages can change. `requestId` finds the req
 
 ## Configuration
 
-| Variable        | Default                        | Purpose                              |
-| --------------- | ------------------------------ | ------------------------------------ |
-| `VITE_API_URL`  | `http://localhost:3000/api/v1` | Base URL of the API with its version |
-| `VITE_APP_NAME` | `Nodewatch`                    | Name in the header and the tab title |
+| Variable        | Default                        | Purpose                                         |
+| --------------- | ------------------------------ | ----------------------------------------------- |
+| `VITE_API_URL`  | `http://localhost:3000/api/v1` | Base URL of the API with its version            |
+| `VITE_APP_NAME` | `Nodewatch`                    | Name in the tab title. The logo does not change |
 
 To change a value, copy `apps/web/.env.example` to `apps/web/.env` or set the variable in the shell. The development server and the build stop when a value is invalid.
 

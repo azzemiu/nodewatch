@@ -40,5 +40,9 @@ test('shows all sections without requests, and names all controls', async () => 
   for (const role of ['button', 'textbox', 'checkbox', 'switch', 'radio', 'combobox', 'tab']) {
     expect(screen.getAllByRole(role).length).toBe(screen.getAllByRole(role, { name: /\S/ }).length);
   }
+  const branding = within(screen.getByRole('region', { name: 'Branding' }));
+  for (const size of [16, 20, 24, 32, 48, 64, 128, 120, 152, 180, 240]) {
+    expect(branding.getAllByText(`${size} px`)).toHaveLength(1);
+  }
   expect(fetch).not.toHaveBeenCalled();
 });

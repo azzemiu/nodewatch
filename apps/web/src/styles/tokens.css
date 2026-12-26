@@ -24,6 +24,8 @@
   --primary-foreground: #ffffff;
   --primary-hover: #1d4ed8;
   --brand: #2563eb;
+  /* The official color of the logo. Keep it, even if brand changes. */
+  --logo-signal: #2563eb;
 
   --secondary: #f4f4f5;
   --secondary-foreground: #18181b;
@@ -108,6 +110,7 @@
   --primary-foreground: #ffffff;
   --primary-hover: #1d4ed8;
   --brand: #3b82f6;
+  --logo-signal: #3b82f6;
 
   --secondary: #27272a;
   --secondary-foreground: #fafafa;

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router';
-import { Wordmark } from '@/components/shared/wordmark';
+import { NodewatchLogo } from '@/components/shared/nodewatch-logo';
 import { ThemeSwitch } from '@/features/theme/theme-switch';
 
 /** Moves the focus to a new page, so that screen readers and the keyboard continue there. */
@@ -30,7 +30,7 @@ export function PublicLayout() {
       <header className="border-b bg-surface">
         <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between px-4 sm:px-6">
           <Link to="/" className="rounded-sm">
-            <Wordmark />
+            <NodewatchLogo width={152} />
           </Link>
           <ThemeSwitch />
         </div>

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
+import { LOGO, LOGO_SIZE } from '../../src/modules/mail/branding.js';
 import { MailService } from '../../src/modules/mail/mail.service.js';
 import { formatDuration } from '../../src/modules/mail/templates/layout.js';
 import { passwordChanged } from '../../src/modules/mail/templates/password-changed.js';
@@ -21,7 +22,7 @@ const TEMPLATES = {
 
 describe('email templates', () => {
   for (const [name, render] of Object.entries(TEMPLATES)) {
-    test(`${name}: both versions are complete and load nothing`, () => {
+    test(`${name}: both versions are complete and load only the attached logo`, () => {
       const { subject, html, text } = render('Zoë');
       assert.match(subject, /Nodewatch/);
       for (const version of [html, text]) {
@@ -31,7 +32,13 @@ describe('email templates', () => {
         assert.doesNotMatch(version, /undefined|\[object/);
       }
       assert.match(html, /max-width:600px/);
-      assert.doesNotMatch(html, /<(script|img|link|iframe|form)|url\(|@import|src=/i);
+      const images = html.match(/<img[^>]*>/g) ?? [];
+      assert.equal(images.length, 1);
+      assert.match(images[0] ?? '', /alt="Nodewatch"/);
+      const sources = [...html.matchAll(/src(?:set)?=\S*/gi)].map(([source]) => source);
+      assert.deepEqual(sources, [`src="cid:${LOGO.cid}"`]);
+      assert.doesNotMatch(html, /<(script|link|iframe|form)|url\(|@import|background=|data:/i);
+      assert.doesNotMatch(text, /cid:/);
       const links = [...html.matchAll(/https?:\/\/[^"<\s]+/g)].map(([link]) => link);
       assert.deepEqual(new Set(links), new Set([LINK]));
       assert.doesNotMatch(text, /<[a-z]/i);
@@ -52,6 +59,15 @@ describe('email templates', () => {
     assert.ok(html.includes('Hello O&#39;Neil,'));
     assert.ok(html.includes('?a=&quot;&gt;&lt;i&gt;&amp;b'));
     assert.ok(!html.includes('"><i>'));
+  });
+
+  test('the logo keeps its proportions and is small', () => {
+    // Width and height are at a fixed place in PNG files.
+    const [width, height] = [LOGO.content.readUInt32BE(16), LOGO.content.readUInt32BE(20)];
+    assert.equal(LOGO.content.toString('latin1', 1, 4), 'PNG');
+    assert.equal(width / height, 1120 / 184);
+    assert.equal(LOGO_SIZE.width / LOGO_SIZE.height, 1120 / 184);
+    assert.ok(LOGO.content.length < 30_000);
   });
 
   test('lifetimes are readable', () => {
@@ -88,6 +104,21 @@ describe('mail delivery', () => {
     assert.ok(received?.html.includes(LINK));
     assert.ok(received?.text.includes(LINK));
   });
+
+  for (const [name, render] of Object.entries(TEMPLATES)) {
+    test(`${name}: contains the logo that the HTML refers to, and no other file`, async () => {
+      const address = `${name}@example.test`;
+      assert.equal(await service.send(address, render('Alex')), true);
+      const [received] = sink.sentTo(address);
+      assert.equal(received?.attachments.length, 1);
+      const [{ headers, content } = assert.fail()] = received.attachments;
+      const cid = /src="cid:([^"]+)"/.exec(received.html)?.[1];
+      assert.ok(cid && headers.includes(`Content-ID: <${cid}>`), headers);
+      assert.match(headers, /^Content-Type: image\/png/m);
+      assert.match(headers, /^Content-Disposition: inline/m);
+      assert.deepEqual(content, LOGO.content);
+    });
+  }
 
   test('repeats the attempt after a temporary failure', async () => {
     sink.reply = 'temporary failure';

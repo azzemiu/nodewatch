@@ -21,7 +21,7 @@ const developmentRoutes: RouteObject[] = import.meta.env.DEV
 export const routes: RouteObject[] = [
   {
     // For errors in the layout itself.
-    errorElement: <RouteError />,
+    errorElement: <RouteError hasLogo />,
     // Shown while the code of the first page loads.
     hydrateFallbackElement: <></>,
     children: [

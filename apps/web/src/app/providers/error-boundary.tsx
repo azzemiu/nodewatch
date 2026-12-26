@@ -13,6 +13,6 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { hasError
   }
 
   override render() {
-    return this.state.hasError ? <ErrorScreen /> : this.props.children;
+    return this.state.hasError ? <ErrorScreen hasLogo /> : this.props.children;
   }
 }

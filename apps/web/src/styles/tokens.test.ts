@@ -52,8 +52,8 @@ const TEXT: [string, string][] = [
 
 // Edges of controls, focus outlines, icons and charts, WCAG 1.4.11.
 const GRAPHICS: [string, string][] = [
-  ...['input', 'ring', ...STATUSES.map((status) => `status-${status}`)].flatMap((color) =>
-    SURFACES.map((surface): [string, string] => [color, surface]),
+  ...['input', 'ring', 'logo-signal', ...STATUSES.map((status) => `status-${status}`)].flatMap(
+    (color) => SURFACES.map((surface): [string, string] => [color, surface]),
   ),
   ...STATUSES.map((status): [string, string] => [
     `status-${status}`,

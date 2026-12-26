@@ -1,3 +1,4 @@
+import { LOGO, LOGO_SIZE } from '../branding.js';
 import { html } from './html.js';
 
 export interface EmailContent {
@@ -24,10 +25,11 @@ const FOOTER = 'Nodewatch. Infrastructure monitoring, incident response and team
 const AUTOMATED = 'This is an automated message. Replies are not read.';
 
 const FONT = "font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-const NAVY = '#0f172a';
-const SLATE = '#475569';
+// The light theme of the web application.
+const INK = '#09090b';
+const MUTED = '#52525b';
 const BLUE = '#2563eb';
-const BORDER = '#e2e8f0';
+const BORDER = '#e4e4e7';
 
 /**
  * Anyone can register someone else's address with any name. Only plain names are used, so
@@ -52,7 +54,7 @@ function renderText({ firstName, paragraphs, action, securityNotice }: EmailCont
 function renderHtml(content: EmailContent): string {
   const { subject, preview, heading, firstName, paragraphs, action, securityNotice } = content;
   const paragraph = (text: string) =>
-    html`<p style="margin:0 0 16px;font-size:16px;line-height:24px;color:${NAVY}">${text}</p>`;
+    html`<p style="margin:0 0 16px;font-size:16px;line-height:24px;color:${INK}">${text}</p>`;
 
   return html`<!doctype html>
     <html lang="en">
@@ -87,10 +89,15 @@ function renderHtml(content: EmailContent): string {
                 style="max-width:600px;text-align:left"
               >
                 <tr>
-                  <td
-                    style="padding:0 0 20px;font-size:22px;font-weight:700;letter-spacing:-0.3px;color:${NAVY};${FONT}"
-                  >
-                    Node<span style="color:${BLUE}">watch</span>
+                  <td style="padding:0 0 20px">
+                    <!-- The text styles are for the alternative text, when images are off. -->
+                    <img
+                      src="cid:${LOGO.cid}"
+                      alt="Nodewatch"
+                      width="${String(LOGO_SIZE.width)}"
+                      height="${String(LOGO_SIZE.height)}"
+                      style="display:block;border:0;font-size:20px;line-height:23px;font-weight:700;color:${INK};${FONT}"
+                    />
                   </td>
                 </tr>
                 <tr>
@@ -98,7 +105,7 @@ function renderHtml(content: EmailContent): string {
                     class="card"
                     style="padding:36px 40px;background:#ffffff;border:1px solid ${BORDER};border-top:4px solid ${BLUE};border-radius:8px;${FONT}"
                   >
-                    <h1 style="margin:0 0 20px;font-size:24px;line-height:32px;color:${NAVY}">
+                    <h1 style="margin:0 0 20px;font-size:24px;line-height:32px;color:${INK}">
                       ${heading}
                     </h1>
                     ${[greeting(firstName), ...paragraphs].map(paragraph)}
@@ -120,14 +127,14 @@ function renderHtml(content: EmailContent): string {
                         </td>
                       </tr>
                     </table>
-                    <p style="margin:0 0 6px;font-size:14px;line-height:20px;color:${SLATE}">
+                    <p style="margin:0 0 6px;font-size:14px;line-height:20px;color:${MUTED}">
                       If the button does not work, copy this link into your browser:
                     </p>
                     <p style="margin:0 0 24px;font-size:14px;line-height:20px;word-break:break-all">
                       <a href="${action.url}" style="color:${BLUE}">${action.url}</a>
                     </p>
                     <p
-                      style="margin:0;padding:20px 0 0;border-top:1px solid ${BORDER};font-size:14px;line-height:20px;color:${SLATE}"
+                      style="margin:0;padding:20px 0 0;border-top:1px solid ${BORDER};font-size:14px;line-height:20px;color:${MUTED}"
                     >
                       ${securityNotice}
                     </p>
@@ -135,7 +142,7 @@ function renderHtml(content: EmailContent): string {
                 </tr>
                 <tr>
                   <td
-                    style="padding:20px 4px 0;font-size:12px;line-height:18px;color:${SLATE};${FONT}"
+                    style="padding:20px 4px 0;font-size:12px;line-height:18px;color:${MUTED};${FONT}"
                   >
                     ${FOOTER}<br />${AUTOMATED}
                   </td>

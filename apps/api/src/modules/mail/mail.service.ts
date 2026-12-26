@@ -2,6 +2,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { Injectable, Logger, type OnApplicationShutdown } from '@nestjs/common';
 import { createTransport } from 'nodemailer';
 import { AppConfig, type MailConfig } from '../../config/app-config.js';
+import { LOGO } from './branding.js';
 import type { RenderedEmail } from './templates/layout.js';
 
 /** Pauses before the second and the third attempt. */
@@ -63,6 +64,8 @@ export class MailService implements OnApplicationShutdown {
           subject,
           html,
           text,
+          // The layout shows it. Nothing else can be attached.
+          attachments: [LOGO],
           headers: { 'Auto-Submitted': 'auto-generated' },
         });
         this.logger.log('Email sent', { template, attempt });

@@ -1,6 +1,6 @@
 # Design system
 
-The design system of `apps/web` consists of design tokens, basic components from [shadcn/ui](https://ui.shadcn.com) and a few components of Nodewatch. The [frontend guide](frontend.md) describes the application around it.
+The design system of `apps/web` consists of design tokens, basic components from [shadcn/ui](https://ui.shadcn.com) and a few components of Nodewatch. The [frontend guide](frontend.md) describes the application around it, the [branding guide](branding.md) the logo, and the [design references](design-references.md) the direction for future pages.
 
 To see everything in use, run `npm run dev:web` and open `http://localhost:5173/dev/ui`.
 
@@ -20,7 +20,7 @@ To see everything in use, run `npm run dev:web` and open `http://localhost:5173/
 | `src/styles/index.css`   | Fonts, radii, shadows, layers, durations, typography and global styles |
 | `src/styles/app.css`     | Entry point of the application. Leaves out the showcase                |
 | `src/components/ui/`     | Basic components, adapted from shadcn/ui                               |
-| `src/components/shared/` | Statuses, page headers and states                                      |
+| `src/components/shared/` | Logo, statuses, page headers and states                                |
 | `src/dev/`               | Showcase, for development only                                         |
 | `components.json`        | Settings for the shadcn command                                        |
 
@@ -124,7 +124,7 @@ Users choose a light, a dark or the system theme. The choice is stored in the br
 - `Tooltip` needs no provider.
 - `Toaster` is not part of the application yet, only of the showcase. Render it once in a layout when the first page needs `toast`.
 
-`components/shared` contains `PageHeader`, `SectionHeader`, `LoadingState`, `EmptyState`, `ErrorState` and the statuses. A failed request is an `ErrorState` and never an `EmptyState`.
+`components/shared` contains `NodewatchLogo`, `PageHeader`, `SectionHeader`, `LoadingState`, `EmptyState`, `ErrorState` and the statuses. A failed request is an `ErrorState` and never an `EmptyState`.
 
 Conventions:
 
@@ -158,6 +158,6 @@ The target is WCAG 2.2 AA.
 
 ## Showcase
 
-`/dev/ui` shows all tokens and components with their states. It needs no API, no account and sends no requests. Its sample content is in `src/dev/fixtures.ts`.
+`/dev/ui` shows the logo and all tokens and components with their states. It needs no API, no account and sends no requests. Its sample content is in `src/dev/fixtures.ts`.
 
 The route exists only when `import.meta.env.DEV` is true. Builds replace the condition with `false`, so neither the page nor its styles are part of the production files. Do not import from `src/dev` elsewhere.
