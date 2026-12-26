@@ -1,0 +1,7 @@
+{
+  "name": "@nodewatch/worker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nodewatch background monitoring worker (planned).",
+  "type": "module"
+}

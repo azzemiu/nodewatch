@@ -11,14 +11,14 @@ A workspace contains the people, infrastructure and work of one IT team. It is t
 
 ## Role matrix
 
-| Action | Admin | Member | Viewer |
-| --- | --- | --- | --- |
-| View assets, checks, incidents and board | Yes | Yes | Yes |
-| Create tasks, comment and change assignee | Yes | Yes | No |
-| Acknowledge and resolve incidents | Yes | Yes | No |
-| Configure assets, monitors and owners | Yes | No | No |
-| Invite members and change roles | Yes | No | No |
-| Change workspace settings | Yes | No | No |
+| Action                                    | Admin | Member | Viewer |
+| ----------------------------------------- | ----- | ------ | ------ |
+| View assets, checks, incidents and board  | Yes   | Yes    | Yes    |
+| Create tasks, comment and change assignee | Yes   | Yes    | No     |
+| Acknowledge and resolve incidents         | Yes   | Yes    | No     |
+| Configure assets, monitors and owners     | Yes   | No     | No     |
+| Invite members and change roles           | Yes   | No     | No     |
+| Change workspace settings                 | Yes   | No     | No     |
 
 Assign work only to an active Admin or Member of the same workspace. All members can manage their own notification read state. Roles describe permissions, not job titles.
 

@@ -1,0 +1,7 @@
+{
+  "name": "@nodewatch/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nodewatch web application (planned).",
+  "type": "module"
+}

@@ -4,8 +4,8 @@ import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 
 const db = new PGlite();
-const id = n => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
-const [a,b,asset,incident,user] = [1,2,3,4,5].map(id);
+const id = (n) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
+const [a, b, asset, incident, user] = [1, 2, 3, 4, 5].map(id);
 
 before(async () => {
   const migration = new URL('./prisma/migrations/0001_initial/migration.sql', import.meta.url);
@@ -24,34 +24,65 @@ before(async () => {
 after(() => db.close());
 
 test('a task cannot reference another workspace’s asset', async () => {
-  await assert.rejects(db.query('INSERT INTO "Task" ("workspaceId",id,title,"assetId") VALUES ($1,$2,$3,$4)',
-    [b,id(7),'Review',asset]), {code:'23503'});
+  await assert.rejects(
+    db.query('INSERT INTO "Task" ("workspaceId",id,title,"assetId") VALUES ($1,$2,$3,$4)', [
+      b,
+      id(7),
+      'Review',
+      asset,
+    ]),
+    { code: '23503' },
+  );
 });
 test('an assignee needs membership in this workspace', async () => {
-  await assert.rejects(db.query('INSERT INTO "Task" ("workspaceId",id,title,"assigneeId") VALUES ($1,$2,$3,$4)',
-    [b,id(8),'Review',user]), {code:'23503'});
+  await assert.rejects(
+    db.query('INSERT INTO "Task" ("workspaceId",id,title,"assigneeId") VALUES ($1,$2,$3,$4)', [
+      b,
+      id(8),
+      'Review',
+      user,
+    ]),
+    { code: '23503' },
+  );
 });
 test('replaying a check slot is rejected', async () => {
-  const sql = 'INSERT INTO "CheckResult" ("workspaceId","assetId","scheduledAt","checkedAt",success,"durationMs") VALUES ($1,$2,$3,now(),false,1000)';
-  const values = [a,asset,'2026-01-01T00:00:00Z'];
-  await db.query(sql,values);
-  await assert.rejects(db.query(sql,values), {code:'23505'});
+  const sql =
+    'INSERT INTO "CheckResult" ("workspaceId","assetId","scheduledAt","checkedAt",success,"durationMs") VALUES ($1,$2,$3,now(),false,1000)';
+  const values = [a, asset, '2026-01-01T00:00:00Z'];
+  await db.query(sql, values);
+  await assert.rejects(db.query(sql, values), { code: '23505' });
 });
 test('a second active incident on the same monitor is rejected', async () => {
-  await assert.rejects(db.query('INSERT INTO "Incident" ("workspaceId","assetId",id,title) VALUES ($1,$2,$3,$4)',
-    [a,asset,id(9),'Still offline']), {code:'23505',constraint:'one_active_incident'});
+  await assert.rejects(
+    db.query('INSERT INTO "Incident" ("workspaceId","assetId",id,title) VALUES ($1,$2,$3,$4)', [
+      a,
+      asset,
+      id(9),
+      'Still offline',
+    ]),
+    { code: '23505', constraint: 'one_active_incident' },
+  );
 });
 test('one primary task and additional follow-ups can coexist', async () => {
-  const sql = 'INSERT INTO "Task" ("workspaceId",id,title,kind,"assetId","incidentId") VALUES ($1,$2,$3,$4,$5,$6)';
-  await assert.rejects(db.query(sql,[a,id(10),'Duplicate','PRIMARY',asset,incident]), {code:'23505',constraint:'one_primary_task'});
-  await db.query(sql,[a,id(11),'Investigate','FOLLOW_UP',asset,incident]);
+  const sql =
+    'INSERT INTO "Task" ("workspaceId",id,title,kind,"assetId","incidentId") VALUES ($1,$2,$3,$4,$5,$6)';
+  await assert.rejects(db.query(sql, [a, id(10), 'Duplicate', 'PRIMARY', asset, incident]), {
+    code: '23505',
+    constraint: 'one_primary_task',
+  });
+  await db.query(sql, [a, id(11), 'Investigate', 'FOLLOW_UP', asset, incident]);
 });
 test('incident tasks require an asset even with a valid incident ID', async () => {
-  await assert.rejects(db.query('INSERT INTO "Task" ("workspaceId",id,title,kind,"incidentId") VALUES ($1,$2,$3,$4,$5)',
-    [a,id(12),'Review','FOLLOW_UP',incident]), {code:'23514'});
+  await assert.rejects(
+    db.query(
+      'INSERT INTO "Task" ("workspaceId",id,title,kind,"incidentId") VALUES ($1,$2,$3,$4,$5)',
+      [a, id(12), 'Review', 'FOLLOW_UP', incident],
+    ),
+    { code: '23514' },
+  );
 });
 test('closing without evidence fails, then a new outage is allowed after resolution', async () => {
-  await assert.rejects(db.exec(`UPDATE "Incident" SET state='RESOLVED'`), {code:'23514'});
+  await assert.rejects(db.exec(`UPDATE "Incident" SET state='RESOLVED'`), { code: '23514' });
   await db.exec(`BEGIN;
     UPDATE "Incident" SET state='RESOLVED',"acknowledgedAt"=now(),"recoveredAt"=now(),"resolvedAt"=now(),resolution='Restored';
     UPDATE "Task" SET state='DONE' WHERE kind='PRIMARY';

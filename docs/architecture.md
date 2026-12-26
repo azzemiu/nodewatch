@@ -4,17 +4,45 @@
 
 The MVP checks HTTP services, tracks equipment and coordinates incident response. No host agent is required to demonstrate the first outage. Equipment without a monitor displays **Not monitored**. A configured service without fresh results displays **Unknown**.
 
-## Planned components
+## Components
 
-| Location | Technology | Responsibility |
-| --- | --- | --- |
-| apps/web | React and TypeScript | Workspace selector, overview, assets, incidents, board and notifications |
-| apps/api | NestJS and TypeScript | Authentication, access control, REST endpoints and WebSocket subscriptions |
-| apps/worker | TypeScript | Scheduled HTTP checks, retries and stale-result detection |
-| packages/domain | TypeScript | Shared rules for interpreting check results and coordinating work |
-| packages/db | PostgreSQL and Prisma | Tenant-scoped data, transactions and migrations |
-| agents | Python, later | Report authorized host metrics from Windows and Linux |
-| infra | Docker Compose | Planned local database, application processes and a controllable test endpoint |
+| Location        | Technology                 | Responsibility                                                             | Status                                             |
+| --------------- | -------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------- |
+| apps/web        | React, Vite and TypeScript | Workspace selector, overview, assets, incidents, board and notifications   | Planned                                            |
+| apps/api        | NestJS and TypeScript      | Authentication, access control, REST endpoints and WebSocket subscriptions | Planned                                            |
+| apps/worker     | TypeScript                 | Scheduled HTTP checks, retries and stale-result detection                  | Planned                                            |
+| packages/domain | TypeScript                 | Shared rules for interpreting check results and coordinating work          | Planned                                            |
+| packages/shared | TypeScript                 | Request, response and event contracts used by the web app, API and worker  | Planned                                            |
+| packages/db     | PostgreSQL and Prisma      | Tenant-scoped data, transactions and migrations                            | Schema, migration and constraint tests implemented |
+| packages/config | TypeScript and ESLint      | Compiler presets, lint rules and import boundaries                         | Implemented                                        |
+| agents/python   | Python                     | Report authorized host metrics from Windows and Linux                      | Planned, after the MVP                             |
+| infra/docker    | Docker Compose             | Local database, application processes and a controllable test endpoint     | Planned                                            |
+
+Planned locations contain only a README and, for npm workspaces, a package manifest.
+
+## Dependency rules
+
+```mermaid
+flowchart LR
+    web[apps/web] --> shared[packages/shared]
+    api[apps/api] --> shared
+    api --> domain[packages/domain]
+    api --> db[packages/db]
+    worker[apps/worker] --> shared
+    worker --> domain
+    worker --> db
+    domain --> shared
+    web -. REST and WebSocket .-> api
+```
+
+- Applications are entry points. No workspace imports them.
+- The web app never imports the database package. It reads data through the API, which verifies membership.
+- Domain rules do not depend on NestJS, React or Prisma. The API and worker load data, call the rules and persist the outcome.
+- Shared contracts depend on no other workspace and run in both the browser and Node.js.
+
+ESLint enforces these rules through `packages/config/eslint.js`.
+
+## Processes
 
 The API and worker are entry points into the same modular monolith. They share domain logic and one database. Use PostgreSQL to claim scheduled runs at first. Introduce a broker when separate consumers or delivery guarantees justify it. Add a cache only after measuring the workload. AI recommendations can be evaluated separately once real incident records exist.
 

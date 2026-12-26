@@ -1,0 +1,16 @@
+{
+  "name": "@nodewatch/db",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nodewatch Prisma schema, SQL migrations and database constraint tests.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test constraints.test.mjs",
+    "validate": "prisma validate --schema prisma/schema.prisma",
+    "deploy": "prisma migrate deploy --schema prisma/schema.prisma"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.3.14",
+    "prisma": "6.19.2"
+  }
+}

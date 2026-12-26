@@ -6,6 +6,9 @@
 *.pem
 *.pfx
 *.p12
+*.jks
+credentials.json
+secrets/
 *.local
 .claude/settings.local.json
 # JavaScript and build outputs
@@ -13,17 +16,30 @@ node_modules/
 dist/
 build/
 coverage/
+.vite/
+.eslintcache
 *.tsbuildinfo
+*.tgz
 *.log
 # Python
 .venv/
+venv/
 __pycache__/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
 *.py[cod]
 # Editors, OS and local runtime data
 .idea/
 .vscode/
+*.iml
+*.sublime-workspace
+*.swp
 .DS_Store
 Thumbs.db
+desktop.ini
+tmp/
+*.tmp
 .pgdata/
 *.dump

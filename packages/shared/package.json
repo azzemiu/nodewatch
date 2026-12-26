@@ -1,0 +1,7 @@
+{
+  "name": "@nodewatch/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Contracts shared by the Nodewatch web, API and worker (planned).",
+  "type": "module"
+}

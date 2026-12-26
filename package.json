@@ -3,13 +3,30 @@
   "version": "0.1.0",
   "private": true,
   "description": "Infrastructure monitoring, incident response and team tasks in one workspace.",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": "^22.13.0 || ^24.0.0 || ^26.0.0",
+    "npm": ">=10"
+  },
   "scripts": {
-    "test": "node --test packages/db/constraints.test.mjs",
-    "db:validate": "prisma validate --schema packages/db/prisma/schema.prisma",
-    "db:deploy": "prisma migrate deploy --schema packages/db/prisma/schema.prisma"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test",
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "db:validate": "npm run validate --workspace @nodewatch/db",
+    "db:deploy": "npm run deploy --workspace @nodewatch/db"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.3.14",
-    "prisma": "6.19.2"
+    "@nodewatch/config": "*",
+    "@types/node": "22.20.8",
+    "eslint": "10.17.0",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3"
   }
 }

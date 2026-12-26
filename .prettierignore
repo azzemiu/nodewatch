@@ -1,0 +1,3 @@
+# Generated or immutable files. Entries in .gitignore are skipped as well.
+package-lock.json
+packages/db/prisma/migrations/

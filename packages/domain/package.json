@@ -1,0 +1,7 @@
+{
+  "name": "@nodewatch/domain",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Framework-independent Nodewatch business rules (planned).",
+  "type": "module"
+}

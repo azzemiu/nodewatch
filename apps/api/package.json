@@ -1,0 +1,7 @@
+{
+  "name": "@nodewatch/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nodewatch REST and WebSocket API (planned).",
+  "type": "module"
+}
