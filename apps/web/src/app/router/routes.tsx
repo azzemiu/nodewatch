@@ -1,0 +1,37 @@
+import type { RouteObject } from 'react-router';
+import { PublicLayout } from '@/layouts/public-layout';
+import { HomePage } from '@/pages/home-page';
+import { NotFoundPage } from '@/pages/not-found-page';
+import { RouteError } from './route-error';
+
+/**
+ * Each area of the application is a layout route with its pages as children. Areas for
+ * sign-in, workspaces and settings will be added next to the public one.
+ */
+export const routes: RouteObject[] = [
+  {
+    // For errors in the layout itself.
+    errorElement: <RouteError />,
+    // Shown while the code of the first page loads.
+    hydrateFallbackElement: <></>,
+    children: [
+      {
+        element: <PublicLayout />,
+        children: [
+          {
+            // For errors in a page. The layout stays visible.
+            errorElement: <RouteError />,
+            children: [
+              { index: true, element: <HomePage /> },
+              {
+                path: 'status',
+                lazy: async () => ({ Component: (await import('@/pages/status-page')).StatusPage }),
+              },
+              { path: '*', element: <NotFoundPage /> },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+];

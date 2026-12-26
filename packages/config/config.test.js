@@ -66,6 +66,21 @@ test('the nest preset supports parameter decorators used for injection', () => {
   assert.notDeepEqual(diagnose('node', source), []);
 });
 
+test('the rules of React Hooks apply to the web application only', async () => {
+  const eslint = new ESLint({
+    cwd: rootDir,
+    overrideConfigFile: true,
+    baseConfig: createConfig({ rootDir }),
+  });
+  /** @param {string} filePath */
+  const rulesOf = async (filePath) => {
+    const config = await eslint.calculateConfigForFile(join(rootDir, filePath));
+    return Object.keys(config?.rules ?? {});
+  };
+  assert.ok((await rulesOf('apps/web/src/main.tsx')).includes('react-hooks/rules-of-hooks'));
+  assert.ok(!(await rulesOf('apps/api/src/main.ts')).includes('react-hooks/rules-of-hooks'));
+});
+
 /**
  * Reports whether an import is rejected for a file at the given repository path.
  *
@@ -92,6 +107,10 @@ test('workspace import boundaries are enforced', async () => {
     ['apps/web/src/main.js', '@nodewatch/db', true],
     ['apps/web/src/main.js', '@nodewatch/shared', false],
     ['apps/web/src/main.js', '@nodewatch/api', true],
+    ['apps/web/src/main.js', '@nestjs/common', true],
+    ['apps/web/src/main.js', '@prisma/client', true],
+    ['apps/web/src/main.js', 'node:fs', true],
+    ['apps/web/src/main.js', '../../api/src/app.js', true],
     ['apps/api/src/main.js', '@nodewatch/db', false],
     ['apps/api/src/main.js', '@nodewatch/domain', false],
     ['apps/api/src/main.js', '@prisma/client', true],

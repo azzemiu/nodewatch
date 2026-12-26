@@ -1,8 +1,9 @@
 import { ApiProperty } from '@nestjs/swagger';
+import type { AccessTokenResponse, LoginResponse, SessionResponse } from '@nodewatch/shared';
 import { IsUUID } from 'class-validator';
 import { UserSummaryDto } from './account.dto.js';
 
-export class AccessTokenDto {
+export class AccessTokenDto implements AccessTokenResponse {
   @ApiProperty({ description: 'Send it in the header "Authorization: Bearer <token>"' })
   accessToken!: string;
 
@@ -13,12 +14,12 @@ export class AccessTokenDto {
   expiresIn!: number;
 }
 
-export class LoginResponseDto extends AccessTokenDto {
+export class LoginResponseDto extends AccessTokenDto implements LoginResponse {
   @ApiProperty()
   user!: UserSummaryDto;
 }
 
-export class SessionDto {
+export class SessionDto implements SessionResponse<Date> {
   @ApiProperty({ format: 'uuid' })
   id!: string;
 

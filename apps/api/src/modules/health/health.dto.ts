@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
+import type { HealthResponse, ReadinessResponse } from '@nodewatch/shared';
 
-export class HealthDto {
+export class HealthDto implements HealthResponse {
   @ApiProperty({ enum: ['ok'] })
   status!: 'ok';
 
@@ -11,7 +12,7 @@ export class HealthDto {
   timestamp!: string;
 }
 
-export class ReadinessDto {
+export class ReadinessDto implements ReadinessResponse {
   @ApiProperty({ enum: ['ready'] })
   status!: 'ready';
 

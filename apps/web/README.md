@@ -1,10 +1,11 @@
 # @nodewatch/web
 
-**Planned.** This workspace has no source code yet.
+The React web application. It contains the technical foundation, session management and a system status page. Sign-in pages, workspaces, equipment, incidents, the Kanban board and notifications are planned.
 
-It will contain the React and Vite application: workspace switcher, live overview, equipment registry, incidents, Kanban board and notifications.
+Run `npm run dev:web` from the repository root and open `http://localhost:5173`. The API must run at `http://localhost:3000`, or the status page reports it as unreachable.
 
 - Read and change data through the API only. Do not import `@nodewatch/db`.
 - Take request, response and event types from `@nodewatch/shared`.
-- Extend `@nodewatch/config/tsconfig/react.json`.
-- Add the React Hooks ESLint plugin to `@nodewatch/config` together with the first components.
+- `.env.example` lists the settings. All of them are public.
+
+The [frontend guide](../../docs/frontend.md) describes the structure, conventions and tests, and the [frontend authentication guide](../../docs/frontend-authentication.md) describes sessions and route guards.

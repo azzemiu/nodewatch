@@ -51,10 +51,24 @@ Each phase must leave the repository in a working state, with tests and document
 - Password recovery and password changes that end all sessions
 - Responses that do not reveal which addresses have an account
 
+### Phase 05.1 — Frontend foundation
+
+- React application with routing, error pages, validated configuration and an API client
+- Light, dark and system themes with provisional design tokens
+- System status page that checks the API and PostgreSQL
+- Shared contracts for health checks and errors
+
+### Phase 05.2 — Frontend sessions
+
+- Session management with access tokens in memory, coordinated between tabs
+- Protected requests that renew an expired token once
+- Hooks for all account actions, and route guards for future pages
+- Shared contracts for authentication
+
 ## Planned
 
 1. **Access control.** Add workspace creation, invitations and membership checks to the API. Test cross-workspace reads and writes.
-2. **Web application.** Add the React workspace switcher, equipment registry and Kanban board.
+2. **Web application.** Add pages for sign-in and accounts, the workspace switcher, equipment registry and Kanban board.
 3. **Monitoring worker.** Run scheduled HTTP checks against a controlled test service.
 4. **Incident response.** Automate incident creation, task ownership, notifications and confirmed recovery.
 5. **Live overview.** Add WebSocket updates and demonstrate an outage with two users.

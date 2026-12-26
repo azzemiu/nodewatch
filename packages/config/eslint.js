@@ -1,6 +1,7 @@
 import js from '@eslint/js';
 import globals from 'globals';
 import { defineConfig, globalIgnores } from 'eslint/config';
+import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 const JS_FILES = '**/*.{js,mjs,cjs}';
@@ -13,7 +14,7 @@ const COMMON_RESTRICTIONS = [
     message: 'Import the public entry point of the package instead of its source files.',
   },
   {
-    regex: '^(\\.\\./)+(apps|packages)/',
+    regex: '^(\\.\\./)+((apps|packages)|(api|web|worker)/(src|dist|test))/',
     message: 'Import other workspaces by their @nodewatch package name.',
   },
   {
@@ -77,6 +78,15 @@ export function createConfig({ rootDir }) {
       },
     },
     {
+      files: ['apps/web/**/*.{ts,tsx}'],
+      extends: [reactHooks.configs.flat['recommended-latest']],
+    },
+    {
+      // Served as they are, without a build step.
+      files: ['apps/web/public/**/*.js'],
+      languageOptions: { globals: globals.browser, sourceType: 'script' },
+    },
+    {
       files: [ALL_FILES],
       rules: {
         eqeqeq: 'error',
@@ -85,7 +95,18 @@ export function createConfig({ rootDir }) {
     },
     boundary(
       'apps/web',
-      ['@nodewatch/db', '@nodewatch/db/**', '@prisma/**', '@nestjs/**', 'node:*'],
+      [
+        '@nodewatch/db',
+        '@nodewatch/db/**',
+        '@prisma/**',
+        '@nestjs/**',
+        'node:*',
+        'pg',
+        'express',
+        'dotenv',
+        'argon2',
+        'nodemailer',
+      ],
       'The web application reaches server data through the API only.',
     ),
     ...['apps/api', 'apps/worker'].map((workspace) =>

@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import type { ErrorResponse, FieldError } from '@nodewatch/shared';
 
-export class FieldErrorDto {
+export class FieldErrorDto implements FieldError {
   @ApiProperty({ example: 'name' })
   field!: string;
 
@@ -8,7 +9,7 @@ export class FieldErrorDto {
   messages!: string[];
 }
 
-export class ErrorResponseDto {
+export class ErrorResponseDto implements ErrorResponse {
   @ApiProperty({ example: 400 })
   statusCode!: number;
 

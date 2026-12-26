@@ -227,32 +227,15 @@ node -p "require('node:crypto').randomBytes(48).toString('base64url')"
 
 ## Frontend integration
 
+The [frontend authentication guide](frontend-authentication.md) describes how the web application follows these rules. They apply to every browser client.
+
 - Keep the access token in memory only. Do not store either token in `localStorage` or `sessionStorage`.
 - Send `credentials: 'include'` with all requests to `/auth`, including sign-in. Otherwise the browser ignores the cookie.
 - Get a new access token when the page loads, and shortly before the current one expires.
-- After a 401 with `UNAUTHORIZED`, refresh once and repeat the request. After `INVALID_REFRESH_TOKEN`, show the sign-in page.
+- After a 401 with `UNAUTHORIZED`, refresh once and repeat the request. After `INVALID_REFRESH_TOKEN`, the user must sign in again.
+- **Never send two refresh requests at the same time.** The second one would use a consumed token and end the session. Tabs share the cookie, so a shared promise in one tab is not enough. Use a lock across tabs, such as `navigator.locks`, and hold it for sign-in and sign-out too.
+- If the connection breaks before the response arrives, the browser may keep the consumed token, and the next refresh ends the session. The user then has to sign in again. After a 503 with `DATABASE_UNAVAILABLE`, the token is still valid and the request can be repeated.
 - In development, open the application at `http://localhost:5173` and call the API at `http://localhost:3000`. Browsers treat `localhost` and `127.0.0.1` as different sites.
-
-**Never send two refresh requests at the same time.** The second one would use a consumed token and end the session. Tabs share the cookie, so a shared promise in one tab is not enough. Use a lock across tabs:
-
-```ts
-let accessToken: string | undefined;
-
-function refresh(): Promise<boolean> {
-  return navigator.locks.request('nodewatch-refresh', async () => {
-    const response = await fetch(`${API_URL}/api/v1/auth/refresh`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'X-CSRF-Protection': '1' },
-    });
-    if (!response.ok) return false;
-    ({ accessToken } = await response.json());
-    return true;
-  });
-}
-```
-
-Requests in one tab that fail together should wait for the same call. If the connection breaks before the response arrives, the browser keeps the consumed token, and the next refresh ends the session. The user then has to sign in again. After a 503, the token is still valid and the request can be repeated.
 
 ## Swagger
 

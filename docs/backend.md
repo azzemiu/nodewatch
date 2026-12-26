@@ -16,15 +16,15 @@ The API then answers at `http://localhost:3000/api/v1/health`, and its documenta
 
 ## Commands
 
-| Command                | Purpose                                                                   |
-| ---------------------- | ------------------------------------------------------------------------- |
-| `npm run dev:api`      | Start the API and restart it when a file in `apps/api/src` changes        |
-| `npm run api:setup`    | Generate the signing secret, unless there is one. `dev:api` runs it       |
-| `npm run build:api`    | Generate the database client and compile the database package and the API |
-| `npm run start:api`    | Start the compiled API. Run `build:api` first                             |
-| `npm run test:api`     | Run the tests that need no database or Docker                             |
-| `npm run test:api:e2e` | Run the tests on a disposable PostgreSQL container                        |
-| `npm run db:generate`  | Generate the Prisma Client source only                                    |
+| Command                | Purpose                                                                  |
+| ---------------------- | ------------------------------------------------------------------------ |
+| `npm run dev:api`      | Start the API and restart it when a file in `apps/api/src` changes       |
+| `npm run api:setup`    | Generate the signing secret, unless there is one. `dev:api` runs it      |
+| `npm run build:api`    | Generate the database client and compile the shared packages and the API |
+| `npm run start:api`    | Start the compiled API. Run `build:api` first                            |
+| `npm run test:api`     | Run the tests that need no database or Docker                            |
+| `npm run test:api:e2e` | Run the tests on a disposable PostgreSQL container                       |
+| `npm run db:generate`  | Generate the Prisma Client source only                                   |
 
 After a change in `packages/db`, restart `dev:api`. It builds that package once at startup.
 
@@ -204,7 +204,7 @@ In PowerShell, set the variables with `$env:NODE_ENV = "production"` first. Prov
 | Every request answers 401                                              | Send an access token, or mark the endpoint with `@Public()`                          |
 | `The API port is already in use`                                       | Set `API_PORT` to a free port                                                        |
 | Readiness answers 503                                                  | Run `npm run db:status` and compare the port with the `target` in the startup log    |
-| `Cannot find module '@nodewatch/db'` in the editor, lint or type check | Run `npm run build:db`                                                               |
+| `Cannot find module '@nodewatch/db'` in the editor, lint or type check | Run `npm run build:packages`                                                         |
 | The browser reports a CORS error                                       | Add the exact origin, including the port, to `CORS_ORIGIN`                           |
 | No email arrives                                                       | Run `npm run mail:status` and look for `Email could not be delivered` in the API log |
 | A table does not exist                                                 | Run `npm run db:deploy`                                                              |

@@ -1,5 +1,12 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
+import type {
+  ChangePasswordRequest,
+  EmailRequest,
+  MessageResponse,
+  ResetPasswordRequest,
+  VerifyEmailRequest,
+} from '@nodewatch/shared';
 import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 import { EmailField, ExistingPasswordField, NewPasswordField } from './account.dto.js';
 
@@ -17,17 +24,17 @@ function TokenField() {
   );
 }
 
-export class VerifyEmailDto {
+export class VerifyEmailDto implements VerifyEmailRequest {
   @TokenField()
   token!: string;
 }
 
-export class EmailDto {
+export class EmailDto implements EmailRequest {
   @EmailField()
   email!: string;
 }
 
-export class ResetPasswordDto {
+export class ResetPasswordDto implements ResetPasswordRequest {
   @TokenField()
   token!: string;
 
@@ -35,7 +42,7 @@ export class ResetPasswordDto {
   newPassword!: string;
 }
 
-export class ChangePasswordDto {
+export class ChangePasswordDto implements ChangePasswordRequest {
   @ExistingPasswordField()
   currentPassword!: string;
 
@@ -43,7 +50,7 @@ export class ChangePasswordDto {
   newPassword!: string;
 }
 
-export class MessageDto {
+export class MessageDto implements MessageResponse {
   @ApiProperty({ description: 'Text for people. Do not use it for client logic' })
   message!: string;
 }

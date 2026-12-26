@@ -33,7 +33,7 @@ npm 11 may report that Prisma has install scripts not covered by `allowScripts`.
 | `npm run db:<command>`   | Manage the local database. See [database operations](database-operations.md#commands) |
 | `npm run mail:<command>` | Manage the local mail server. See [email](email.md#mailpit)                           |
 
-The [backend guide](backend.md#commands) lists the API commands. `npm run lint` and `npm run typecheck` need the compiled database package. `npm run check` builds it first. Otherwise run `npm run build:db` once after `npm ci`.
+The [backend guide](backend.md#commands) lists the API commands and the [frontend guide](frontend.md#commands) those of the web app. `npm run lint` and `npm run typecheck` need the compiled database and shared packages. `npm run check` builds them first. Otherwise run `npm run build:packages` once after `npm ci`.
 
 To run a command in one workspace, or to add a dependency to it:
 
@@ -69,7 +69,7 @@ Extend one preset from `@nodewatch/config` in each workspace:
 
 When a workspace receives its first source file, add its `tsconfig.json` and a `typecheck` script. The root command finds the script automatically.
 
-The presets do not load ambient types implicitly. The Node.js presets list `node`. The web app should add `vite/client` to `types`.
+The presets do not load ambient types implicitly. The Node.js presets list `node`. The web app adds `vite/client`. It has separate projects for the application, `tsconfig.app.json`, and for the Vite configuration, `tsconfig.node.json`.
 
 ## Import conventions
 
@@ -90,7 +90,7 @@ Extend `packages/db/constraint-cases.mjs` when a constraint is added. Its tests 
 ## Continuous integration
 
 - **Database checks** installs with Node.js 22, validates the Prisma schema and runs all tests.
-- **Code quality** runs `npm run check` on Linux with Node.js 24 and 26, and on Windows with Node.js 26. It also builds the API.
+- **Code quality** runs `npm run check` on Linux with Node.js 24 and 26, and on Windows with Node.js 26. It also builds the API and the web app.
 - **PostgreSQL integration** deploys the migrations to a PostgreSQL service container, runs `npm run db:verify` and runs the database integration tests and the API end-to-end tests with Node.js 24.
 
 ## Dependency overrides
@@ -106,9 +106,11 @@ Review them at every Prisma upgrade. Remove an override when `npm view prisma@<v
 
 ## Tool versions
 
-| Tool        | Version | Reason                                                                                                                      |
-| ----------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
-| TypeScript  | 6.0     | typescript-eslint 8 supports versions below 6.1. The NestJS 12 CLI also uses 6.0. Move to TypeScript 7 when both support it |
-| Prisma      | 7.10.1  | Supported until June 2028. Prisma 8 replaces the migration history and the client API, so it needs a separate decision      |
-| nodemailer  | 10.6    | Version 11 was four days old and changing daily when email was added. It only parses addresses more strictly                |
-| @types/node | 22      | Matches the oldest supported Node.js version, so newer APIs are not used by accident                                        |
+| Tool         | Version | Reason                                                                                                                      |
+| ------------ | ------- | --------------------------------------------------------------------------------------------------------------------------- |
+| TypeScript   | 6.0     | typescript-eslint 8 supports versions below 6.1. The NestJS 12 CLI also uses 6.0. Move to TypeScript 7 when both support it |
+| Prisma       | 7.10.1  | Supported until June 2028. Prisma 8 replaces the migration history and the client API, so it needs a separate decision      |
+| nodemailer   | 10.6    | Version 11 was four days old and changing daily when email was added. It only parses addresses more strictly                |
+| react-router | 7       | Version 8 requires Node.js 22.22, but this project supports 22.13 and later                                                 |
+| jsdom        | 29      | Later versions require Node.js 22.22.2                                                                                      |
+| @types/node  | 22      | Matches the oldest supported Node.js version, so newer APIs are not used by accident                                        |

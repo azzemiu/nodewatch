@@ -135,7 +135,7 @@ No web application is needed. These steps write to the development database.
 
 1. Start everything as described in the [quick start](#quick-start) and open `http://localhost:3000/docs`.
 2. Execute `POST /auth/register` with an invented address such as `alex@example.com`.
-3. Open `http://localhost:8025` and select the message. Copy the part of the link after `token=`. The link itself does not open, because the web application does not exist yet.
+3. Open `http://localhost:8025` and select the message. Copy the part of the link after `token=`. The link itself shows a missing page, because the web application has no page for it yet.
 4. Execute `POST /auth/verify-email` with the token. A second attempt answers 400.
 5. Execute `POST /auth/login` and authorize as described in the [authentication guide](authentication.md#swagger). `GET /auth/me` now shows `emailVerifiedAt`.
 6. Execute `POST /auth/forgot-password`, copy the token from the new message and execute `POST /auth/reset-password` with a new password of at least 15 characters.

@@ -6,19 +6,19 @@ Unified IT infrastructure monitoring, incident, asset and task management. Devel
 
 A modular monolith in an npm workspaces monorepo. The API and worker are two entry points that share domain rules and one PostgreSQL database. A workspace is the tenant boundary.
 
-| Workspace         | Responsibility                                                                            |
-| ----------------- | ----------------------------------------------------------------------------------------- |
-| `apps/web`        | React UI. Reaches data only through the API                                               |
-| `apps/api`        | NestJS REST API. Foundation, authentication and account email. No workspace endpoints yet |
-| `apps/worker`     | Scheduled checks and stale-result detection                                               |
-| `packages/domain` | Business rules, independent of frameworks and persistence                                 |
-| `packages/shared` | Contracts used by web, API and worker. Depends on no other workspace                      |
-| `packages/db`     | Prisma schema, SQL migrations, database client, integrity checks and tests                |
-| `packages/config` | TypeScript presets, ESLint rules and import boundaries                                    |
-| `agents/python`   | Future host agents. Not an npm workspace                                                  |
-| `infra/docker`    | Future supporting files. PostgreSQL and Mailpit are in `compose.yaml`                     |
+| Workspace         | Responsibility                                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------------------------- |
+| `apps/web`        | React UI. Foundation, sessions and status page, no sign-in pages yet. Reaches data only through the API |
+| `apps/api`        | NestJS REST API. Foundation, authentication and account email. No workspace endpoints yet               |
+| `apps/worker`     | Scheduled checks and stale-result detection                                                             |
+| `packages/domain` | Business rules, independent of frameworks and persistence                                               |
+| `packages/shared` | Contracts used by web, API and worker. Depends on no other workspace                                    |
+| `packages/db`     | Prisma schema, SQL migrations, database client, integrity checks and tests                              |
+| `packages/config` | TypeScript presets, ESLint rules and import boundaries                                                  |
+| `agents/python`   | Future host agents. Not an npm workspace                                                                |
+| `infra/docker`    | Future supporting files. PostgreSQL and Mailpit are in `compose.yaml`                                   |
 
-Details: `docs/architecture.md`, `docs/workspaces.md` (roles and tenancy), `docs/database.md`, `docs/database-operations.md`, `docs/backend.md`, `docs/authentication.md`, `docs/email.md`, `docs/development.md` (setup and conventions).
+Details: `docs/architecture.md`, `docs/workspaces.md` (roles and tenancy), `docs/database.md`, `docs/database-operations.md`, `docs/backend.md`, `docs/frontend.md`, `docs/frontend-authentication.md`, `docs/authentication.md`, `docs/email.md`, `docs/development.md` (setup and conventions).
 
 ## Commands
 
@@ -27,8 +27,9 @@ Run from the repository root.
 - `npm run check` runs formatting, lint, types and tests. Run it before reporting work as complete.
 - `npm run format` and `npm run lint:fix` fix most style problems.
 - `npm run dev:api` starts the API. `npm run test:api` needs no Docker, `npm run test:api:e2e` does.
+- `npm run dev:web` starts the web app at `http://localhost:5173`. `build:web`, `preview:web`, `test:web` and `typecheck:web` also exist.
 - `npm run api:setup` generates the signing secret in `apps/api/.env`. `dev:api` runs it.
-- `npm run build:db` generates and compiles the database client. Lint and type checks need it after a clean install.
+- `npm run build:packages` compiles the shared contracts and the database client. Lint and type checks need both after a clean install.
 - `npm run db:up` starts the local PostgreSQL container and `npm run db:deploy` applies migrations. See `docs/database-operations.md`.
 - `npm run mail:up` starts Mailpit, which receives all development email at `http://localhost:8025`. Tests use their own SMTP server.
 - `npm run db:verify` checks drift and the custom rules. `npm run db:test:integration` runs tests in a disposable container. Run both after database changes.
@@ -66,6 +67,18 @@ Run from the repository root.
 - Add tests for important business logic.
 - Scripts must work on both Windows and Linux.
 - Do not hardcode credentials or secrets.
+
+## Web application
+
+- Follow the structure in `docs/frontend.md`. Features do not import each other.
+- Send requests only through `api` in `@/lib/api/api` or, for endpoints that need a user, `protectedApi` in `@/lib/auth/auth`, with a Zod schema that `satisfies` the contract in `@nodewatch/shared`.
+- Keep API data in TanStack Query. Never retry mutations. Never store tokens or personal data in browser storage.
+- Only `AuthSession` may call endpoints that change the refresh cookie. It holds the lock that all tabs share. Never refresh again automatically after an unknown outcome.
+- Use `useAction`, not `useMutation`, for passwords and email tokens. Mark public queries with `meta: { isPublic: true }`, because all others are removed when the user changes.
+- Add a route guard only together with the pages it leads to.
+- Use the design tokens in `src/styles/index.css`, such as `bg-surface`, and no color values. Check both themes.
+- Never show invented data or a status that was not measured. Do not rely on color alone.
+- `VITE_` variables are public. Never put secrets in them.
 
 ## Tenancy and database
 

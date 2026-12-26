@@ -1,5 +1,6 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
+import type { LoginRequest, RegisterRequest, UserProfile, UserSummary } from '@nodewatch/shared';
 import { Transform, type TransformFnParams } from 'class-transformer';
 import { IsEmail, IsNotEmpty, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 import { normalizeEmail } from '../../users/email.js';
@@ -57,7 +58,7 @@ export function ExistingPasswordField() {
   );
 }
 
-export class RegisterDto {
+export class RegisterDto implements RegisterRequest {
   @NameField('Alex')
   firstName!: string;
 
@@ -71,7 +72,7 @@ export class RegisterDto {
   password!: string;
 }
 
-export class LoginDto {
+export class LoginDto implements LoginRequest {
   @EmailField()
   email!: string;
 
@@ -79,7 +80,7 @@ export class LoginDto {
   password!: string;
 }
 
-export class UserSummaryDto {
+export class UserSummaryDto implements UserSummary {
   @ApiProperty({ format: 'uuid' })
   id!: string;
 
@@ -93,7 +94,7 @@ export class UserSummaryDto {
   lastName!: string;
 }
 
-export class UserProfileDto extends UserSummaryDto {
+export class UserProfileDto extends UserSummaryDto implements UserProfile<Date> {
   @ApiProperty({ type: String, format: 'date-time', nullable: true, example: null })
   emailVerifiedAt!: Date | null;
 
