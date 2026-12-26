@@ -28,4 +28,4 @@ erDiagram
 
 ## Next migrations
 
-Add identities and sessions after choosing authentication. Add invitations, notification delivery and an append-only incident timeline before shipping the response workflow. Include workspace references in each new operational table. Review the generated SQL for preservation of custom checks and indexes. Prisma does not track CHECK constraints: `task_incident_reference`, `monitor_settings` and `resolution_evidence` exist only in the migration SQL.
+Add identities and sessions after choosing authentication. Add invitations, notification delivery and an append-only incident timeline before shipping the response workflow. Include workspace references in each new operational table. Review the generated SQL for preservation of custom checks and indexes. Prisma does not track CHECK constraints: `task_incident_reference`, `monitor_settings` and `resolution_evidence` exist only in the migration SQL. `npm run db:verify` checks them, as described in [database operations](database-operations.md#integrity-verification).

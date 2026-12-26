@@ -4,7 +4,7 @@ Infrastructure monitoring, incident response and team tasks in one workspace.
 
 Nodewatch is designed for IT teams that maintain services and equipment. When a service goes down, the team should see one incident, who owns the response, and what restored service last time. Engineers can also plan maintenance without reporting an outage.
 
-**Status** — Database design, executable constraints and the monorepo foundation are implemented. The web app, NestJS API and monitoring worker are planned. There is no application to run yet.
+**Status** — Database design, executable constraints, the monorepo foundation and a local PostgreSQL environment are implemented. The web app, NestJS API and monitoring worker are planned. There is no application to run yet.
 
 ## Objectives
 
@@ -23,7 +23,7 @@ Nodewatch is designed for IT teams that maintain services and equipment. When a 
 | Web            | React, Vite, TypeScript                      | Planned                          |
 | API            | NestJS, REST, WebSocket                      | Planned                          |
 | Monitoring     | TypeScript worker                            | Planned                          |
-| Infrastructure | Docker Compose                               | Planned                          |
+| Infrastructure | Docker Compose                               | Local PostgreSQL implemented     |
 | Host agents    | Python                                       | Planned, after the MVP           |
 
 Nodewatch is a modular monolith. Redis, RabbitMQ and AI services are not in use and will be considered only when a measured need appears.
@@ -43,7 +43,8 @@ packages/
 agents/
   python/     Host monitoring agents (planned)
 infra/
-  docker/     Local services (planned)
+  docker/     Supporting files for local services (planned)
+compose.yaml  Local PostgreSQL service
 docs/         Architecture, database, development and roadmap
 ```
 
@@ -51,6 +52,7 @@ docs/         Architecture, database, development and roadmap
 
 - Node.js 24 or 26 LTS. Version 22.13 or later also works.
 - npm 10 or later
+- Docker Desktop, or Docker Engine with Compose, for the local database
 
 ## Installation
 
@@ -61,7 +63,7 @@ npm ci
 npm run check
 ```
 
-The database tests load the initial SQL migration into a disposable PostgreSQL database using PGlite. No local server, credentials or Docker installation is needed. They check workspace references, repeated checks, incident uniqueness and recovery evidence.
+The database tests load the initial SQL migration into a disposable PostgreSQL database using PGlite. These tests need no local server, credentials or Docker installation. They check workspace references, repeated checks, incident uniqueness and recovery evidence.
 
 ## Commands
 
@@ -72,17 +74,20 @@ The database tests load the initial SQL migration into a disposable PostgreSQL d
 | `npm run lint` / `npm run lint:fix`       | Check or fix lint problems                                   |
 | `npm run format` / `npm run format:check` | Write or check formatting                                    |
 | `npm run typecheck`                       | Check types in every workspace that has a TypeScript project |
-| `npm run db:validate`                     | Validate the Prisma schema                                   |
-| `npm run db:deploy`                       | Apply migrations to the configured database                  |
+| `npm run db:up` / `npm run db:down`       | Start or remove the local PostgreSQL container. Data is kept |
+| `npm run db:deploy`                       | Apply migrations                                             |
+| `npm run db:verify`                       | Check for drift and test the custom database rules           |
+| `npm run db:test:integration`             | Run the integration tests in a disposable container          |
 
-The database commands read `DATABASE_URL` from the shell or from `packages/db/.env`. To validate the Prisma schema in PowerShell, use a local placeholder URL. Validation does not connect to that database.
+To start the local database:
 
-```powershell
-$env:DATABASE_URL = "postgresql://localhost/nodewatch"
-npm run db:validate
+```sh
+npm run db:up
+npm run db:deploy
+npm run db:verify
 ```
 
-For an actual deployment, set DATABASE_URL to a dedicated empty PostgreSQL development database and run `npm run db:deploy`. Use migrations to preserve the custom SQL constraints. Never commit credentials.
+The first command generates a local password in `packages/db/.env`, which Git ignores. [Database operations](docs/database-operations.md) covers all commands, pgAdmin, backups and troubleshooting.
 
 ## Project guide
 
@@ -90,6 +95,7 @@ For an actual deployment, set DATABASE_URL to a dedicated empty PostgreSQL devel
 - [Workspaces and roles](docs/workspaces.md)
 - [Architecture and incident flow](docs/architecture.md)
 - [Database design](docs/database.md)
+- [Database operations](docs/database-operations.md)
 - [Prisma schema](packages/db/prisma/schema.prisma)
 - [Migration](packages/db/prisma/migrations/0001_initial/migration.sql)
 

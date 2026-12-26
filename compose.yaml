@@ -1,0 +1,33 @@
+# Local development services. Start them with `npm run db:up`, which reads packages/db/.env.
+name: nodewatch
+
+services:
+  postgres:
+    image: postgres:17.12
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nodewatch
+      POSTGRES_USER: nodewatch
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run npm run db:setup first}
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-5433}:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - backend
+    healthcheck:
+      # Checking over TCP avoids reporting the temporary server used during initialization.
+      test: ['CMD', 'pg_isready', '--host=127.0.0.1', '--username=nodewatch', '--dbname=nodewatch']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    stop_grace_period: 30s
+
+volumes:
+  postgres-data:
+    name: nodewatch-postgres-data
+
+networks:
+  backend:
+    name: nodewatch-backend

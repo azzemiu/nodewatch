@@ -13,12 +13,12 @@ A modular monolith in an npm workspaces monorepo. The API and worker are two ent
 | `apps/worker`     | Scheduled checks and stale-result detection                          |
 | `packages/domain` | Business rules, independent of frameworks and persistence            |
 | `packages/shared` | Contracts used by web, API and worker. Depends on no other workspace |
-| `packages/db`     | Prisma schema, SQL migrations and constraint tests                   |
+| `packages/db`     | Prisma schema, SQL migrations, integrity checks and tests            |
 | `packages/config` | TypeScript presets, ESLint rules and import boundaries               |
 | `agents/python`   | Future host agents. Not an npm workspace                             |
-| `infra/docker`    | Future local services                                                |
+| `infra/docker`    | Future supporting files. The PostgreSQL service is in `compose.yaml` |
 
-Details: `docs/architecture.md`, `docs/workspaces.md` (roles and tenancy), `docs/database.md`, `docs/development.md` (setup and conventions).
+Details: `docs/architecture.md`, `docs/workspaces.md` (roles and tenancy), `docs/database.md`, `docs/database-operations.md`, `docs/development.md` (setup and conventions).
 
 ## Commands
 
@@ -26,7 +26,8 @@ Run from the repository root.
 
 - `npm run check` runs formatting, lint, types and tests. Run it before reporting work as complete.
 - `npm run format` and `npm run lint:fix` fix most style problems.
-- `npm run db:validate` validates the Prisma schema. It needs `DATABASE_URL`; a placeholder is enough.
+- `npm run db:up` starts the local PostgreSQL container and `npm run db:deploy` applies migrations. See `docs/database-operations.md`.
+- `npm run db:verify` checks drift and the custom rules. `npm run db:test:integration` runs tests in a disposable container. Run both after database changes.
 
 ## Language
 
@@ -59,4 +60,8 @@ Run from the repository root.
 - Preserve existing database migrations. Never modify applied migrations without explicit approval; add a new one.
 - Preserve the custom SQL checks, which are not visible in the Prisma schema. Keep the partial index declarations in `schema.prisma` identical to the migration, or Prisma will generate `DROP INDEX`.
 - Stay on Prisma 7 unless an upgrade is requested. The dependency overrides in `package.json` are explained in `docs/development.md`.
-- Avoid destructive database operations.
+- Register new CHECK constraints and partial indexes in `packages/db/scripts/constraints.mjs`.
+- Create migrations with `npm run db:migrate`, review the SQL, then run `npm run db:deploy`. Never use `prisma db push`.
+- Avoid destructive database operations. Never remove the `nodewatch-postgres-data` volume or reset the development database. Tests must use their own databases.
+- Other projects run in Docker on developer machines. Touch only `nodewatch` resources.
+- Never print `packages/db/.env`, connection strings or the output of `docker compose config`.

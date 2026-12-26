@@ -23,9 +23,16 @@ Each phase must leave the repository in a working state, with tests and document
 - Partial unique indexes declared in the Prisma schema
 - Documented dependency overrides for known vulnerabilities
 
+### Phase 02 — Local PostgreSQL
+
+- Persistent PostgreSQL 17 service with Docker Compose
+- Generated local credentials with one source for Compose and Prisma
+- Integrity verification for CHECK constraints and partial indexes
+- Integration tests on PostgreSQL, locally and in continuous integration
+
 ## Planned
 
-1. **API foundation and access control.** Build a NestJS API for sign-in, workspace creation and membership checks. Test cross-workspace reads and writes. Add a local PostgreSQL service with Docker Compose.
+1. **API foundation and access control.** Build a NestJS API for sign-in, workspace creation and membership checks. Test cross-workspace reads and writes.
 2. **Web application.** Add the React workspace switcher, equipment registry and Kanban board.
 3. **Monitoring worker.** Run scheduled HTTP checks against a controlled test service.
 4. **Incident response.** Automate incident creation, task ownership, notifications and confirmed recovery.

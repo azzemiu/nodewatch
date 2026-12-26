@@ -6,7 +6,7 @@
 - npm 10 or later.
 - Git.
 
-No PostgreSQL server or Docker installation is needed for the current checks. A PostgreSQL database is needed only to deploy migrations.
+`npm run check` needs no PostgreSQL server or Docker installation. The local database needs Docker, as described in the [database operations guide](database-operations.md).
 
 ## Setup
 
@@ -21,17 +21,16 @@ npm 11 may report that Prisma has install scripts not covered by `allowScripts`.
 
 ## Commands
 
-| Command                | Purpose                                                                  |
-| ---------------------- | ------------------------------------------------------------------------ |
-| `npm run check`        | Run formatting, lint, type and test checks in sequence                   |
-| `npm run format`       | Format all supported files with Prettier                                 |
-| `npm run format:check` | Report files that are not formatted                                      |
-| `npm run lint`         | Run ESLint. Warnings fail the command                                    |
-| `npm run lint:fix`     | Apply automatic ESLint fixes                                             |
-| `npm run typecheck`    | Run the `typecheck` script of each workspace that defines one            |
-| `npm test`             | Run the `test` script of each workspace that defines one                 |
-| `npm run db:validate`  | Validate the Prisma schema. Requires `DATABASE_URL` but does not connect |
-| `npm run db:deploy`    | Apply pending migrations to the database in `DATABASE_URL`               |
+| Command                | Purpose                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------- |
+| `npm run check`        | Run formatting, lint, type and test checks in sequence                                |
+| `npm run format`       | Format all supported files with Prettier                                              |
+| `npm run format:check` | Report files that are not formatted                                                   |
+| `npm run lint`         | Run ESLint. Warnings fail the command                                                 |
+| `npm run lint:fix`     | Apply automatic ESLint fixes                                                          |
+| `npm run typecheck`    | Run the `typecheck` script of each workspace that defines one                         |
+| `npm test`             | Run the `test` script of each workspace that defines one                              |
+| `npm run db:<command>` | Manage the local database. See [database operations](database-operations.md#commands) |
 
 There are no `dev`, `build` or `start` commands because no application exists yet. Each application adds its own scripts in the phase that implements it.
 
@@ -46,18 +45,7 @@ Install dependencies in the workspace that uses them. Keep only repository-wide 
 
 ## Environment variables
 
-`DATABASE_URL` is the only variable in use. Set it in the shell or copy `packages/db/.env.example` to `packages/db/.env`. Prisma 7 does not load `.env` files itself. `packages/db/prisma.config.ts` loads that one file explicitly, and a variable already set in the shell takes precedence. A `.env` file in the repository root is not read. The database commands stop with an error when the variable is missing.
-
-```powershell
-$env:DATABASE_URL = "postgresql://localhost/nodewatch"
-npm run db:validate
-```
-
-```sh
-DATABASE_URL=postgresql://localhost/nodewatch npm run db:validate
-```
-
-Git ignores `.env` files. Never commit credentials.
+`npm run db:setup` generates `packages/db/.env`, the only environment file in use. A `.env` file in the repository root is not read. The [database operations guide](database-operations.md#environment-configuration) lists the variables. Git ignores `.env` files. Never commit credentials.
 
 ## TypeScript
 
@@ -94,14 +82,15 @@ The presets do not load ambient types implicitly. The Node.js presets list `node
 Never edit an applied migration. Add a new one and review its SQL before applying it.
 
 - **Partial indexes** are declared in `schema.prisma` through the `partialIndexes` preview feature. Keep each `map` name and `where` predicate identical to the migration. Prisma generates `DROP INDEX` for a partial index that is missing from the schema.
-- **CHECK constraints** cannot be declared in the schema, and Prisma does not detect a missing or changed one. Write them in the migration SQL and test them.
+- **CHECK constraints** cannot be declared in the schema, and Prisma does not detect a missing or changed one. Write them in the migration SQL and register them in `packages/db/scripts/constraints.mjs`, which `npm run db:verify` uses.
 
-Extend `packages/db/constraints.test.mjs` when a constraint is added. The [database design](database.md) explains the existing rules.
+Extend `packages/db/constraint-cases.mjs` when a constraint is added. Its tests run in PGlite and in PostgreSQL. The [database design](database.md) explains the existing rules, and the [operations guide](database-operations.md#migrations) lists the steps.
 
 ## Continuous integration
 
 - **Database checks** installs with Node.js 22, validates the Prisma schema and runs all tests.
 - **Code quality** runs `npm run check` on Linux with Node.js 24 and 26, and on Windows with Node.js 26.
+- **PostgreSQL integration** deploys the migrations to a PostgreSQL service container, runs `npm run db:verify` and runs the integration tests with Node.js 24.
 
 ## Dependency overrides
 

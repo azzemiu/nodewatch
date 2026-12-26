@@ -2,17 +2,24 @@
   "name": "@nodewatch/db",
   "version": "0.1.0",
   "private": true,
-  "description": "Nodewatch Prisma schema, SQL migrations and database constraint tests.",
+  "description": "Nodewatch Prisma schema, SQL migrations, constraint tests and database tools.",
   "type": "module",
   "scripts": {
-    "test": "node --test constraints.test.mjs",
+    "test": "node --test constraints.test.mjs env.test.mjs",
+    "test:integration": "node --test integration.test.mjs",
     "typecheck": "tsc --project tsconfig.json",
+    "setup": "node scripts/setup-env.mjs",
     "validate": "prisma validate",
-    "deploy": "prisma migrate deploy"
+    "deploy": "prisma migrate deploy",
+    "migrate": "prisma migrate dev --create-only",
+    "studio": "prisma studio",
+    "verify": "prisma migrate status && prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code && node scripts/verify.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.3.14",
+    "@types/pg": "8.23.1",
     "dotenv": "16.6.1",
+    "pg": "8.23.1",
     "prisma": "7.10.1"
   }
 }

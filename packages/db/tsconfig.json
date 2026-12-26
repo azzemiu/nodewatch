@@ -1,5 +1,5 @@
 {
   "extends": "@nodewatch/config/tsconfig/node.json",
-  "compilerOptions": { "noEmit": true },
-  "include": ["*.ts"]
+  "compilerOptions": { "allowJs": true, "checkJs": true, "noEmit": true },
+  "include": ["*.ts", "*.mjs", "scripts", "tests"]
 }
