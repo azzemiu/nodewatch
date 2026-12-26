@@ -1,6 +1,11 @@
+generator client {
+  provider        = "prisma-client"
+  output          = "../generated/prisma"
+  previewFeatures = ["partialIndexes"]
+}
+
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 enum Role {
@@ -127,6 +132,7 @@ model Incident {
 
   @@id([workspaceId, id])
   @@unique([workspaceId, assetId, id])
+  @@unique([workspaceId, assetId], map: "one_active_incident", where: raw("\"state\" <> 'RESOLVED'"))
 }
 
 model Task {
@@ -145,5 +151,6 @@ model Task {
   incident    Incident?   @relation(fields: [workspaceId, assetId, incidentId], references: [workspaceId, assetId, id], onDelete: Restrict, onUpdate: Restrict)
 
   @@id([workspaceId, id])
+  @@unique([workspaceId, incidentId], map: "one_primary_task", where: raw("\"kind\" = 'PRIMARY'"))
   @@index([workspaceId, state])
 }

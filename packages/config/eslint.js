@@ -50,7 +50,7 @@ function boundary(workspace, group, message) {
  */
 export function createConfig({ rootDir }) {
   return defineConfig(
-    globalIgnores(['**/dist/', '**/build/', '**/coverage/', '**/.venv/']),
+    globalIgnores(['**/dist/', '**/build/', '**/coverage/', '**/generated/', '**/.venv/']),
     js.configs.recommended,
     {
       files: [JS_FILES],

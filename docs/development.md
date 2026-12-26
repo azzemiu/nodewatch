@@ -46,7 +46,7 @@ Install dependencies in the workspace that uses them. Keep only repository-wide 
 
 ## Environment variables
 
-`DATABASE_URL` is the only variable in use. Set it in the shell or copy `packages/db/.env.example` to `packages/db/.env`. The database commands run inside `packages/db`, so Prisma does not read a `.env` file from the repository root.
+`DATABASE_URL` is the only variable in use. Set it in the shell or copy `packages/db/.env.example` to `packages/db/.env`. Prisma 7 does not load `.env` files itself. `packages/db/prisma.config.ts` loads that one file explicitly, and a variable already set in the shell takes precedence. A `.env` file in the repository root is not read. The database commands stop with an error when the variable is missing.
 
 ```powershell
 $env:DATABASE_URL = "postgresql://localhost/nodewatch"
@@ -91,17 +91,33 @@ The presets do not load ambient types implicitly. The Node.js presets list `node
 
 ## Database changes
 
-Never edit an applied migration. Add a new one and review its SQL for the custom checks and partial indexes, which Prisma cannot represent. Extend `packages/db/constraints.test.mjs` when a constraint is added. The [database design](database.md) explains the existing rules.
+Never edit an applied migration. Add a new one and review its SQL before applying it.
+
+- **Partial indexes** are declared in `schema.prisma` through the `partialIndexes` preview feature. Keep each `map` name and `where` predicate identical to the migration. Prisma generates `DROP INDEX` for a partial index that is missing from the schema.
+- **CHECK constraints** cannot be declared in the schema, and Prisma does not detect a missing or changed one. Write them in the migration SQL and test them.
+
+Extend `packages/db/constraints.test.mjs` when a constraint is added. The [database design](database.md) explains the existing rules.
 
 ## Continuous integration
 
 - **Database checks** installs with Node.js 22, validates the Prisma schema and runs all tests.
 - **Code quality** runs `npm run check` on Linux with Node.js 24 and 26, and on Windows with Node.js 26.
 
+## Dependency overrides
+
+The root `package.json` overrides two packages that only the Prisma command-line tool uses. Prisma 7.10.1 pins versions with known vulnerabilities:
+
+| Package | Pinned by        | Prisma's version | Override | Reason                                                                                               |
+| ------- | ---------------- | ---------------- | -------- | ---------------------------------------------------------------------------------------------------- |
+| effect  | `@prisma/config` | 3.20.0           | 3.22.6   | [GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw), fixed in 3.22.1            |
+| mysql2  | `prisma`         | 3.24.4           | 3.26.1   | [GHSA-f763-mv98-7rv9](https://github.com/advisories/GHSA-f763-mv98-7rv9), affects 3.24.6 and earlier |
+
+Review them at every Prisma upgrade. Remove an override when `npm view prisma@<version> dependencies` and `npm view @prisma/config@<version> dependencies` show a fixed version, then run `npm install` and confirm that `npm audit` reports no findings. Do not use `npm audit fix --force`, which installs a different major version of Prisma.
+
 ## Tool versions
 
 | Tool        | Version | Reason                                                                                                                      |
 | ----------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
 | TypeScript  | 6.0     | typescript-eslint 8 supports versions below 6.1. The NestJS 12 CLI also uses 6.0. Move to TypeScript 7 when both support it |
-| Prisma      | 6.19    | Retained from the initial database design. Prisma 8 is a separate major upgrade                                             |
+| Prisma      | 7.10.1  | Supported until June 2028. Prisma 8 replaces the migration history and the client API, so it needs a separate decision      |
 | @types/node | 22      | Matches the oldest supported Node.js version, so newer APIs are not used by accident                                        |

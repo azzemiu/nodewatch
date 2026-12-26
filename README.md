@@ -75,7 +75,7 @@ The database tests load the initial SQL migration into a disposable PostgreSQL d
 | `npm run db:validate`                     | Validate the Prisma schema                                   |
 | `npm run db:deploy`                       | Apply migrations to the configured database                  |
 
-To validate the Prisma schema in PowerShell, use a local placeholder URL. Validation does not connect to that database.
+The database commands read `DATABASE_URL` from the shell or from `packages/db/.env`. To validate the Prisma schema in PowerShell, use a local placeholder URL. Validation does not connect to that database.
 
 ```powershell
 $env:DATABASE_URL = "postgresql://localhost/nodewatch"

@@ -15,6 +15,7 @@ secrets/
 node_modules/
 dist/
 build/
+packages/db/generated/
 coverage/
 .vite/
 .eslintcache

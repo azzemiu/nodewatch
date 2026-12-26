@@ -57,5 +57,6 @@ Run from the repository root.
 - Preserve workspace-level tenant isolation. Scope every operational query by `workspaceId` and verify membership and role on the server. Never trust a role or workspace sent by a client without checking it.
 - New operational tables include `workspaceId` and use composite foreign keys.
 - Preserve existing database migrations. Never modify applied migrations without explicit approval; add a new one.
-- Preserve the custom SQL checks and partial indexes, which are not visible in the Prisma schema.
+- Preserve the custom SQL checks, which are not visible in the Prisma schema. Keep the partial index declarations in `schema.prisma` identical to the migration, or Prisma will generate `DROP INDEX`.
+- Stay on Prisma 7 unless an upgrade is requested. The dependency overrides in `package.json` are explained in `docs/development.md`.
 - Avoid destructive database operations.

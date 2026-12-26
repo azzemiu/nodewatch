@@ -6,11 +6,13 @@
   "type": "module",
   "scripts": {
     "test": "node --test constraints.test.mjs",
-    "validate": "prisma validate --schema prisma/schema.prisma",
-    "deploy": "prisma migrate deploy --schema prisma/schema.prisma"
+    "typecheck": "tsc --project tsconfig.json",
+    "validate": "prisma validate",
+    "deploy": "prisma migrate deploy"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.3.14",
-    "prisma": "6.19.2"
+    "dotenv": "16.6.1",
+    "prisma": "7.10.1"
   }
 }

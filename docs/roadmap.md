@@ -17,6 +17,12 @@ Each phase must leave the repository in a working state, with tests and document
 - Import boundaries between workspaces
 - Continuous integration for code quality on Linux and Windows
 
+### Phase 01.2 — Prisma upgrade
+
+- Prisma 7 with an explicit configuration file and environment loading
+- Partial unique indexes declared in the Prisma schema
+- Documented dependency overrides for known vulnerabilities
+
 ## Planned
 
 1. **API foundation and access control.** Build a NestJS API for sign-in, workspace creation and membership checks. Test cross-workspace reads and writes. Add a local PostgreSQL service with Docker Compose.
