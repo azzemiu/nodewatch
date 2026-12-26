@@ -1,0 +1,173 @@
+/*
+ * Design tokens. docs/design-system.md explains when to use which one. Components use the
+ * names from the theme in index.css, such as bg-card, and never a color value.
+ *
+ * tokens.test.ts checks the contrast of all combinations that components may use.
+ */
+
+:root {
+  /* Native controls, such as scrollbars and date pickers. */
+  color-scheme: light;
+
+  --background: #ffffff;
+  --foreground: #09090b;
+  /* Areas next to the content, such as the header. */
+  --surface: #fafafa;
+
+  --card: #ffffff;
+  --card-foreground: #09090b;
+  --popover: #ffffff;
+  --popover-foreground: #09090b;
+
+  /* Fills and their text. For text and icons on other surfaces, use brand. */
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --primary-hover: #1d4ed8;
+  --brand: #2563eb;
+
+  --secondary: #f4f4f5;
+  --secondary-foreground: #18181b;
+  --muted: #f4f4f5;
+  --muted-foreground: #696971;
+  --accent: #f4f4f5;
+  --accent-foreground: #18181b;
+
+  /* For text and icons. The fill is for buttons, with destructive-foreground on it. */
+  --destructive: #b91c1c;
+  --destructive-fill: #dc2626;
+  --destructive-foreground: #ffffff;
+  --destructive-hover: #b91c1c;
+
+  /* Separates areas. Not enough contrast for the edge of a control, which needs input. */
+  --border: #e4e4e7;
+  --input: #8c8c95;
+  --ring: #2563eb;
+  --overlay: rgb(9 9 11 / 50%);
+
+  --sidebar: #fafafa;
+  --sidebar-foreground: #3f3f46;
+  --sidebar-primary: #2563eb;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ececee;
+  --sidebar-accent-foreground: #18181b;
+  --sidebar-border: #e4e4e7;
+  --sidebar-ring: #2563eb;
+
+  /* Series, in this order. Not for status, which has its own colors. */
+  --chart-1: #2563eb;
+  --chart-2: #ea580c;
+  --chart-3: #0d9488;
+  --chart-4: #9333ea;
+  --chart-5: #db2777;
+
+  --status-operational: #16a34a;
+  --status-operational-foreground: #166534;
+  --status-operational-background: #f0fdf4;
+  --status-operational-border: #bbf7d0;
+
+  --status-warning: #d97706;
+  --status-warning-foreground: #92400e;
+  --status-warning-background: #fffbeb;
+  --status-warning-border: #fde68a;
+
+  --status-critical: #dc2626;
+  --status-critical-foreground: #b91c1c;
+  --status-critical-background: #fef2f2;
+  --status-critical-border: #fecaca;
+
+  --status-maintenance: #7c3aed;
+  --status-maintenance-foreground: #6d28d9;
+  --status-maintenance-background: #f5f3ff;
+  --status-maintenance-border: #ddd6fe;
+
+  --status-offline: #52525b;
+  --status-offline-foreground: #3f3f46;
+  --status-offline-background: #f4f4f5;
+  --status-offline-border: #d4d4d8;
+
+  --status-unknown: #71717a;
+  --status-unknown-foreground: #696971;
+  --status-unknown-background: #fafafa;
+  --status-unknown-border: #e4e4e7;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: #09090b;
+  --foreground: #fafafa;
+  --surface: #18181b;
+
+  --card: #18181b;
+  --card-foreground: #fafafa;
+  --popover: #18181b;
+  --popover-foreground: #fafafa;
+
+  /* White is not readable enough on the lighter blue of brand. */
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --primary-hover: #1d4ed8;
+  --brand: #3b82f6;
+
+  --secondary: #27272a;
+  --secondary-foreground: #fafafa;
+  --muted: #27272a;
+  --muted-foreground: #a1a1aa;
+  --accent: #27272a;
+  --accent-foreground: #fafafa;
+
+  --destructive: #f87171;
+  --destructive-fill: #dc2626;
+  --destructive-foreground: #ffffff;
+  --destructive-hover: #b91c1c;
+
+  --border: #27272a;
+  --input: #71717a;
+  --ring: #3b82f6;
+  --overlay: rgb(0 0 0 / 65%);
+
+  --sidebar: #18181b;
+  --sidebar-foreground: #d4d4d8;
+  --sidebar-primary: #2563eb;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #27272a;
+  --sidebar-accent-foreground: #fafafa;
+  --sidebar-border: #27272a;
+  --sidebar-ring: #3b82f6;
+
+  --chart-1: #3b82f6;
+  --chart-2: #ea580c;
+  --chart-3: #0d9488;
+  --chart-4: #a855f7;
+  --chart-5: #db2777;
+
+  --status-operational: #22c55e;
+  --status-operational-foreground: #4ade80;
+  --status-operational-background: #0c2115;
+  --status-operational-border: #14532d;
+
+  --status-warning: #f59e0b;
+  --status-warning-foreground: #fbbf24;
+  --status-warning-background: #271a06;
+  --status-warning-border: #6b3d0c;
+
+  --status-critical: #ef4444;
+  --status-critical-foreground: #fca5a5;
+  --status-critical-background: #2b1111;
+  --status-critical-border: #7f1d1d;
+
+  --status-maintenance: #a78bfa;
+  --status-maintenance-foreground: #c4b5fd;
+  --status-maintenance-background: #1e1735;
+  --status-maintenance-border: #4c2f9a;
+
+  --status-offline: #a1a1aa;
+  --status-offline-foreground: #d4d4d8;
+  --status-offline-background: #27272a;
+  --status-offline-border: #3f3f46;
+
+  --status-unknown: #85858f;
+  --status-unknown-foreground: #a1a1aa;
+  --status-unknown-background: #18181b;
+  --status-unknown-border: #3f3f46;
+}

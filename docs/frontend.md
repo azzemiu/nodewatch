@@ -33,11 +33,12 @@ The development and preview servers always use `http://localhost:5173` and stop 
 
 ## Routes
 
-| Path      | Page                              |
-| --------- | --------------------------------- |
-| `/`       | Temporary start page              |
-| `/status` | State of the API and the database |
-| Other     | Page not found                    |
+| Path      | Page                                                                         |
+| --------- | ---------------------------------------------------------------------------- |
+| `/`       | Temporary start page                                                         |
+| `/status` | State of the API and the database                                            |
+| `/dev/ui` | [Showcase](design-system.md#showcase) of the components. Only in development |
+| Other     | Page not found                                                               |
 
 ## Structure
 
@@ -57,10 +58,11 @@ apps/web/
       system-status/
       theme/
     components/
-      ui/              Basic elements without knowledge of the product
+      ui/              Basic elements without knowledge of the product, from shadcn/ui
       shared/          Composed elements that several pages use
     lib/               Configuration, API client, session and helpers
     styles/            Tailwind CSS and design tokens
+    dev/               Showcase of the components, not part of builds
     test/              Test setup and mocks
 ```
 
@@ -146,13 +148,7 @@ In PowerShell, set `$env:VITE_API_URL` first. Without the variable, the build us
 
 ## Theme and styles
 
-Users choose a light, a dark or the system theme. The choice is stored in the browser and applies to all open tabs.
-
-- `public/theme.js` sets the theme before the first paint, so the page does not flash. It is a separate file and not an inline script, so a strict content security policy can stay in place. `ThemeProvider` takes over afterwards. Both use the same storage key and the class `dark`.
-- `src/styles/index.css` defines the design tokens for both themes. Use their names, such as `bg-surface` or `text-muted-foreground`, and no color values. The values are provisional.
-- All combinations in use have a contrast of at least 4.5:1. `muted-foreground` is too light on `surface-muted`.
-- The Inter font is part of the application. Nothing is loaded from other servers.
-- Animations stop when the system asks for reduced motion.
+The [design system guide](design-system.md) describes colors, typography, components, themes and accessibility, and how to add components.
 
 ## Status page
 

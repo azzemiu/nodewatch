@@ -1,0 +1,5 @@
+/*
+ * All styles of the application plus the classes that only the showcase uses. It repeats
+ * them, because the order of the classes decides which one applies.
+ */
+@import '../styles/index.css';

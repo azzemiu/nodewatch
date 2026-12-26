@@ -1,0 +1,6 @@
+/*
+ * The style sheet of the application. It leaves out the classes that only the showcase uses,
+ * which has its own style sheet in src/dev.
+ */
+@import './index.css';
+@source not '../dev';

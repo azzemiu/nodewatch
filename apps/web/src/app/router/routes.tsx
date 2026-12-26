@@ -4,6 +4,16 @@ import { HomePage } from '@/pages/home-page';
 import { NotFoundPage } from '@/pages/not-found-page';
 import { RouteError } from './route-error';
 
+/** Builds replace the condition with `false`, which removes the page and its code. */
+const developmentRoutes: RouteObject[] = import.meta.env.DEV
+  ? [
+      {
+        path: 'dev/ui',
+        lazy: async () => ({ Component: (await import('@/dev/ui-showcase')).UiShowcase }),
+      },
+    ]
+  : [];
+
 /**
  * Each area of the application is a layout route with its pages as children. Areas for
  * sign-in, workspaces and settings will be added next to the public one.
@@ -32,6 +42,7 @@ export const routes: RouteObject[] = [
           },
         ],
       },
+      ...developmentRoutes,
     ],
   },
 ];

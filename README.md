@@ -4,7 +4,7 @@ Infrastructure monitoring, incident response and team tasks in one workspace.
 
 Nodewatch is designed for IT teams that maintain services and equipment. When a service goes down, the team should see one incident, who owns the response, and what restored service last time. Engineers can also plan maintenance without reporting an outage.
 
-**Status** — Database design, executable constraints, the monorepo foundation and a local PostgreSQL environment are implemented. The NestJS API provides registration, email verification, sign-in, session management and password recovery, but no workspace or monitoring features. The web app has its technical foundation, session management and a system status page, but no sign-in pages or product features. The monitoring worker is planned.
+**Status** — Database design, executable constraints, the monorepo foundation and a local PostgreSQL environment are implemented. The NestJS API provides registration, email verification, sign-in, session management and password recovery, but no workspace or monitoring features. The web app has its technical foundation, a design system, session management and a system status page, but no sign-in pages or product features. The monitoring worker is planned.
 
 ## Objectives
 
@@ -32,7 +32,7 @@ Nodewatch is a modular monolith. Redis, RabbitMQ and AI services are not in use 
 
 ```text
 apps/
-  web/        React application (foundation and status page)
+  web/        React application (design system and status page)
   api/        NestJS API (foundation and authentication)
   worker/     Monitoring worker (planned)
 packages/
@@ -119,6 +119,7 @@ The messages that the API sends appear at `http://localhost:8025`. The [email gu
 - [Backend](docs/backend.md)
 - [Frontend](docs/frontend.md)
 - [Frontend authentication](docs/frontend-authentication.md)
+- [Design system](docs/design-system.md)
 - [Authentication](docs/authentication.md)
 - [Email](docs/email.md)
 - [Database design](docs/database.md)

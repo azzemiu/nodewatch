@@ -1,9 +1,10 @@
 import { Database, ExternalLink, RefreshCw, Server } from 'lucide-react';
-import { buttonStyles } from '@/components/ui/button-styles';
+import { SectionHeader } from '@/components/shared/headers';
+import { StatusIcon } from '@/components/shared/status';
+import { Button } from '@/components/ui/button';
 import { config } from '@/lib/config';
 import { describeApi, describeDatabase, describeOverall } from './describe-check';
 import { ServiceRow } from './service-row';
-import { StatusIcon } from './status-icon';
 import { useSystemCheck } from './use-system-check';
 
 const timeFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'medium' });
@@ -26,32 +27,27 @@ function Time({ label, value, fallback }: { label: string; value?: number; fallb
 export function SystemStatus() {
   const { check, isChecking, refresh } = useSystemCheck();
   const overall = describeOverall(check);
-  const hasProblem = check !== undefined && overall.tone !== 'success';
+  const hasProblem = check !== undefined && overall.status !== 'operational';
 
   return (
     <div className="flex flex-col gap-6">
-      <section aria-label="Overall status" className="rounded-lg border bg-surface p-5 sm:p-6">
+      <section aria-label="Overall status" className="rounded-xl border bg-card p-5 sm:p-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div role="status" className="flex items-start gap-3">
-            <StatusIcon tone={overall.tone} className="mt-0.5 size-6" />
+            <StatusIcon status={overall.status} className="mt-0.5 size-6" />
             <div>
-              <p className="text-lg font-semibold">{overall.label}</p>
+              <p className="type-h3">{overall.label}</p>
               <p className="mt-0.5 text-sm text-muted-foreground">{overall.detail}</p>
             </div>
           </div>
-          {/* Not `disabled`, because the button would lose the keyboard focus. */}
-          <button
-            type="button"
-            className={buttonStyles(hasProblem ? 'primary' : 'outline')}
-            aria-disabled={isChecking}
+          <Button
+            variant={hasProblem ? 'default' : 'outline'}
+            isLoading={isChecking}
             onClick={refresh}
           >
-            <RefreshCw
-              aria-hidden="true"
-              className={`size-4 ${isChecking ? 'animate-spin' : ''}`}
-            />
+            <RefreshCw aria-hidden="true" />
             {isChecking ? 'Checking…' : hasProblem ? 'Try again' : 'Refresh'}
-          </button>
+          </Button>
         </div>
         <dl className="mt-5 grid gap-4 border-t pt-5 text-sm sm:grid-cols-2">
           <Time label="Last check" value={check?.checkedAt} fallback="In progress" />
@@ -64,10 +60,8 @@ export function SystemStatus() {
       </section>
 
       <section aria-labelledby="services">
-        <h2 id="services" className="text-base">
-          Services
-        </h2>
-        <ul className="mt-3 divide-y rounded-lg border bg-surface">
+        <SectionHeader id="services" title="Services" />
+        <ul className="mt-3 divide-y rounded-xl border bg-card">
           <ServiceRow
             name="API"
             Icon={Server}
@@ -92,7 +86,7 @@ export function SystemStatus() {
           href={new URL('/docs', config.apiUrl).href}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1.5 self-start rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline"
+          className="inline-flex items-center gap-1.5 self-start rounded-sm py-0.5 text-sm font-medium text-brand underline-offset-4 hover:underline"
         >
           API documentation
           <span className="sr-only">(opens in a new tab)</span>

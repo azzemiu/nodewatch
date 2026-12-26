@@ -28,6 +28,8 @@ export default defineConfig(({ command, mode }) => {
       environment: 'jsdom',
       // Independent of local .env files.
       env: DEFAULT_ENV,
+      // Other style sheets are empty in tests. This one is checked for contrast.
+      css: { include: /tokens\.css/ },
       setupFiles: './src/test/setup.ts',
       restoreMocks: true,
       // In Node.js, the two entry points do not share their React context.

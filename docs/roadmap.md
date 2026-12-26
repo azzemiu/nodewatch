@@ -54,7 +54,7 @@ Each phase must leave the repository in a working state, with tests and document
 ### Phase 05.1 — Frontend foundation
 
 - React application with routing, error pages, validated configuration and an API client
-- Light, dark and system themes with provisional design tokens
+- Light, dark and system themes without a flash on load
 - System status page that checks the API and PostgreSQL
 - Shared contracts for health checks and errors
 
@@ -64,6 +64,13 @@ Each phase must leave the repository in a working state, with tests and document
 - Protected requests that renew an expired token once
 - Hooks for all account actions, and route guards for future pages
 - Shared contracts for authentication
+
+### Phase 06.1 — Design system
+
+- Design tokens for both themes, with tested contrast, and the Geist fonts
+- Accessible basic components, adapted from shadcn/ui
+- Shared components for statuses, page headers, and loading, empty and error states
+- Showcase of all components, available in development only
 
 ## Planned
 

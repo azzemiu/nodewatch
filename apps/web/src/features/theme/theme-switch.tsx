@@ -12,7 +12,7 @@ const OPTIONS: Record<ThemePreference, { label: string; Icon: LucideIcon }> = {
 export function ThemeSwitch() {
   const { preference, setPreference } = useTheme();
   return (
-    <fieldset className="flex rounded-md border bg-surface p-0.5">
+    <fieldset className="flex rounded-lg border bg-background p-0.5">
       <legend className="sr-only">Theme</legend>
       {THEME_PREFERENCES.map((option) => {
         const { label, Icon } = OPTIONS[option];
@@ -20,7 +20,7 @@ export function ThemeSwitch() {
           <label
             key={option}
             title={label}
-            className="relative flex size-8 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-foreground has-checked:bg-secondary has-checked:text-secondary-foreground has-focus-visible:outline-2 has-focus-visible:outline-ring"
+            className="relative flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground has-checked:bg-accent has-checked:text-accent-foreground has-focus-visible:outline-2 has-focus-visible:outline-ring"
           >
             <input
               type="radio"

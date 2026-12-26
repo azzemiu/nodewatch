@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { MessageScreen } from '@/components/shared/message-screen';
-import { buttonStyles } from '@/components/ui/button-styles';
+import { Button } from '@/components/ui/button';
 import { describeError } from '@/lib/describe-error';
 import { useAuth, useCurrentUser } from '@/lib/auth/use-auth';
 import { readReturnTo, withReturnTo } from './return-to';
@@ -70,11 +70,7 @@ function Unavailable({ error, onRetry }: { error: unknown; onRetry: () => Promis
     <div role="alert">
       <MessageScreen
         title="Your account is temporarily unavailable"
-        actions={
-          <button type="button" className={buttonStyles()} onClick={() => void onRetry()}>
-            Try again
-          </button>
-        }
+        actions={<Button onClick={() => void onRetry()}>Try again</Button>}
       >
         <p>{describeError(error)}</p>
       </MessageScreen>

@@ -1,4 +1,6 @@
 {
   "files": [],
-  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }]
+  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }],
+  // Only for the shadcn command, which does not follow the references.
+  "compilerOptions": { "paths": { "@/*": ["./src/*"] } }
 }

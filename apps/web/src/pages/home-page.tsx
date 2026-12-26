@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { MessageScreen } from '@/components/shared/message-screen';
-import { buttonStyles } from '@/components/ui/button-styles';
+import { Button } from '@/components/ui/button';
 import { config } from '@/lib/config';
 import { usePageTitle } from '@/lib/use-page-title';
 
@@ -11,9 +11,9 @@ export function HomePage() {
     <MessageScreen
       title={config.appName}
       actions={
-        <Link to="/status" className={buttonStyles()}>
-          View system status
-        </Link>
+        <Button asChild>
+          <Link to="/status">View system status</Link>
+        </Button>
       }
     >
       <p>Infrastructure monitoring, incident response and team tasks in one workspace.</p>
