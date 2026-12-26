@@ -1,0 +1,149 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MEMBER
+  VIEWER
+}
+
+enum AssetKind {
+  SERVICE
+  SERVER
+  COMPUTER
+  NETWORK_DEVICE
+}
+
+enum Health {
+  UNKNOWN
+  HEALTHY
+  DEGRADED
+  DOWN
+}
+
+enum IncidentState {
+  OPEN
+  ACKNOWLEDGED
+  RESOLVED
+}
+
+enum TaskState {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+enum TaskKind {
+  PLANNED
+  PRIMARY
+  FOLLOW_UP
+}
+
+model User {
+  id          String       @id @default(uuid()) @db.Uuid
+  email       String       @unique
+  memberships Membership[]
+}
+
+model Workspace {
+  id          String       @id @default(uuid()) @db.Uuid
+  name        String
+  memberships Membership[]
+  assets      Asset[]
+  tasks       Task[]
+}
+
+model Membership {
+  workspaceId String    @db.Uuid
+  userId      String    @db.Uuid
+  role        Role
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  assets      Asset[]
+  tasks       Task[]
+
+  @@id([workspaceId, userId])
+  @@index([userId])
+}
+
+model Asset {
+  workspaceId String      @db.Uuid
+  id          String      @default(uuid()) @db.Uuid
+  name        String
+  kind        AssetKind
+  ownerId     String?     @db.Uuid
+  workspace   Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  owner       Membership? @relation(fields: [workspaceId, ownerId], references: [workspaceId, userId], onDelete: Restrict, onUpdate: Restrict)
+  monitor     Monitor?
+  tasks       Task[]
+
+  @@id([workspaceId, id])
+}
+
+model Monitor {
+  workspaceId     String        @db.Uuid
+  assetId         String        @db.Uuid
+  url             String
+  intervalSeconds Int           @default(60)
+  timeoutMs       Int           @default(5000)
+  expectedStatus  Int           @default(200)
+  health          Health        @default(UNKNOWN)
+  asset           Asset         @relation(fields: [workspaceId, assetId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Restrict)
+  results         CheckResult[]
+  incidents       Incident[]
+
+  @@id([workspaceId, assetId])
+}
+
+model CheckResult {
+  workspaceId String   @db.Uuid
+  assetId     String   @db.Uuid
+  scheduledAt DateTime @db.Timestamptz(3)
+  checkedAt   DateTime @db.Timestamptz(3)
+  success     Boolean
+  durationMs  Int
+  statusCode  Int?
+  errorCode   String?
+  monitor     Monitor  @relation(fields: [workspaceId, assetId], references: [workspaceId, assetId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([workspaceId, assetId, scheduledAt])
+}
+
+model Incident {
+  workspaceId    String        @db.Uuid
+  assetId        String        @db.Uuid
+  id             String        @default(uuid()) @db.Uuid
+  title          String
+  state          IncidentState @default(OPEN)
+  openedAt       DateTime      @default(now()) @db.Timestamptz(3)
+  acknowledgedAt DateTime?     @db.Timestamptz(3)
+  recoveredAt    DateTime?     @db.Timestamptz(3)
+  resolvedAt     DateTime?     @db.Timestamptz(3)
+  resolution     String?
+  monitor        Monitor       @relation(fields: [workspaceId, assetId], references: [workspaceId, assetId], onDelete: Restrict, onUpdate: Restrict)
+  tasks          Task[]
+
+  @@id([workspaceId, id])
+  @@unique([workspaceId, assetId, id])
+}
+
+model Task {
+  workspaceId String      @db.Uuid
+  id          String      @default(uuid()) @db.Uuid
+  title       String
+  kind        TaskKind    @default(PLANNED)
+  state       TaskState   @default(TODO)
+  dueAt       DateTime?   @db.Timestamptz(3)
+  assigneeId  String?     @db.Uuid
+  assetId     String?     @db.Uuid
+  incidentId  String?     @db.Uuid
+  workspace   Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  assignee    Membership? @relation(fields: [workspaceId, assigneeId], references: [workspaceId, userId], onDelete: Restrict, onUpdate: Restrict)
+  asset       Asset?      @relation(fields: [workspaceId, assetId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Restrict)
+  incident    Incident?   @relation(fields: [workspaceId, assetId, incidentId], references: [workspaceId, assetId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([workspaceId, id])
+  @@index([workspaceId, state])
+}

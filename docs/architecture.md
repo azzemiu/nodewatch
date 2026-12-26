@@ -1,0 +1,39 @@
+# Architecture decision 001 — one codebase, two runtime processes
+
+## Scope
+
+The MVP checks HTTP services, tracks equipment and coordinates incident response. No host agent is required to demonstrate the first outage. Equipment without a monitor displays **Not monitored**. A configured service without fresh results displays **Unknown**.
+
+## Planned components
+
+| Location | Technology | Responsibility |
+| --- | --- | --- |
+| apps/web | React and TypeScript | Workspace selector, overview, assets, incidents, board and notifications |
+| apps/api | NestJS and TypeScript | Authentication, access control, REST endpoints and WebSocket subscriptions |
+| apps/worker | TypeScript | Scheduled HTTP checks, retries and stale-result detection |
+| packages/domain | TypeScript | Shared rules for interpreting check results and coordinating work |
+| packages/db | PostgreSQL and Prisma | Tenant-scoped data, transactions and migrations |
+| agents | Python, later | Report authorized host metrics from Windows and Linux |
+| infra | Docker Compose | Planned local database, application processes and a controllable test endpoint |
+
+The API and worker are entry points into the same modular monolith. They share domain logic and one database. Use PostgreSQL to claim scheduled runs at first. Introduce a broker when separate consumers or delivery guarantees justify it. Add a cache only after measuring the workload. AI recommendations can be evaluated separately once real incident records exist.
+
+## First outage
+
+1. An Admin registers a service, selects an owner and enables a monitor. Start with one monitor per service and a controlled demo target.
+2. The worker claims a scheduled run. It records the scheduled time, outcome, elapsed time and status code. A missing worker result is different from an HTTP timeout returned by the worker.
+3. Lock the monitor row, record the run once and apply results in scheduled order. Ignore older runs for state transitions. After three consecutive failures, open one incident, one primary task and an in-app notification in the same transaction. If the owner is unavailable, route the task to **Unassigned** and alert the admins.
+4. **Acknowledge** moves the primary task to **In Progress**. Starting that task does the same in reverse. Both views use the task's assignee. The in-app inbox is durable. WebSocket updates tell connected clients to refresh their authorized workspace data.
+5. Two consecutive successes confirm recovery. Keep the incident open until the engineer records the outcome and selects **Resolve**. A new failure before resolution blocks closure and stays on the same record. A new outage after resolution gets a new incident.
+6. Keep preventive tasks independent. Recording a fix must not complete unrelated work.
+
+## Failure handling
+
+- If two check intervals pass without a result, mark the service **Unknown**. Preserve the open incident. Require fresh evidence before closing it.
+- A retry uses the original run identifier. A duplicate delivery must not advance a counter, create another task or notify the team twice.
+- Use approved demo destinations, bounded timeouts and no redirects for the first checker. Keep response bodies and credentials out of check history.
+- Reconnect by refreshing from the API. Do not depend on every browser receiving every WebSocket message.
+
+## Product measurements
+
+Track first acknowledgement and confirmed recovery separately from administrative closure. Compare elapsed time from incident creation to each milestone. Report unassigned incidents and duplicate primary tasks. These are pilot measurements, with no assumed performance claims.

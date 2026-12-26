@@ -1,0 +1,31 @@
+# Initial database model
+
+The first migration defines eight models. Each account has a global ID. Operational records belong to a workspace. A composite foreign key includes the workspace identifier to prevent accidental links across tenants.
+
+```mermaid
+erDiagram
+    User ||--o{ Membership : joins
+    Workspace ||--o{ Membership : includes
+    Workspace ||--o{ Asset : owns
+    Workspace ||--o{ Task : tracks
+    Membership o|--o{ Asset : manages
+    Membership o|--o{ Task : handles
+    Asset ||--o| Monitor : has
+    Monitor ||--o{ CheckResult : records
+    Monitor ||--o{ Incident : triggers
+    Asset o|--o{ Task : concerns
+    Incident o|--o{ Task : coordinates
+```
+
+## Data integrity
+
+- A monitor uses the same workspace and asset key as the target. In the MVP only services can be configured for HTTP checks. The application must enforce this asset type rule.
+- A scheduled time identifies one check slot per monitor. The result may include an HTTP status or a transport error.
+- The SQL migration adds partial unique indexes for a single unresolved incident per monitor and at most one primary task per incident. An application transaction must create both records together.
+- A planned task may exist without an asset. A primary or follow-up task requires a matching incident and asset in the same workspace. The board groups tasks by state.
+- The primary task holds the response owner. A null assignee means Unassigned. Workspace membership alone does not prove write access. The API must verify role and scope on each access.
+- Resolution requires acknowledgement, recovery and resolution timestamps plus a nonblank outcome. Verifying consecutive successful checks and updating the primary task are responsibilities of the domain service.
+
+## Next migrations
+
+Add identities and sessions after choosing authentication. Add invitations, notification delivery and an append-only incident timeline before shipping the response workflow. Include workspace references in each new operational table. Review the generated SQL for preservation of custom checks and indexes.
