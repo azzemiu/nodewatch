@@ -2,11 +2,27 @@
   "name": "@nodewatch/db",
   "version": "0.1.0",
   "private": true,
-  "description": "Nodewatch Prisma schema, SQL migrations, constraint tests and database tools.",
+  "description": "Nodewatch Prisma schema, SQL migrations, database client and database tools.",
   "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./env": {
+      "types": "./scripts/env.d.mts",
+      "default": "./scripts/env.mjs"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "default": "./dist/testing.js"
+    }
+  },
   "scripts": {
     "test": "node --test constraints.test.mjs env.test.mjs",
     "test:integration": "node --test integration.test.mjs",
+    "generate": "prisma generate",
+    "build": "prisma generate && tsc --project tsconfig.build.json",
     "typecheck": "tsc --project tsconfig.json",
     "setup": "node scripts/setup-env.mjs",
     "validate": "prisma validate",
@@ -15,11 +31,15 @@
     "studio": "prisma studio",
     "verify": "prisma migrate status && prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code && node scripts/verify.mjs"
   },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "dotenv": "16.6.1",
+    "pg": "8.23.1"
+  },
   "devDependencies": {
     "@electric-sql/pglite": "0.3.14",
     "@types/pg": "8.23.1",
-    "dotenv": "16.6.1",
-    "pg": "8.23.1",
     "prisma": "7.10.1"
   }
 }

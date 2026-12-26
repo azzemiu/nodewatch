@@ -1,94 +1,12 @@
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
 import { after, before, describe, test } from 'node:test';
-import { setTimeout as delay } from 'node:timers/promises';
-import { promisify } from 'node:util';
 import pg from 'pg';
 import { defineConstraintTests } from './constraint-cases.mjs';
+import { runPrisma, TestServer } from './dist/testing.js';
 import { findBehaviorProblems, findDefinitionProblems } from './scripts/constraints.mjs';
 
-// These tests never read DATABASE_URL or packages/db/.env. They use TEST_DATABASE_URL when
-// it is set and a disposable container otherwise. In both cases they work only in
-// databases that they create under a random name.
-
-const run = promisify(execFile);
-const PRISMA_CLI = createRequire(import.meta.url).resolve('prisma/build/index.js');
-
-/** @type {string | undefined} */
-let container;
-/** @type {string} */
-let serverUrl;
-/** @type {string[]} */
-const databases = [];
-
-async function startContainer() {
-  const compose = await readFile(new URL('../../compose.yaml', import.meta.url), 'utf8');
-  const image = /image: (postgres:\S+)/.exec(compose)?.[1];
-  assert.ok(image, 'compose.yaml must name a PostgreSQL image');
-  const password = randomBytes(16).toString('hex');
-  const name = `nodewatch-test-${randomBytes(4).toString('hex')}`;
-  const { stdout } = await run('docker', [
-    ...['run', '--detach', '--rm', '--name', name],
-    ...['--env', `POSTGRES_PASSWORD=${password}`, '--publish', '127.0.0.1::5432'],
-    ...['--tmpfs', '/var/lib/postgresql/data', image],
-  ]);
-  container = stdout.trim();
-  const { stdout: address } = await run('docker', ['port', container, '5432/tcp']);
-  return `postgresql://postgres:${password}@${address.trim()}/postgres`;
-}
-
-/** @param {string} url */
-async function waitForServer(url) {
-  const deadline = Date.now() + 60_000;
-  for (;;) {
-    const client = new pg.Client({ connectionString: url, connectionTimeoutMillis: 2000 });
-    try {
-      await client.connect();
-      await client.end();
-      return;
-    } catch (error) {
-      if (Date.now() > deadline) throw error;
-      await delay(500);
-    }
-  }
-}
-
-/** @param {string} sql */
-async function onServer(sql) {
-  const client = new pg.Client({ connectionString: serverUrl });
-  await client.connect();
-  try {
-    await client.query(sql);
-  } finally {
-    await client.end();
-  }
-}
-
-/**
- * @param {string} url
- * @param {...string} args
- */
-async function prisma(url, ...args) {
-  const { stdout } = await run(process.execPath, [PRISMA_CLI, ...args], {
-    cwd: import.meta.dirname,
-    env: { ...process.env, DATABASE_URL: url },
-  });
-  return stdout;
-}
-
-/** Creates an empty database and applies the migrations with Prisma. */
-async function createDatabase() {
-  const name = `nodewatch_test_${randomBytes(6).toString('hex')}`;
-  await onServer(`CREATE DATABASE ${name}`);
-  databases.push(name);
-  const url = new URL(serverUrl);
-  url.pathname = `/${name}`;
-  await prisma(url.href, 'migrate', 'deploy');
-  return url.href;
-}
+/** @type {TestServer} */
+let server;
 
 /** @param {string} url */
 async function open(url) {
@@ -98,17 +16,9 @@ async function open(url) {
 }
 
 before(async () => {
-  serverUrl = process.env['TEST_DATABASE_URL'] || (await startContainer());
-  await waitForServer(serverUrl);
+  server = await TestServer.start();
 });
-
-after(async () => {
-  if (container) {
-    await run('docker', ['stop', container]);
-  } else {
-    for (const name of databases) await onServer(`DROP DATABASE ${name}`);
-  }
-});
+after(() => server.stop());
 
 describe('migrations', () => {
   /** @type {string} */
@@ -116,7 +26,7 @@ describe('migrations', () => {
   /** @type {pg.Client} */
   let client;
   before(async () => {
-    url = await createDatabase();
+    url = await server.createDatabase();
     client = await open(url);
   });
   after(() => client.end());
@@ -140,13 +50,13 @@ describe('migrations', () => {
   test('can be deployed again without changes', async () => {
     const history = 'SELECT * FROM _prisma_migrations ORDER BY id';
     const { rows: before } = await client.query(history);
-    assert.match(await prisma(url, 'migrate', 'deploy'), /No pending migrations/);
+    assert.match(await runPrisma(url, 'migrate', 'deploy'), /No pending migrations/);
     assert.deepEqual((await client.query(history)).rows, before);
   });
 
   test('match the Prisma schema', async () => {
     const diff = ['migrate', 'diff', '--from-config-datasource', '--exit-code'];
-    await prisma(url, ...diff, '--to-schema', 'prisma/schema.prisma');
+    await runPrisma(url, ...diff, '--to-schema', 'prisma/schema.prisma');
   });
 
   test('contain the custom rules with the expected definition and behavior', async () => {
@@ -166,7 +76,7 @@ describe('integrity verification detects', () => {
   /** @type {pg.Client} */
   let client;
   before(async () => {
-    client = await open(await createDatabase());
+    client = await open(await server.createDatabase());
   });
   after(() => client.end());
 
@@ -238,7 +148,7 @@ describe('constraints on PostgreSQL', () => {
   /** @type {pg.Client} */
   let client;
   before(async () => {
-    client = await open(await createDatabase());
+    client = await open(await server.createDatabase());
   });
   after(() => client.end());
 

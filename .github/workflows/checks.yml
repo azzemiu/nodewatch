@@ -6,7 +6,7 @@ jobs:
   database:
     runs-on: ubuntu-latest
     env:
-      DATABASE_URL: postgresql://localhost/nodewatch
+      NODEWATCH_DATABASE_URL: postgresql://localhost/nodewatch
     steps:
       - uses: actions/checkout@v4
         with:

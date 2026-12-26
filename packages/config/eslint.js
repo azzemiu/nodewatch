@@ -64,6 +64,16 @@ export function createConfig({ rootDir }) {
       },
       rules: {
         '@typescript-eslint/consistent-type-imports': 'error',
+        '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+        // The test runner handles the promises that these functions return.
+        '@typescript-eslint/no-floating-promises': [
+          'error',
+          {
+            allowForKnownSafeCalls: [
+              { from: 'package', package: 'node:test', name: ['describe', 'suite', 'test', 'it'] },
+            ],
+          },
+        ],
       },
     },
     {
@@ -77,6 +87,13 @@ export function createConfig({ rootDir }) {
       'apps/web',
       ['@nodewatch/db', '@nodewatch/db/**', '@prisma/**', '@nestjs/**', 'node:*'],
       'The web application reaches server data through the API only.',
+    ),
+    ...['apps/api', 'apps/worker'].map((workspace) =>
+      boundary(
+        workspace,
+        ['@prisma/**', 'pg'],
+        'Prisma and the PostgreSQL driver are internal to @nodewatch/db.',
+      ),
     ),
     boundary(
       'packages/domain',

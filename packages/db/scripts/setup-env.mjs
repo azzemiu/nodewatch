@@ -59,7 +59,8 @@ export async function setupEnv(file) {
   }
 
   const current = parse(existing);
-  if (current['POSTGRES_PASSWORD'] || current['DATABASE_URL']) return { created: false };
+  const configured = ['POSTGRES_PASSWORD', 'NODEWATCH_DATABASE_URL', 'DATABASE_URL'];
+  if (configured.some((name) => current[name])) return { created: false };
 
   const port = Number(current['POSTGRES_PORT']) || (await findPort());
   const lines = [`POSTGRES_PASSWORD='${randomBytes(32).toString('base64url')}'`];

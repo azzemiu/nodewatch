@@ -6,19 +6,19 @@ Unified IT infrastructure monitoring, incident, asset and task management. Devel
 
 A modular monolith in an npm workspaces monorepo. The API and worker are two entry points that share domain rules and one PostgreSQL database. A workspace is the tenant boundary.
 
-| Workspace         | Responsibility                                                       |
-| ----------------- | -------------------------------------------------------------------- |
-| `apps/web`        | React UI. Reaches data only through the API                          |
-| `apps/api`        | NestJS REST and WebSocket API, authentication and access control     |
-| `apps/worker`     | Scheduled checks and stale-result detection                          |
-| `packages/domain` | Business rules, independent of frameworks and persistence            |
-| `packages/shared` | Contracts used by web, API and worker. Depends on no other workspace |
-| `packages/db`     | Prisma schema, SQL migrations, integrity checks and tests            |
-| `packages/config` | TypeScript presets, ESLint rules and import boundaries               |
-| `agents/python`   | Future host agents. Not an npm workspace                             |
-| `infra/docker`    | Future supporting files. The PostgreSQL service is in `compose.yaml` |
+| Workspace         | Responsibility                                                                            |
+| ----------------- | ----------------------------------------------------------------------------------------- |
+| `apps/web`        | React UI. Reaches data only through the API                                               |
+| `apps/api`        | NestJS REST API. Foundation only: configuration, database access, errors, logging, health |
+| `apps/worker`     | Scheduled checks and stale-result detection                                               |
+| `packages/domain` | Business rules, independent of frameworks and persistence                                 |
+| `packages/shared` | Contracts used by web, API and worker. Depends on no other workspace                      |
+| `packages/db`     | Prisma schema, SQL migrations, database client, integrity checks and tests                |
+| `packages/config` | TypeScript presets, ESLint rules and import boundaries                                    |
+| `agents/python`   | Future host agents. Not an npm workspace                                                  |
+| `infra/docker`    | Future supporting files. The PostgreSQL service is in `compose.yaml`                      |
 
-Details: `docs/architecture.md`, `docs/workspaces.md` (roles and tenancy), `docs/database.md`, `docs/database-operations.md`, `docs/development.md` (setup and conventions).
+Details: `docs/architecture.md`, `docs/workspaces.md` (roles and tenancy), `docs/database.md`, `docs/database-operations.md`, `docs/backend.md`, `docs/development.md` (setup and conventions).
 
 ## Commands
 
@@ -26,6 +26,8 @@ Run from the repository root.
 
 - `npm run check` runs formatting, lint, types and tests. Run it before reporting work as complete.
 - `npm run format` and `npm run lint:fix` fix most style problems.
+- `npm run dev:api` starts the API. `npm run test:api` needs no Docker, `npm run test:api:e2e` does.
+- `npm run build:db` generates and compiles the database client. Lint and type checks need it after a clean install.
 - `npm run db:up` starts the local PostgreSQL container and `npm run db:deploy` applies migrations. See `docs/database-operations.md`.
 - `npm run db:verify` checks drift and the custom rules. `npm run db:test:integration` runs tests in a disposable container. Run both after database changes.
 
@@ -49,6 +51,10 @@ Run from the repository root.
 - Follow modular architecture principles and the import boundaries enforced by ESLint.
 - Use strict TypeScript. Avoid unnecessary use of `any`. Do not suppress errors to make a check pass.
 - Keep business logic separate from controllers. Rules belong in `packages/domain`.
+- In the API, throw `ApiException` for errors with a specific code or message. Other exception texts never reach clients.
+- Validate all input with DTOs. Conversion is explicit, so query and path values are strings unless a DTO uses `@Type`.
+- Log a fixed message with an object of fields. Never log credentials, headers, bodies or query strings.
+- Document endpoints, responses and errors with the Swagger decorators.
 - Add tests for important business logic.
 - Scripts must work on both Windows and Linux.
 - Do not hardcode credentials or secrets.
@@ -60,6 +66,8 @@ Run from the repository root.
 - Preserve existing database migrations. Never modify applied migrations without explicit approval; add a new one.
 - Preserve the custom SQL checks, which are not visible in the Prisma schema. Keep the partial index declarations in `schema.prisma` identical to the migration, or Prisma will generate `DROP INDEX`.
 - Stay on Prisma 7 unless an upgrade is requested. The dependency overrides in `package.json` are explained in `docs/development.md`.
+- Keep Prisma inside `packages/db`. Applications inject `DatabaseService` and never create clients or run migrations.
+- Use `NODEWATCH_DATABASE_URL` to select another server. `DATABASE_URL` in the shell is ignored on purpose.
 - Register new CHECK constraints and partial indexes in `packages/db/scripts/constraints.mjs`.
 - Create migrations with `npm run db:migrate`, review the SQL, then run `npm run db:deploy`. Never use `prisma db push`.
 - Avoid destructive database operations. Never remove the `nodewatch-postgres-data` volume or reset the development database. Tests must use their own databases.

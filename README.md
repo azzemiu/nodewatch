@@ -4,7 +4,7 @@ Infrastructure monitoring, incident response and team tasks in one workspace.
 
 Nodewatch is designed for IT teams that maintain services and equipment. When a service goes down, the team should see one incident, who owns the response, and what restored service last time. Engineers can also plan maintenance without reporting an outage.
 
-**Status** — Database design, executable constraints, the monorepo foundation and a local PostgreSQL environment are implemented. The web app, NestJS API and monitoring worker are planned. There is no application to run yet.
+**Status** — Database design, executable constraints, the monorepo foundation and a local PostgreSQL environment are implemented. The NestJS API has its technical foundation and health endpoints, but no business features. The web app and monitoring worker are planned.
 
 ## Objectives
 
@@ -16,15 +16,15 @@ Nodewatch is designed for IT teams that maintain services and equipment. When a 
 
 ## Technology stack
 
-| Area           | Technology                                   | Status                           |
-| -------------- | -------------------------------------------- | -------------------------------- |
-| Database       | PostgreSQL, Prisma                           | Schema and migration implemented |
-| Tooling        | npm workspaces, TypeScript, ESLint, Prettier | Implemented                      |
-| Web            | React, Vite, TypeScript                      | Planned                          |
-| API            | NestJS, REST, WebSocket                      | Planned                          |
-| Monitoring     | TypeScript worker                            | Planned                          |
-| Infrastructure | Docker Compose                               | Local PostgreSQL implemented     |
-| Host agents    | Python                                       | Planned, after the MVP           |
+| Area           | Technology                                   | Status                                    |
+| -------------- | -------------------------------------------- | ----------------------------------------- |
+| Database       | PostgreSQL, Prisma                           | Schema and migration implemented          |
+| Tooling        | npm workspaces, TypeScript, ESLint, Prettier | Implemented                               |
+| Web            | React, Vite, TypeScript                      | Planned                                   |
+| API            | NestJS, REST                                 | Foundation implemented, WebSocket planned |
+| Monitoring     | TypeScript worker                            | Planned                                   |
+| Infrastructure | Docker Compose                               | Local PostgreSQL implemented              |
+| Host agents    | Python                                       | Planned, after the MVP                    |
 
 Nodewatch is a modular monolith. Redis, RabbitMQ and AI services are not in use and will be considered only when a measured need appears.
 
@@ -33,10 +33,10 @@ Nodewatch is a modular monolith. Redis, RabbitMQ and AI services are not in use 
 ```text
 apps/
   web/        React application (planned)
-  api/        NestJS API (planned)
+  api/        NestJS API (foundation)
   worker/     Monitoring worker (planned)
 packages/
-  db/         Prisma schema, migrations and constraint tests
+  db/         Prisma schema, migrations, database client and tests
   domain/     Business rules (planned)
   shared/     Contracts shared by web, API and worker (planned)
   config/     Shared TypeScript and ESLint configuration
@@ -67,17 +67,20 @@ The database tests load the initial SQL migration into a disposable PostgreSQL d
 
 ## Commands
 
-| Command                                   | Purpose                                                      |
-| ----------------------------------------- | ------------------------------------------------------------ |
-| `npm run check`                           | Run all formatting, lint, type and test checks               |
-| `npm test`                                | Run the tests of every workspace                             |
-| `npm run lint` / `npm run lint:fix`       | Check or fix lint problems                                   |
-| `npm run format` / `npm run format:check` | Write or check formatting                                    |
-| `npm run typecheck`                       | Check types in every workspace that has a TypeScript project |
-| `npm run db:up` / `npm run db:down`       | Start or remove the local PostgreSQL container. Data is kept |
-| `npm run db:deploy`                       | Apply migrations                                             |
-| `npm run db:verify`                       | Check for drift and test the custom database rules           |
-| `npm run db:test:integration`             | Run the integration tests in a disposable container          |
+| Command                                     | Purpose                                                      |
+| ------------------------------------------- | ------------------------------------------------------------ |
+| `npm run check`                             | Run all formatting, lint, type and test checks               |
+| `npm test`                                  | Run the tests of every workspace                             |
+| `npm run lint` / `npm run lint:fix`         | Check or fix lint problems                                   |
+| `npm run format` / `npm run format:check`   | Write or check formatting                                    |
+| `npm run typecheck`                         | Check types in every workspace that has a TypeScript project |
+| `npm run dev:api`                           | Start the API in watch mode                                  |
+| `npm run build:api` / `npm run start:api`   | Build and start the API                                      |
+| `npm run test:api` / `npm run test:api:e2e` | Test the API without or with PostgreSQL                      |
+| `npm run db:up` / `npm run db:down`         | Start or remove the local PostgreSQL container. Data is kept |
+| `npm run db:deploy`                         | Apply migrations                                             |
+| `npm run db:verify`                         | Check for drift and test the custom database rules           |
+| `npm run db:test:integration`               | Run the integration tests in a disposable container          |
 
 To start the local database:
 
@@ -87,13 +90,20 @@ npm run db:deploy
 npm run db:verify
 ```
 
-The first command generates a local password in `packages/db/.env`, which Git ignores. [Database operations](docs/database-operations.md) covers all commands, pgAdmin, backups and troubleshooting.
+To start the API at `http://localhost:3000/api/v1`, with documentation at `http://localhost:3000/docs`:
+
+```sh
+npm run dev:api
+```
+
+`db:up` generates a local password in `packages/db/.env`, which Git ignores. [Database operations](docs/database-operations.md) covers all commands, pgAdmin, backups and troubleshooting.
 
 ## Project guide
 
 - [Development guide](docs/development.md)
 - [Workspaces and roles](docs/workspaces.md)
 - [Architecture and incident flow](docs/architecture.md)
+- [Backend](docs/backend.md)
 - [Database design](docs/database.md)
 - [Database operations](docs/database-operations.md)
 - [Prisma schema](packages/db/prisma/schema.prisma)

@@ -32,7 +32,7 @@ npm 11 may report that Prisma has install scripts not covered by `allowScripts`.
 | `npm test`             | Run the `test` script of each workspace that defines one                              |
 | `npm run db:<command>` | Manage the local database. See [database operations](database-operations.md#commands) |
 
-There are no `dev`, `build` or `start` commands because no application exists yet. Each application adds its own scripts in the phase that implements it.
+The [backend guide](backend.md#commands) lists the API commands. `npm run lint` and `npm run typecheck` need the compiled database package. `npm run check` builds it first. Otherwise run `npm run build:db` once after `npm ci`.
 
 To run a command in one workspace, or to add a dependency to it:
 
@@ -45,7 +45,7 @@ Install dependencies in the workspace that uses them. Keep only repository-wide 
 
 ## Environment variables
 
-`npm run db:setup` generates `packages/db/.env`, the only environment file in use. A `.env` file in the repository root is not read. The [database operations guide](database-operations.md#environment-configuration) lists the variables. Git ignores `.env` files. Never commit credentials.
+`npm run db:setup` generates `packages/db/.env` with the database settings. `apps/api/.env` is optional and changes the [API settings](backend.md#configuration). A `.env` file in the repository root is not read. The [database operations guide](database-operations.md#environment-configuration) lists the variables. Git ignores `.env` files. Never commit credentials.
 
 ## TypeScript
 
@@ -89,8 +89,8 @@ Extend `packages/db/constraint-cases.mjs` when a constraint is added. Its tests 
 ## Continuous integration
 
 - **Database checks** installs with Node.js 22, validates the Prisma schema and runs all tests.
-- **Code quality** runs `npm run check` on Linux with Node.js 24 and 26, and on Windows with Node.js 26.
-- **PostgreSQL integration** deploys the migrations to a PostgreSQL service container, runs `npm run db:verify` and runs the integration tests with Node.js 24.
+- **Code quality** runs `npm run check` on Linux with Node.js 24 and 26, and on Windows with Node.js 26. It also builds the API.
+- **PostgreSQL integration** deploys the migrations to a PostgreSQL service container, runs `npm run db:verify` and runs the database integration tests and the API end-to-end tests with Node.js 24.
 
 ## Dependency overrides
 

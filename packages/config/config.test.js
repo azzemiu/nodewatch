@@ -94,6 +94,8 @@ test('workspace import boundaries are enforced', async () => {
     ['apps/web/src/main.js', '@nodewatch/api', true],
     ['apps/api/src/main.js', '@nodewatch/db', false],
     ['apps/api/src/main.js', '@nodewatch/domain', false],
+    ['apps/api/src/main.js', '@prisma/client', true],
+    ['apps/worker/src/main.js', 'pg', true],
     ['apps/api/src/main.js', '@nodewatch/domain/src/rules.js', true],
     ['apps/api/src/main.js', '../../../packages/domain/rules.js', true],
     ['apps/worker/src/main.js', '@nodewatch/api', true],

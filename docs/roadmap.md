@@ -30,9 +30,16 @@ Each phase must leave the repository in a working state, with tests and document
 - Integrity verification for CHECK constraints and partial indexes
 - Integration tests on PostgreSQL, locally and in continuous integration
 
+### Phase 03 — Backend foundation
+
+- NestJS application with validated configuration, versioned routes and graceful shutdown
+- Prisma Client with a managed connection pool, provided by the database package
+- Consistent error responses, request IDs and structured logs
+- Liveness and readiness endpoints, and OpenAPI documentation
+
 ## Planned
 
-1. **API foundation and access control.** Build a NestJS API for sign-in, workspace creation and membership checks. Test cross-workspace reads and writes.
+1. **Access control.** Add sign-in, workspace creation and membership checks to the API. Test cross-workspace reads and writes.
 2. **Web application.** Add the React workspace switcher, equipment registry and Kanban board.
 3. **Monitoring worker.** Run scheduled HTTP checks against a controlled test service.
 4. **Incident response.** Automate incident creation, task ownership, notifications and confirmed recovery.

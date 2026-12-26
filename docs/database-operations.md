@@ -22,21 +22,22 @@ npm run db:verify
 
 ## Commands
 
-| Command                                | Purpose                                                                     |
-| -------------------------------------- | --------------------------------------------------------------------------- |
-| `npm run db:setup`                     | Generate local credentials if none exist. Existing values are never changed |
-| `npm run db:up`                        | Run setup, then create or start the container and wait until it is healthy  |
-| `npm run db:stop` / `npm run db:start` | Stop or start the existing container                                        |
-| `npm run db:restart`                   | Restart the container and wait until it is healthy                          |
-| `npm run db:down`                      | Remove the container and network. The data volume is kept                   |
-| `npm run db:status`                    | Show the container, its health and its port                                 |
-| `npm run db:logs`                      | Show the last 100 log lines. Add `-- --follow` to keep reading              |
-| `npm run db:validate`                  | Validate the Prisma schema without connecting                               |
-| `npm run db:deploy`                    | Apply pending migrations                                                    |
-| `npm run db:migrate -- --name <name>`  | Write a new migration from schema changes, without applying it              |
-| `npm run db:verify`                    | Check migration status, schema drift and the custom rules                   |
-| `npm run db:studio`                    | Open Prisma Studio in the browser. Stop it with Ctrl+C                      |
-| `npm run db:test:integration`          | Run the integration tests in a disposable container                         |
+| Command                                | Purpose                                                                                |
+| -------------------------------------- | -------------------------------------------------------------------------------------- |
+| `npm run db:setup`                     | Generate local credentials if none exist. Existing values are never changed            |
+| `npm run db:up`                        | Run setup, then create or start the container and wait until it is healthy             |
+| `npm run db:stop` / `npm run db:start` | Stop or start the existing container                                                   |
+| `npm run db:restart`                   | Restart the container and wait until it is healthy                                     |
+| `npm run db:down`                      | Remove the container and network. The data volume is kept                              |
+| `npm run db:status`                    | Show the container, its health and its port                                            |
+| `npm run db:logs`                      | Show the last 100 log lines. Add `-- --follow` to keep reading                         |
+| `npm run db:generate`                  | Generate the Prisma Client source. See [the backend guide](backend.md#database-client) |
+| `npm run db:validate`                  | Validate the Prisma schema without connecting                                          |
+| `npm run db:deploy`                    | Apply pending migrations                                                               |
+| `npm run db:migrate -- --name <name>`  | Write a new migration from schema changes, without applying it                         |
+| `npm run db:verify`                    | Check migration status, schema drift and the custom rules                              |
+| `npm run db:studio`                    | Open Prisma Studio in the browser. Stop it with Ctrl+C                                 |
+| `npm run db:test:integration`          | Run the integration tests in a disposable container                                    |
 
 No command deletes the data volume or resets the database.
 
@@ -44,16 +45,16 @@ No command deletes the data volume or resets the database.
 
 `packages/db/.env` holds the local settings. Docker Compose, Prisma and the database scripts all read this file. Git ignores it.
 
-| Variable            | Required                                                         | Purpose                                                                                                                        |
-| ------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `POSTGRES_PASSWORD` | Yes, unless `DATABASE_URL` is set. The container always needs it | Password of the `nodewatch` user                                                                                               |
-| `POSTGRES_PORT`     | No, 5433 by default                                              | Port on 127.0.0.1                                                                                                              |
-| `DATABASE_URL`      | No                                                               | Complete connection string for another server. Replaces the values above for Prisma and the scripts, but not for the container |
-| `TEST_DATABASE_URL` | No                                                               | Server for the integration tests. Without it, they start their own container                                                   |
+| Variable                 | Required                                                                   | Purpose                                                                                                                                 |
+| ------------------------ | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD`      | Yes, unless `NODEWATCH_DATABASE_URL` is set. The container always needs it | Password of the `nodewatch` user                                                                                                        |
+| `POSTGRES_PORT`          | No, 5433 by default                                                        | Port on 127.0.0.1                                                                                                                       |
+| `NODEWATCH_DATABASE_URL` | No                                                                         | Complete connection string for another server. Replaces the values above for Prisma, the API and the scripts, but not for the container |
+| `TEST_DATABASE_URL`      | No                                                                         | Server for the integration tests. Without it, they start their own container                                                            |
 
 The password is stored once. `packages/db/scripts/env.mjs` builds the connection string from it and encodes special characters. If you choose your own password, keep the single quotes around it and do not use a single quote inside it.
 
-Variables set in the shell take precedence over the file. A `DATABASE_URL` left over in a shell therefore redirects every Prisma command. Remove it in PowerShell with `Remove-Item Env:DATABASE_URL`, or in a Linux shell with `unset DATABASE_URL`.
+Variables set in the shell take precedence over the file. A `DATABASE_URL` in the shell is ignored, because it may belong to another project. Only `NODEWATCH_DATABASE_URL` redirects Nodewatch. A `DATABASE_URL` written in `packages/db/.env` itself is still accepted.
 
 `docker compose config` prints the password. Use `docker compose --env-file packages/db/.env config --quiet` to validate the file.
 
@@ -84,7 +85,7 @@ The expected definitions use the text that PostgreSQL 17 prints. A new major ver
 - `npm test` runs the constraint tests in PGlite, without Docker.
 - `npm run db:test:integration` runs migrations, verification and the same constraint tests on PostgreSQL. It starts a container with in-memory storage on a random port and removes it afterwards.
 
-The integration tests never read `DATABASE_URL` or `packages/db/.env`. When `TEST_DATABASE_URL` is set, they create databases named `nodewatch_test_<random>` on that server and drop only those.
+The integration tests never read the development configuration or `packages/db/.env`. When `TEST_DATABASE_URL` is set, they create databases named `nodewatch_test_<random>` on that server and drop only those.
 
 ## Connecting with pgAdmin
 
@@ -153,14 +154,14 @@ On Linux, use `ss -ltnp`. Then change `POSTGRES_PORT` in `packages/db/.env` and 
 
 ### Connection failures
 
-| Symptom                                     | Cause and solution                                                                           |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `failed to connect to the docker API`       | Docker is not running. Start Docker Desktop                                                  |
-| `ECONNREFUSED` or `P1001`                   | The container is stopped or uses another port. Run `npm run db:status`, then `npm run db:up` |
-| `password authentication failed` or `P1000` | See below                                                                                    |
-| `No database is configured`                 | Run `npm run db:setup`                                                                       |
-| Commands reach the wrong database           | `DATABASE_URL` is set in the shell or in `packages/db/.env`. Remove it                       |
-| The container is unhealthy                  | Read `npm run db:logs`                                                                       |
+| Symptom                                     | Cause and solution                                                                             |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `failed to connect to the docker API`       | Docker is not running. Start Docker Desktop                                                    |
+| `ECONNREFUSED` or `P1001`                   | The container is stopped or uses another port. Run `npm run db:status`, then `npm run db:up`   |
+| `password authentication failed` or `P1000` | See below                                                                                      |
+| `No database is configured`                 | Run `npm run db:setup`                                                                         |
+| Commands reach the wrong database           | `NODEWATCH_DATABASE_URL` is set in the shell, or a URL is set in `packages/db/.env`. Remove it |
+| The container is unhealthy                  | Read `npm run db:logs`                                                                         |
 
 PostgreSQL reads `POSTGRES_PASSWORD` only when it creates the volume. If the file is regenerated or edited later, the passwords no longer match. Restore the previous value, or set the password from the file with this command, which asks for it without displaying it:
 

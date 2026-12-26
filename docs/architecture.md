@@ -6,17 +6,17 @@ The MVP checks HTTP services, tracks equipment and coordinates incident response
 
 ## Components
 
-| Location                   | Technology                 | Responsibility                                                             | Status                                                    |
-| -------------------------- | -------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------- |
-| apps/web                   | React, Vite and TypeScript | Workspace selector, overview, assets, incidents, board and notifications   | Planned                                                   |
-| apps/api                   | NestJS and TypeScript      | Authentication, access control, REST endpoints and WebSocket subscriptions | Planned                                                   |
-| apps/worker                | TypeScript                 | Scheduled HTTP checks, retries and stale-result detection                  | Planned                                                   |
-| packages/domain            | TypeScript                 | Shared rules for interpreting check results and coordinating work          | Planned                                                   |
-| packages/shared            | TypeScript                 | Request, response and event contracts used by the web app, API and worker  | Planned                                                   |
-| packages/db                | PostgreSQL and Prisma      | Tenant-scoped data, transactions and migrations                            | Schema, migration, integrity checks and tests implemented |
-| packages/config            | TypeScript and ESLint      | Compiler presets, lint rules and import boundaries                         | Implemented                                               |
-| agents/python              | Python                     | Report authorized host metrics from Windows and Linux                      | Planned, after the MVP                                    |
-| compose.yaml, infra/docker | Docker Compose             | Local database, application processes and a controllable test endpoint     | Local PostgreSQL implemented                              |
+| Location                   | Technology                 | Responsibility                                                             | Status                                                                     |
+| -------------------------- | -------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| apps/web                   | React, Vite and TypeScript | Workspace selector, overview, assets, incidents, board and notifications   | Planned                                                                    |
+| apps/api                   | NestJS and TypeScript      | Authentication, access control, REST endpoints and WebSocket subscriptions | Foundation and health endpoints implemented                                |
+| apps/worker                | TypeScript                 | Scheduled HTTP checks, retries and stale-result detection                  | Planned                                                                    |
+| packages/domain            | TypeScript                 | Shared rules for interpreting check results and coordinating work          | Planned                                                                    |
+| packages/shared            | TypeScript                 | Request, response and event contracts used by the web app, API and worker  | Planned                                                                    |
+| packages/db                | PostgreSQL and Prisma      | Tenant-scoped data, transactions and migrations                            | Schema, migration, database client, integrity checks and tests implemented |
+| packages/config            | TypeScript and ESLint      | Compiler presets, lint rules and import boundaries                         | Implemented                                                                |
+| agents/python              | Python                     | Report authorized host metrics from Windows and Linux                      | Planned, after the MVP                                                     |
+| compose.yaml, infra/docker | Docker Compose             | Local database, application processes and a controllable test endpoint     | Local PostgreSQL implemented                                               |
 
 Planned locations contain only a README and, for npm workspaces, a package manifest.
 
@@ -37,6 +37,7 @@ flowchart LR
 
 - Applications are entry points. No workspace imports them.
 - The web app never imports the database package. It reads data through the API, which verifies membership.
+- Prisma and the PostgreSQL driver are internal to `packages/db`. The API and worker use its public interface.
 - Domain rules do not depend on NestJS, React or Prisma. The API and worker load data, call the rules and persist the outcome.
 - Shared contracts depend on no other workspace and run in both the browser and Node.js.
 

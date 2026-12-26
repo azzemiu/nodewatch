@@ -12,13 +12,19 @@
     "npm": ">=10"
   },
   "scripts": {
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm test",
+    "dev:api": "npm run build:db && npm run dev --workspace @nodewatch/api",
+    "build:api": "npm run build:db && npm run build --workspace @nodewatch/api",
+    "build:db": "npm run build --workspace @nodewatch/db",
+    "start:api": "npm run start --workspace @nodewatch/api",
+    "check": "npm run build:db && npm run format:check && npm run lint && npm run typecheck && npm run test --workspaces --if-present",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present",
+    "test": "npm run build:db && npm run test --workspaces --if-present",
+    "test:api": "npm run build:db && npm run test --workspace @nodewatch/api",
+    "test:api:e2e": "npm run build:db && npm run test:e2e --workspace @nodewatch/api",
     "db:setup": "npm run setup --workspace @nodewatch/db",
     "db:up": "npm run db:setup && docker compose --env-file packages/db/.env up --detach --wait",
     "db:down": "docker compose --env-file packages/db/.env down",
@@ -27,12 +33,13 @@
     "db:restart": "docker compose --env-file packages/db/.env restart && docker compose --env-file packages/db/.env up --detach --wait",
     "db:status": "docker compose --env-file packages/db/.env ps --all",
     "db:logs": "docker compose --env-file packages/db/.env logs --tail 100",
+    "db:generate": "npm run generate --workspace @nodewatch/db",
     "db:validate": "npm run validate --workspace @nodewatch/db",
     "db:deploy": "npm run deploy --workspace @nodewatch/db",
     "db:migrate": "npm run migrate --workspace @nodewatch/db --",
     "db:studio": "npm run studio --workspace @nodewatch/db --",
     "db:verify": "npm run verify --workspace @nodewatch/db",
-    "db:test:integration": "npm run test:integration --workspace @nodewatch/db"
+    "db:test:integration": "npm run build:db && npm run test:integration --workspace @nodewatch/db"
   },
   "devDependencies": {
     "@nodewatch/config": "*",
@@ -44,5 +51,8 @@
   "overrides": {
     "effect": "3.22.6",
     "mysql2": "3.26.1"
+  },
+  "scarfSettings": {
+    "enabled": false
   }
 }
