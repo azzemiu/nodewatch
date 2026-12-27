@@ -18,6 +18,9 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-hover: var(--primary-hover);
   --color-brand: var(--brand);
+  --color-field: var(--field);
+  --color-field-foreground: var(--field-foreground);
+  --color-field-muted: var(--field-muted);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -95,7 +98,13 @@
   --transition-duration-fast: 120ms;
   --transition-duration-base: 160ms;
   --transition-duration-slow: 220ms;
+  /* For demonstrations and larger movements. */
+  --transition-duration-scene: 420ms;
   --default-transition-duration: 120ms;
+
+  /* What appears or answers slows down. What travels on the screen also starts softly. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 /*

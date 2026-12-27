@@ -6,19 +6,19 @@ Unified IT infrastructure monitoring, incident, asset and task management. Devel
 
 A modular monolith in an npm workspaces monorepo. The API and worker are two entry points that share domain rules and one PostgreSQL database. A workspace is the tenant boundary.
 
-| Workspace         | Responsibility                                                                                             |
-| ----------------- | ---------------------------------------------------------------------------------------------------------- |
-| `apps/web`        | React UI. Design system, sessions and status page, no sign-in pages yet. Reaches data only through the API |
-| `apps/api`        | NestJS REST API. Foundation, authentication and account email. No workspace endpoints yet                  |
-| `apps/worker`     | Scheduled checks and stale-result detection                                                                |
-| `packages/domain` | Business rules, independent of frameworks and persistence                                                  |
-| `packages/shared` | Contracts used by web, API and worker. Depends on no other workspace                                       |
-| `packages/db`     | Prisma schema, SQL migrations, database client, integrity checks and tests                                 |
-| `packages/config` | TypeScript presets, ESLint rules and import boundaries                                                     |
-| `agents/python`   | Future host agents. Not an npm workspace                                                                   |
-| `infra/docker`    | Future supporting files. PostgreSQL and Mailpit are in `compose.yaml`                                      |
+| Workspace         | Responsibility                                                                                            |
+| ----------------- | --------------------------------------------------------------------------------------------------------- |
+| `apps/web`        | React UI. Landing page, sessions and status page, no sign-in pages yet. Reaches data only through the API |
+| `apps/api`        | NestJS REST API. Foundation, authentication and account email. No workspace endpoints yet                 |
+| `apps/worker`     | Scheduled checks and stale-result detection                                                               |
+| `packages/domain` | Business rules, independent of frameworks and persistence                                                 |
+| `packages/shared` | Contracts used by web, API and worker. Depends on no other workspace                                      |
+| `packages/db`     | Prisma schema, SQL migrations, database client, integrity checks and tests                                |
+| `packages/config` | TypeScript presets, ESLint rules and import boundaries                                                    |
+| `agents/python`   | Future host agents. Not an npm workspace                                                                  |
+| `infra/docker`    | Future supporting files. PostgreSQL and Mailpit are in `compose.yaml`                                     |
 
-Details: `docs/architecture.md`, `docs/workspaces.md` (roles and tenancy), `docs/database.md`, `docs/database-operations.md`, `docs/backend.md`, `docs/frontend.md`, `docs/frontend-authentication.md`, `docs/design-system.md`, `docs/branding.md`, `docs/design-references.md`, `docs/authentication.md`, `docs/email.md`, `docs/development.md` (setup and conventions).
+Details: `docs/architecture.md`, `docs/workspaces.md` (roles and tenancy), `docs/database.md`, `docs/database-operations.md`, `docs/backend.md`, `docs/frontend.md`, `docs/frontend-authentication.md`, `docs/design-system.md`, `docs/branding.md`, `docs/design-references.md`, `docs/landing-page.md`, `docs/authentication.md`, `docs/email.md`, `docs/development.md` (setup and conventions).
 
 ## Commands
 
@@ -80,6 +80,7 @@ Run from the repository root.
 - Before building a page, read `docs/design-references.md` for its approved direction and `docs/branding.md` for the logo.
 - Show the logo only with `NodewatchLogo`. Never change its shapes, and never use its dot as a status.
 - Adapt new shadcn/ui components as described there, and never overwrite existing ones. Add them to the showcase at `/dev/ui`.
+- Follow `docs/landing-page.md` for the start page. Its demos use `scenario.ts` only, keep their state to themselves, send no requests, never call `useAuth`, and work with reduced motion.
 - Import nothing from `src/dev`. It is for development only.
 - Never show invented data or a status that was not measured. Do not rely on color alone.
 - `VITE_` variables are public. Never put secrets in them.

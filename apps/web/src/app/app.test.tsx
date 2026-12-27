@@ -1,13 +1,16 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, type RouteObject } from 'react-router';
-import { expect, test, vi } from 'vitest';
+import { beforeAll, expect, test, vi } from 'vitest';
 import { healthy, mockFetch, ready } from '@/test/mock-api';
 import { App } from './app';
 import { ErrorBoundary } from './providers/error-boundary';
 import { RouteError } from './router/route-error';
 import { routes } from './router/routes';
 
-const START = 'Infrastructure monitoring, incident response and team tasks';
+const START = 'Know it’s down. Know who’s on it.';
+
+// Compiling the page can take longer than a query waits, when the computer is busy.
+beforeAll(() => import('@/pages/landing-page'));
 
 function open(path: string, tree: RouteObject[] = routes) {
   render(<App router={createMemoryRouter(tree, { initialEntries: [path] })} />);
@@ -47,7 +50,7 @@ test('an error in a page keeps the layout and shows no details', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   const layout = routes[0]?.children?.[0];
   const children = [{ errorElement: <RouteError />, children: [{ path: '*', Component: Broken }] }];
-  open('/', [{ ...layout, children } as RouteObject]);
+  open('/broken', [{ ...layout, children } as RouteObject]);
   expect((await screen.findByRole('alert')).textContent).toContain('Something went wrong');
   screen.getByRole('banner');
   screen.getByRole('img', { name: 'Nodewatch' });

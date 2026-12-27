@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
+import { CheckStrip } from './check-strip';
 import { PageHeader } from './headers';
 import { EmptyState, ErrorState, LoadingState } from './states';
 import { StatusBadge, StatusIndicator, STATUSES } from './status';
@@ -58,4 +59,17 @@ test('the page header contains the main heading', () => {
   render(<PageHeader title="Hosts" description="All hosts" actions={<button>Add</button>} />);
   screen.getByRole('heading', { level: 1, name: 'Hosts' });
   screen.getByRole('button', { name: 'Add' });
+});
+
+test('a check strip tells outcomes apart by shape and describes them', () => {
+  const outcomes = ['missing', 'success', 'success', 'failure'] as const;
+  render(<CheckStrip checks={outcomes.map((outcome, id) => ({ id: String(id), outcome }))} />);
+  const strip = screen.getByRole('img', {
+    name: 'Successful checks: 2, failed: 1, without a result: 1',
+  });
+  expect([...strip.children].map((mark) => mark.getAttribute('data-outcome'))).toEqual(outcomes);
+  // Only the failed check has a cross.
+  expect([...strip.children].map((mark) => mark.querySelectorAll('svg').length)).toEqual([
+    0, 0, 0, 1,
+  ]);
 });

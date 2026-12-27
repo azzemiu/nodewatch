@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { preloadStartPage } from './config/preload-start-page.ts';
 import { DEFAULT_ENV, parseEnv } from './src/lib/env.ts';
 
 // The API accepts requests from this origin only, so another port would not work.
@@ -20,7 +21,7 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     root,
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), preloadStartPage()],
     resolve: { alias: { '@': `${root}/src` } },
     server,
     preview: server,
@@ -28,8 +29,8 @@ export default defineConfig(({ command, mode }) => {
       environment: 'jsdom',
       // Independent of local .env files.
       env: DEFAULT_ENV,
-      // Other style sheets are empty in tests. This one is checked for contrast.
-      css: { include: /tokens\.css/ },
+      // Other style sheets are empty in tests. These are checked for contrast and curves.
+      css: { include: /tokens\.css|(?:index|landing)\.css\?raw/ },
       setupFiles: './src/test/setup.ts',
       restoreMocks: true,
       // In Node.js, the two entry points do not share their React context.

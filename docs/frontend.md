@@ -1,6 +1,6 @@
 # Frontend
 
-The web application in `apps/web` is built with React 19, Vite 8 and Tailwind CSS 4. It currently contains the technical foundation, session management and a page that shows whether the API and its database can be reached. There are no sign-in pages and no product features yet. The [frontend authentication guide](frontend-authentication.md) describes sessions, protected requests and route guards.
+The web application in `apps/web` is built with React 19, Vite 8 and Tailwind CSS 4. It currently contains the technical foundation, session management, the landing page and a page that shows whether the API and its database can be reached. There are no sign-in pages and no product features yet. The [frontend authentication guide](frontend-authentication.md) describes sessions, protected requests and route guards.
 
 ## Quick start
 
@@ -35,7 +35,7 @@ The development and preview servers always use `http://localhost:5173` and stop 
 
 | Path      | Page                                                                         |
 | --------- | ---------------------------------------------------------------------------- |
-| `/`       | Temporary start page                                                         |
+| `/`       | [Landing page](landing-page.md)                                              |
 | `/status` | State of the API and the database                                            |
 | `/dev/ui` | [Showcase](design-system.md#showcase) of the components. Only in development |
 | Other     | Page not found                                                               |
@@ -55,6 +55,7 @@ apps/web/
     pages/             One component per route. Sets the title and arranges features
     features/          Everything that belongs to one topic: components, requests, texts
       auth/            Provider, account actions and route guards
+      landing/         Sections of the start page, one folder each, and the shared scenario
       system-status/
       theme/
     components/
@@ -77,8 +78,9 @@ apps/web/
 `src/app/router/routes.tsx` contains the route table for React Router. Each area is a layout route with its pages as children. Areas for sign-in, workspaces and settings will be added next to `PublicLayout`.
 
 - **Errors.** An error in a page replaces only the page, and the header stays. An error in the layout replaces the layout. The error boundary in `AppProviders` covers everything else. Users see a general message, and the details go to the browser console.
-- **Code splitting.** Pages load on demand with `lazy`. The start page and the not-found page are small and part of the first file.
-- **Focus.** After a navigation, the layout moves the focus to the new page. Set the title of each page with `usePageTitle`.
+- **Code splitting.** Pages load on demand with `lazy`. Only the not-found page is part of the first file. For `/`, the build adds `start.js`, which loads the start page at the same time as the application (`config/preload-start-page.ts`).
+- **Header.** `PublicHeader` has a variant with links for the start page, which marks the section that is read (`useCurrentSection`). All other public pages have a plain one.
+- **Focus.** After a navigation, the layout moves the focus to the new page, or to the section that the address names after `#`. Such a section needs `tabIndex={-1}`. This also works when somebody changes the address by hand. Set the title of each page with `usePageTitle`.
 
 ## API requests
 

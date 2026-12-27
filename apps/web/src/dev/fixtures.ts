@@ -1,3 +1,4 @@
+import type { CheckMark } from '@/components/shared/check-strip';
 import type { Status } from '@/components/shared/status';
 
 /*
@@ -22,3 +23,8 @@ export const SAMPLE_HOSTS: SampleHost[] = [
 export const SAMPLE_LOG = `2026-01-01T08:00:00Z sample line one
 2026-01-01T08:00:01Z sample line two
 2026-01-01T08:00:02Z a long sample line that scrolls within its own box and not with the page`;
+
+export const SAMPLE_CHECKS: readonly CheckMark[] = Array.from({ length: 24 }, (_, index) => ({
+  id: String(index),
+  outcome: index < 4 ? 'missing' : index >= 14 && index < 17 ? 'failure' : 'success',
+}));

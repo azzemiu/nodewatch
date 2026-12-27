@@ -1,0 +1,444 @@
+/* Only for the landing page, and loaded with it. */
+@import '@fontsource-variable/funnel-display';
+
+/*
+ * The headlines have cut corners like the lines of the drawings. The rest of the page uses the
+ * fonts of the application.
+ */
+.landing-headline,
+.landing-title {
+  font-family: 'Funnel Display Variable', var(--font-sans);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.landing-headline {
+  font-size: clamp(2rem, 0.2rem + 10.4vw, 4.5rem);
+  line-height: 0.98;
+  /* The straight edge of the K lines up with the text below. */
+  margin-left: -0.045em;
+}
+@media (min-width: 64rem) {
+  .landing-headline {
+    font-size: min(6.6vw, 6rem);
+  }
+}
+/* A T has less space at its left than a K. */
+.landing-headline-t {
+  margin-left: -0.02em;
+}
+.landing-title {
+  font-size: clamp(2.125rem, 1.4rem + 2.6vw, 3.75rem);
+  line-height: 1.02;
+}
+
+/* Blue would not be visible as an outline on blue. */
+.landing-field {
+  --ring: #ffffff;
+}
+.landing-console {
+  --ring: var(--brand);
+}
+/* White stays white in both themes there, so what lies on it needs fixed colors. */
+.landing-on-white {
+  color: #1d4ed8;
+}
+.landing-on-white-critical {
+  color: #dc2626;
+}
+
+/* A link to a section leads to its title and not to the space above it. */
+.landing-section {
+  scroll-margin-top: 1.75rem;
+}
+@media (min-width: 48rem) {
+  .landing-section {
+    scroll-margin-top: 0.25rem;
+  }
+}
+@media (min-width: 80rem) {
+  .landing-section {
+    scroll-margin-top: -0.75rem;
+  }
+}
+
+/* What travels starts softly and stops softly. `demo/pace.ts` has the same curve. */
+:root {
+  --ease-travel: cubic-bezier(0.45, 0.05, 0.35, 1);
+}
+
+/* The drawing of the outage. A gap of 2 hides the end of a line that is not drawn yet. */
+.landing-ahead {
+  stroke: currentColor;
+  stroke-width: 2;
+  opacity: 0.4;
+}
+.landing-stroke {
+  stroke-dasharray: 1 2;
+  transition: stroke-dashoffset var(--travel) var(--ease-travel);
+}
+.landing-line {
+  stroke: currentColor;
+  stroke-width: 13;
+}
+.landing-core {
+  stroke: var(--field);
+  stroke-width: 6;
+}
+.landing-glide {
+  transition: translate var(--travel) var(--ease-travel);
+}
+.landing-trace[data-resizing='true'] * {
+  transition: none !important;
+}
+
+/* The finished drawing appears along the time, so all of its lines grow together. */
+.landing-reveal {
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 2200ms var(--ease-travel);
+}
+@media (max-width: 63.99rem) {
+  .landing-reveal {
+    clip-path: inset(0 0 100%);
+  }
+}
+.landing-reveal[data-seen='true'] {
+  clip-path: inset(0);
+}
+
+/* A mark grows out of the line. The cross of a failure drops onto it. */
+.landing-check {
+  opacity: 0;
+  transform: scaleY(0);
+  transition:
+    transform 260ms var(--ease-out),
+    opacity 160ms var(--ease-out);
+}
+.landing-check[data-outcome='failure'] {
+  transform: translateY(-14px) scale(0.8);
+}
+.landing-check[data-on='true'] {
+  opacity: 1;
+  transform: none;
+  transition-duration: 420ms, 160ms;
+}
+@media (max-width: 63.99rem) {
+  .landing-check[data-outcome='success']:not([data-on='true']) {
+    transform: scaleX(0);
+  }
+}
+.landing-station {
+  opacity: 0;
+  scale: 0.7;
+  transition:
+    opacity 200ms var(--ease-out),
+    scale 420ms var(--ease-out);
+}
+.landing-station[data-on='true'] {
+  opacity: 1;
+  scale: 1;
+}
+
+/* The console fills the place under the healthy service. On phones, it stays at the thumb. */
+.landing-dock {
+  position: sticky;
+  bottom: 0.75rem;
+  z-index: 10;
+  margin: 0.75rem auto 0;
+  max-width: 34rem;
+  padding-inline: 1rem;
+}
+@media (min-width: 64rem) {
+  .landing-dock {
+    --edge: max(2rem, calc((100% - 80rem) / 2 + 2rem));
+    position: absolute;
+    inset: 12.25rem auto auto var(--edge);
+    width: calc((100% - 2 * var(--edge)) * 9 / 24 - 1.5rem);
+    margin: 0;
+    padding: 0;
+  }
+}
+/* Between phones and desktops, and on phones in landscape: the console beside the drawing. */
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .landing-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(18.5rem, 42%, 22rem);
+    align-items: start;
+    padding-right: 1.5rem;
+  }
+  .landing-dock {
+    top: 5rem;
+    bottom: auto;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+}
+/* Low screens show shorter texts, so that the drawing stays visible. */
+@media (max-width: 39.99rem) and (max-height: 44rem) {
+  .landing-told {
+    height: 3rem;
+  }
+  .landing-told [data-detail] {
+    display: none;
+  }
+}
+
+/* Copies of old content, which would otherwise repeat their animations. */
+.landing-ghost {
+  position: absolute;
+  margin: 0;
+  pointer-events: none;
+}
+.landing-ghost,
+.landing-ghost * {
+  animation: none !important;
+  transition: none !important;
+}
+
+@keyframes landing-appear {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+/* The same line on ordinary surfaces: full while a service works, hollow while it is down. */
+.landing-rail {
+  position: relative;
+  height: 13px;
+  overflow: hidden;
+  background: var(--brand);
+}
+.landing-rail-core {
+  position: absolute;
+  inset-block: 3.5px;
+  background: var(--ground, var(--background));
+  transform-origin: 0 50%;
+  transition: transform 260ms var(--ease-out);
+}
+/* It opens from the left. When it closes, the blue also comes from the left. */
+.landing-rail-core:not([data-hollow='true']) {
+  transform: scaleX(0);
+  transform-origin: 100% 50%;
+}
+#overview {
+  --ground: var(--surface);
+}
+
+/* The incident below the service. It leaves in the middle of the check that confirmed it. */
+.landing-branch {
+  position: absolute;
+  inset: auto 0 0;
+  height: 6px;
+  background: var(--foreground);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 260ms var(--ease-out);
+}
+.landing-branch[data-on='true'] {
+  clip-path: inset(0);
+}
+.landing-branch-start {
+  inset: 0 0 0 50%;
+  height: auto;
+  border: solid var(--foreground);
+  border-width: 0 0 6px 6px;
+  border-bottom-left-radius: 18px;
+  background: none;
+}
+
+/* A check that can be let fail. The bar falls, and the cross takes its place. */
+.landing-toggle {
+  border: 0 solid transparent;
+  border-width: 0 3px;
+  border-radius: 0.875rem;
+  background: var(--surface) padding-box;
+  transition: background-color 120ms;
+}
+.landing-toggle-bar,
+.landing-toggle-cross {
+  transition:
+    transform 320ms var(--ease-out),
+    opacity 160ms var(--ease-out);
+}
+.landing-toggle-bar {
+  transform-origin: 50% 100%;
+}
+.landing-toggle-cross,
+.landing-toggle[aria-pressed='true'] .landing-toggle-bar {
+  opacity: 0;
+}
+.landing-toggle-cross {
+  transform: translateY(-16px) scale(0.85);
+}
+.landing-toggle[aria-pressed='true'] .landing-toggle-bar {
+  transform: scaleY(0.1);
+}
+.landing-toggle[aria-pressed='true'] .landing-toggle-cross {
+  opacity: 1;
+  transform: none;
+}
+.landing-toggle:active .landing-toggle-bar {
+  transform: scaleY(0.9);
+}
+@media (hover: hover) {
+  .landing-toggle:hover {
+    background-color: var(--accent);
+  }
+}
+
+/* The one of several that is chosen has a blue edge, on the whole page. */
+.landing-choice[aria-pressed='true'],
+.landing-viewpoint:has(:checked) {
+  box-shadow: inset 0 0 0 2px var(--brand);
+}
+.landing-viewpoint {
+  transition:
+    background-color 160ms var(--ease-out),
+    box-shadow 160ms var(--ease-out);
+}
+.landing-viewpoint:has(:checked) {
+  background: var(--background);
+}
+@media (hover: hover) {
+  .landing-viewpoint:not(:has(:checked)):hover {
+    background: var(--accent);
+  }
+}
+.landing-column:empty::before {
+  display: grid;
+  place-items: center;
+  height: 3.5rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-xl);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  content: attr(data-empty);
+}
+
+/* A tap must not wait for a second one, and these have their own answer to it. */
+.landing-toggle,
+.landing-stop,
+.landing-viewpoint,
+.landing-moment,
+.landing-stage button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* What the selected line connects. */
+.landing-stop {
+  transition:
+    border-color 220ms var(--ease-out),
+    box-shadow 220ms var(--ease-out);
+}
+.landing-stop[data-active='true'] {
+  border-color: var(--brand);
+  box-shadow: inset 0 0 0 1px var(--brand);
+}
+@media (hover: hover) {
+  button.landing-stop:not([data-active='true']):hover {
+    border-color: var(--input);
+  }
+}
+.landing-route {
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 180ms var(--ease-out);
+}
+.landing-route[data-active='true'] {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 380ms var(--ease-travel);
+}
+
+/*
+ * The time of the overview. The native handle is not visible. A check on the line follows it, so
+ * that it glides from one moment to the next.
+ */
+.landing-range {
+  appearance: none;
+  background: none;
+  cursor: grab;
+}
+.landing-range:active {
+  cursor: grabbing;
+}
+.landing-range:focus-visible {
+  outline: none;
+}
+.landing-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 28px;
+  height: 44px;
+  opacity: 0;
+}
+.landing-range::-moz-range-thumb {
+  width: 28px;
+  height: 44px;
+  border: 0;
+  opacity: 0;
+}
+.landing-track {
+  container-type: inline-size;
+}
+.landing-handle {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 28px;
+  height: 28px;
+  margin-top: -14px;
+  pointer-events: none;
+  transition: translate 200ms var(--ease-out);
+}
+.landing-handle::before {
+  position: absolute;
+  inset: 0;
+  border: 7px solid var(--brand);
+  border-radius: 50%;
+  background: var(--background);
+  box-shadow: 0 0 0 4px var(--surface);
+  transition: scale 160ms var(--ease-out);
+  content: '';
+}
+.landing-range:active + .landing-handle::before {
+  scale: 1.12;
+}
+.landing-range:focus-visible + .landing-handle::before {
+  outline: 3px solid var(--ring);
+  outline-offset: 5px;
+}
+
+/* The picture of the dashboard is seen from farther away than the application would be. */
+[data-dashboard] .type-caption {
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+/* At the end, because the transitions above would reset the delays. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Delays are only here, because the rule for reduced motion shortens nothing but durations. */
+  .landing-later,
+  .landing-check[data-on='true'] {
+    transition-delay: var(--delay, 0ms);
+  }
+  .landing-station[data-on='true'] {
+    transition-delay: 300ms;
+  }
+  .landing-route[data-active='true'],
+  div.landing-stop[data-active='true'],
+  .landing-rail-core,
+  .landing-branch {
+    transition-delay: var(--delay, 0ms);
+  }
+  .landing-rail-second {
+    transition-delay: calc(var(--delay, 0ms) + 22ms);
+  }
+  .landing-appear {
+    animation: landing-appear 260ms var(--ease-out) var(--delay, 0ms) backwards;
+  }
+
+  /* For the way from a link to its section. */
+  html:has(.landing-headline) {
+    scroll-behavior: smooth;
+  }
+}

@@ -1,36 +1,39 @@
 # Design references
 
-This document records the approved design direction for future pages. **None of the pages below exist yet.** The [roadmap](roadmap.md) shows what is implemented.
+This document records the approved design direction for future pages. Of the pages below, only the landing page exists. The [roadmap](roadmap.md) shows what is implemented.
 
 The references show a direction, not a source. Build original pages with the [design system](design-system.md) and the [logo](branding.md). Do not install complete templates, and do not assume access to the source code of paid ones. The descriptions here apply if a reference changes or disappears.
 
-| Page              | Reference                                                                                       | State   |
-| ----------------- | ----------------------------------------------------------------------------------------------- | ------- |
-| Landing page      | [Aceternity UI, inference landing page](https://ui.aceternity.com/pages/inference-landing-page) | Planned |
-| Authentication    | [21st.dev, sign-in-3](https://dev.21st.dev/@diarmuradi/components/sign-in-3)                    | Planned |
-| Application frame | [shadcn/ui blocks](https://ui.shadcn.com/blocks), `sidebar-07`                                  | Planned |
-| Dashboard         | [shadcn/ui blocks](https://ui.shadcn.com/blocks), `dashboard-01`                                | Planned |
+| Page              | Reference                                                                    | State   |
+| ----------------- | ---------------------------------------------------------------------------- | ------- |
+| Landing page      | Own direction, see below                                                     | Exists  |
+| Authentication    | [21st.dev, sign-in-3](https://dev.21st.dev/@diarmuradi/components/sign-in-3) | Planned |
+| Application frame | [shadcn/ui blocks](https://ui.shadcn.com/blocks), `sidebar-07`               | Planned |
+| Dashboard         | [shadcn/ui blocks](https://ui.shadcn.com/blocks), `dashboard-01`             | Planned |
 
 ## General direction
 
 Linear, Vercel and Better Stack are further references for clarity, density and restraint.
 
-All pages use Geist Sans and Geist Mono, Lucide icons, shadcn/ui, the existing design tokens and the Signal logo.
+All pages use Geist Sans and Geist Mono, with Funnel Display for the headlines of the landing page only, Lucide icons, shadcn/ui, the existing design tokens and the Signal logo.
 
 ## Landing page
 
-- Premium, dark SaaS landing page with strong typography and a consistent visual hierarchy
-- Animated presentation of the product dashboard
-- Technical illustrations of infrastructure, and a visualization of a network
-- Interactive section that explains the workflow, and interactive demonstrations of features
-- Smooth transitions while scrolling
-- Restrained blue accents
+The page has its own direction, "the line", described in its [specification](landing-page.md#creative-direction). It replaced the dark page with a centered headline above a dashboard that followed the [Aceternity UI template](https://ui.aceternity.com/pages/inference-landing-page).
 
-The content is about infrastructure monitoring, incidents and task management. The workflow is:
+Design descriptions from the `awesome-design-md` collection influenced principles, not appearance. The collection stays outside this repository.
 
-Infrastructure → Monitoring → Incident detection → Task creation → Engineer assignment → Resolution
-
-Animations must respect reduced motion. Illustrations of the product must be recognizable as examples.
+| Studied     | Principle that was used                                            |
+| ----------- | ------------------------------------------------------------------ |
+| Linear      | The product is the protagonist, and there is only one accent color |
+| Palantir    | Large statements and a quiet frame                                 |
+| Sentry      | A committed colored area with light panels on it                   |
+| PlanetScale | Each color has one task                                            |
+| Oura        | One expressive moment, followed by calm sections                   |
+| Apple       | Reading sizes for secondary text, 44 px targets                    |
+| Intercom    | Very small text only for metadata                                  |
+| IBM         | Plain labels without decoration, generous targets                  |
+| Airbnb      | The main action stays at the thumb on phones                       |
 
 ## Authentication
 

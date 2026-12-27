@@ -72,7 +72,7 @@ function SheetContent({
               variant="ghost"
               size="icon-sm"
               aria-label="Close"
-              className="absolute top-3 right-3"
+              className="absolute top-3 right-3 pointer-coarse:top-2.5 pointer-coarse:right-2 pointer-coarse:size-11"
             >
               <XIcon aria-hidden="true" />
             </Button>

@@ -41,6 +41,8 @@ const TEXT: [string, string][] = [
   ['destructive-foreground', 'destructive-fill'],
   ['destructive', 'status-critical-background'],
   ['background', 'foreground'],
+  ['field-foreground', 'field'],
+  ['field-muted', 'field'],
   ['sidebar-foreground', 'sidebar'],
   ['sidebar-accent-foreground', 'sidebar-accent'],
   ['sidebar-primary-foreground', 'sidebar-primary'],

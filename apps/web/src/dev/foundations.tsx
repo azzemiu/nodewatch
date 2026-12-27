@@ -2,7 +2,17 @@ import { STATUSES } from '@/components/shared/status';
 import { Example, Section } from './section';
 
 const COLORS = {
-  Surfaces: ['background', 'surface', 'card', 'popover', 'muted', 'secondary', 'accent', 'sidebar'],
+  Surfaces: [
+    'background',
+    'surface',
+    'card',
+    'popover',
+    'muted',
+    'secondary',
+    'accent',
+    'sidebar',
+    'field',
+  ],
   'Text and lines': ['foreground', 'muted-foreground', 'border', 'input', 'ring'],
   Brand: ['primary', 'primary-foreground', 'brand', 'destructive', 'destructive-fill'],
   Charts: ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5'],

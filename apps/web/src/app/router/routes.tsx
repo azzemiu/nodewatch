@@ -1,6 +1,5 @@
 import type { RouteObject } from 'react-router';
 import { PublicLayout } from '@/layouts/public-layout';
-import { HomePage } from '@/pages/home-page';
 import { NotFoundPage } from '@/pages/not-found-page';
 import { RouteError } from './route-error';
 
@@ -32,7 +31,12 @@ export const routes: RouteObject[] = [
             // For errors in a page. The layout stays visible.
             errorElement: <RouteError />,
             children: [
-              { index: true, element: <HomePage /> },
+              {
+                index: true,
+                lazy: async () => ({
+                  Component: (await import('@/pages/landing-page')).LandingPage,
+                }),
+              },
               {
                 path: 'status',
                 lazy: async () => ({ Component: (await import('@/pages/status-page')).StatusPage }),

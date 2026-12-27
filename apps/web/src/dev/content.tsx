@@ -1,5 +1,6 @@
 import { CircleCheck, Inbox, Info, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
+import { CheckStrip } from '@/components/shared/check-strip';
 import { EmptyState, ErrorState, LoadingState } from '@/components/shared/states';
 import { StatusBadge, StatusIndicator, STATUSES } from '@/components/shared/status';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -25,7 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { SAMPLE_HOSTS, SAMPLE_LOG } from './fixtures';
+import { SAMPLE_CHECKS, SAMPLE_HOSTS, SAMPLE_LOG } from './fixtures';
 import { Example, Section } from './section';
 
 export function Statuses() {
@@ -45,6 +46,10 @@ export function Statuses() {
           <StatusIndicator key={status} status={status} />
         ))}
         <StatusIndicator status="operational">With its own text</StatusIndicator>
+      </Example>
+      <Example title="CheckStrip: successful, failed and missing checks">
+        <CheckStrip checks={SAMPLE_CHECKS} className="w-72" />
+        <CheckStrip checks={SAMPLE_CHECKS} className="h-4 w-36" />
       </Example>
     </Section>
   );

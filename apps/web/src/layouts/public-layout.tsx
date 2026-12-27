@@ -1,24 +1,36 @@
 import { useEffect, useRef } from 'react';
-import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router';
-import { NodewatchLogo } from '@/components/shared/nodewatch-logo';
-import { ThemeSwitch } from '@/features/theme/theme-switch';
+import { Outlet, ScrollRestoration, useLocation, useMatch } from 'react-router';
+import { PublicFooter } from './public-footer';
+import { PublicHeader } from './public-header';
 
-/** Moves the focus to a new page, so that screen readers and the keyboard continue there. */
+/**
+ * Moves the focus to a new page, or to the section that a link names, so that screen readers
+ * and the keyboard continue there. Sections need `tabIndex={-1}`.
+ *
+ * An address that the visitor changes by hand has no key of its own. The router takes it for the
+ * page before and restores that position, so here the section must also be scrolled to.
+ */
 function useFocusOnNavigation() {
   const main = useRef<HTMLElement>(null);
-  const { pathname } = useLocation();
-  const previous = useRef(pathname);
+  const { pathname, hash, key } = useLocation();
+  const previous = useRef({ pathname, hash, key });
   useEffect(() => {
-    if (previous.current === pathname) return;
-    previous.current = pathname;
-    main.current?.focus({ preventScroll: true });
-  }, [pathname]);
+    const before = previous.current;
+    if (before.key === key && before.hash === hash) return;
+    previous.current = { pathname, hash, key };
+    const section = hash ? document.getElementById(hash.slice(1)) : null;
+    if (section) {
+      section.focus({ preventScroll: true });
+      if (before.key === key) section.scrollIntoView();
+    } else if (before.pathname !== pathname) main.current?.focus({ preventScroll: true });
+  }, [pathname, hash, key]);
   return main;
 }
 
 /** For pages that need no account. */
 export function PublicLayout() {
   const main = useFocusOnNavigation();
+  const isStart = useMatch('/') !== null;
   return (
     <div className="flex min-h-dvh flex-col">
       <a
@@ -27,17 +39,11 @@ export function PublicLayout() {
       >
         Skip to content
       </a>
-      <header className="border-b bg-surface">
-        <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between px-4 sm:px-6">
-          <Link to="/" className="rounded-sm">
-            <NodewatchLogo width={152} />
-          </Link>
-          <ThemeSwitch />
-        </div>
-      </header>
-      <main id="main" ref={main} tabIndex={-1} className="flex-1 outline-none">
+      <PublicHeader />
+      <main id="main" ref={main} tabIndex={-1} className="flex-1 scroll-mt-16 outline-none">
         <Outlet />
       </main>
+      {isStart && <PublicFooter />}
       <ScrollRestoration />
     </div>
   );

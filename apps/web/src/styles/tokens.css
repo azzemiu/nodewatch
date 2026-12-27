@@ -27,6 +27,11 @@
   /* The official color of the logo. Keep it, even if brand changes. */
   --logo-signal: #2563eb;
 
+  /* A large area in the color of the brand. Outages are shown on it without red. */
+  --field: #1d4ed8;
+  --field-foreground: #ffffff;
+  --field-muted: #dbe6ff;
+
   --secondary: #f4f4f5;
   --secondary-foreground: #18181b;
   --muted: #f4f4f5;
@@ -111,6 +116,10 @@
   --primary-hover: #1d4ed8;
   --brand: #3b82f6;
   --logo-signal: #3b82f6;
+
+  --field: #17338f;
+  --field-foreground: #ffffff;
+  --field-muted: #c3d3ff;
 
   --secondary: #27272a;
   --secondary-foreground: #fafafa;

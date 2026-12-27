@@ -20,7 +20,7 @@ To see everything in use, run `npm run dev:web` and open `http://localhost:5173/
 | `src/styles/index.css`   | Fonts, radii, shadows, layers, durations, typography and global styles |
 | `src/styles/app.css`     | Entry point of the application. Leaves out the showcase                |
 | `src/components/ui/`     | Basic components, adapted from shadcn/ui                               |
-| `src/components/shared/` | Logo, statuses, page headers and states                                |
+| `src/components/shared/` | Logo, statuses, check strip, page headers and states                   |
 | `src/dev/`               | Showcase, for development only                                         |
 | `components.json`        | Settings for the shadcn command                                        |
 
@@ -28,23 +28,24 @@ To see everything in use, run `npm run dev:web` and open `http://localhost:5173/
 
 Use the names, such as `bg-card` or `text-muted-foreground`, and no color values. Each token has a value for both themes, so components need no `dark:` classes.
 
-| Token                                   | Use                                                                        |
-| --------------------------------------- | -------------------------------------------------------------------------- |
-| `background`, `foreground`              | Page and main text                                                         |
-| `surface`                               | Areas next to the content, such as the header                              |
-| `card`, `popover`                       | Cards, and layers above the page                                           |
-| `muted`, `muted-foreground`             | Quiet areas and secondary text                                             |
-| `primary`                               | Fill of the main action. `primary-hover` under the pointer                 |
-| `brand`                                 | Blue for text and icons, such as links                                     |
-| `secondary`, `accent`                   | Fill of secondary buttons, and of items under the pointer                  |
-| `destructive`                           | Red for text and icons, such as errors in forms                            |
-| `destructive-fill`, `destructive-hover` | Fill of destructive buttons                                                |
-| `border`                                | Lines between areas                                                        |
-| `input`                                 | Edges of form controls. Darker than `border`, because they must be visible |
-| `ring`                                  | Focus outline                                                              |
-| `overlay`                               | Behind dialogs                                                             |
-| `sidebar-*`                             | Reserved for the navigation. Not used yet                                  |
-| `chart-1` to `chart-5`                  | Series in charts, in this order. Not for states. Not used yet              |
+| Token                                      | Use                                                                        |
+| ------------------------------------------ | -------------------------------------------------------------------------- |
+| `background`, `foreground`                 | Page and main text                                                         |
+| `surface`                                  | Areas next to the content, such as the header                              |
+| `card`, `popover`                          | Cards, and layers above the page                                           |
+| `muted`, `muted-foreground`                | Quiet areas and secondary text                                             |
+| `primary`                                  | Fill of the main action. `primary-hover` under the pointer                 |
+| `brand`                                    | Blue for text and icons, such as links                                     |
+| `field`, `field-foreground`, `field-muted` | Large blue areas of the landing page and the text on them                  |
+| `secondary`, `accent`                      | Fill of secondary buttons, and of items under the pointer                  |
+| `destructive`                              | Red for text and icons, such as errors in forms                            |
+| `destructive-fill`, `destructive-hover`    | Fill of destructive buttons                                                |
+| `border`                                   | Lines between areas                                                        |
+| `input`                                    | Edges of form controls. Darker than `border`, because they must be visible |
+| `ring`                                     | Focus outline                                                              |
+| `overlay`                                  | Behind dialogs                                                             |
+| `sidebar-*`                                | Reserved for the navigation. Not used yet                                  |
+| `chart-1` to `chart-5`                     | Series in charts, in this order. Not for states. Not used yet              |
 
 Tokens with a matching `-foreground` are fills, and that is the color of the text on them.
 
@@ -73,6 +74,8 @@ Each has four tokens: `status-warning` for icons, and `status-warning-foreground
 
 These are looks, not values of the API. Each feature maps its own states to them, as `describe-check.ts` does for the status page. Use `unknown` when nothing was measured, and never guess.
 
+`CheckStrip` shows the history of a monitor with one mark per check. A successful check is a full mark, a failed one a short mark under a cross, and a missing result a small mark. Its description for screen readers contains the totals. All marks have the same share of the width, so a chart above it lines up with the checks.
+
 ## Typography
 
 Geist Sans is the font of the interface. Geist Mono is for addresses, host names, identifiers, logs, code and measured values. Both are part of the application, so nothing is loaded from other servers.
@@ -96,22 +99,27 @@ New classes of this kind must not start with `text-`. `cn` would take them for a
 
 ## Spacing, shape and motion
 
-| Topic    | Convention                                                                                                |
-| -------- | --------------------------------------------------------------------------------------------------------- |
-| Spacing  | Tailwind steps of 4 px. 8 px within a group, 12 to 24 px between groups, 32 px or more between sections   |
-| Radius   | `rounded-sm` 6 px, `rounded-md` 8 px for controls, `rounded-lg` 10 px, `rounded-xl` 12 px for cards       |
-| Shadow   | `shadow-md` for menus, `shadow-lg` for dialogs. None for cards                                            |
-| Layers   | `z-sticky` for fixed headers, `z-overlay` for menus and dialogs. Toasts are above both                    |
-| Duration | `duration-fast` 120 ms for hover, the default. `duration-base` 160 ms, `duration-slow` 220 ms for dialogs |
+| Topic    | Convention                                                                                                                                            |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Spacing  | Tailwind steps of 4 px. 8 px within a group, 12 to 24 px between groups, 32 px or more between sections                                               |
+| Radius   | `rounded-sm` 6 px, `rounded-md` 8 px for controls, `rounded-lg` 10 px, `rounded-xl` 12 px for cards                                                   |
+| Shadow   | `shadow-md` for menus, `shadow-lg` for dialogs. None for cards                                                                                        |
+| Layers   | `z-sticky` for fixed headers, `z-overlay` for menus and dialogs. Toasts are above both                                                                |
+| Duration | `duration-fast` 120 ms for hover, the default. `duration-base` 160 ms, `duration-slow` 220 ms for dialogs, `duration-scene` 420 ms for demonstrations |
+| Easing   | `ease-out` for what appears, leaves or answers. `ease-in-out` for what moves from one place to another                                                |
 
-Animations are CSS only and show where something comes from or goes to. They stop when the system asks for reduced motion.
+Animations show where something comes from or goes to. Components use CSS only. The demos of the landing page also use the Web Animations API, see [landing page](landing-page.md#motion). All of them stop when the system asks for reduced motion.
+
+Buttons shrink to 97% while they are pressed, except links and disabled actions.
+
+On touch screens, controls that are not in a text are at least 44 px high and wide. Use `pointer-coarse:h-11` or `pointer-coarse:size-11`, and keep the size of the icon. The buttons of `ThemeSwitch` and the close button of `Sheet` already do this.
 
 ## Themes
 
 Users choose a light, a dark or the system theme. The choice is stored in the browser, applies to all open tabs, and the system theme follows changes at once. If the storage is blocked, the choice lasts until the page is closed.
 
 - `public/theme.js` sets the class `dark` before the first paint, so the page does not flash. It is a separate file and not an inline script, so a strict content security policy can stay in place.
-- `ThemeProvider` takes over afterwards. It is the only source for the theme. Read it with `useTheme`, and offer the choice with `ThemeSwitch`.
+- `ThemeProvider` takes over afterwards. It is the only source for the theme. Read it with `useTheme`, and offer the choice with `ThemeSwitch`. In a menu on phones, use it with `hasLabels`.
 - Components need neither. The tokens change with the class, also for toasts and for native controls such as scrollbars.
 
 ## Components
@@ -124,7 +132,7 @@ Users choose a light, a dark or the system theme. The choice is stored in the br
 - `Tooltip` needs no provider.
 - `Toaster` is not part of the application yet, only of the showcase. Render it once in a layout when the first page needs `toast`.
 
-`components/shared` contains `NodewatchLogo`, `PageHeader`, `SectionHeader`, `LoadingState`, `EmptyState`, `ErrorState` and the statuses. A failed request is an `ErrorState` and never an `EmptyState`.
+`components/shared` contains `NodewatchLogo`, `CheckStrip`, `PageHeader`, `SectionHeader`, `LoadingState`, `EmptyState`, `ErrorState` and the statuses. A failed request is an `ErrorState` and never an `EmptyState`.
 
 Conventions:
 
