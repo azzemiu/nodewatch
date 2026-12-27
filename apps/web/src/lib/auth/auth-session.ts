@@ -14,6 +14,7 @@ import {
 } from '@/lib/api/http-methods';
 import { AuthorizedClient, authApi } from './auth-api';
 import { SessionEndedError } from './auth-errors';
+import { afterRunningRefresh } from './running-refresh';
 import { type EndReason, TabCoordinator, type TabMessage } from './tab-coordinator';
 
 export type AuthState =
@@ -312,10 +313,12 @@ export class AuthSession {
   /** Needs the lock. */
   private async sendRenewal(): Promise<void> {
     if (Date.now() < this.blockedUntil) throw this.problem;
-    const requestedAt = Date.now();
     let renewed: Session;
     try {
-      renewed = createSession(await authApi.refresh(this.publicApi), requestedAt);
+      renewed = await afterRunningRefresh(async () => {
+        const requestedAt = Date.now();
+        return createSession(await authApi.refresh(this.publicApi), requestedAt);
+      });
     } catch (error) {
       this.handleRenewalFailure(error);
       throw hasCode(error, 'INVALID_REFRESH_TOKEN') ? new SessionEndedError() : error;
@@ -337,6 +340,8 @@ export class AuthSession {
       if (this.current) this.endEverywhere(this.current, 'expired');
       else if (this.state.status !== 'unauthenticated') {
         this.setState({ status: 'unauthenticated' });
+        // It is not known here which session is over, so the other tabs ask the API.
+        this.tabs.post({ type: 'missing' });
       }
       return;
     }
@@ -345,8 +350,8 @@ export class AuthSession {
     // The API sends these codes before it uses the token. After all other failures, such as a
     // lost connection, it may have consumed the token. Sending it again would end the session.
     if (hasCode(error, 'DATABASE_UNAVAILABLE', 'RATE_LIMITED')) {
-      const seconds = error instanceof ApiError ? error.retryAfterSeconds : undefined;
-      const retryAt = Date.now() + (seconds === undefined ? RETRY_DELAY_MS : seconds * 1000);
+      const retryAt =
+        (error instanceof ApiError ? error.retryAt : undefined) ?? Date.now() + RETRY_DELAY_MS;
       this.blockedUntil = hasCode(error, 'RATE_LIMITED') ? retryAt : 0;
       this.schedule(retryAt);
     } else {
@@ -421,6 +426,8 @@ export class AuthSession {
       // The new cookie has nothing to do with an earlier problem.
       this.blockedUntil = 0;
       void this.renewQuietly();
+    } else if (message.type === 'missing') {
+      void this.revalidate();
     } else if (this.current?.sessionId === message.sessionId) {
       this.end(this.current, message.reason);
     }

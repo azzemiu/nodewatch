@@ -34,6 +34,8 @@ export class FakeAuthServer {
       { id: name, firstName: name, password: PASSWORD, emailVerifiedAt: null as string | null },
     ]),
   );
+  /** The users of links in emails, which work once. The token `valid` always works. */
+  readonly linkOwners = new Map<string, string>();
   readonly sessions: FakeSession[] = [];
   cookie: string | undefined;
   reusedTokens = 0;
@@ -109,7 +111,9 @@ export class FakeAuthServer {
     const body = (typeof init.body === 'string' ? JSON.parse(init.body) : {}) as {
       email?: string;
       password?: string;
+      firstName?: string;
       token?: string;
+      newPassword?: string;
     };
     const access = this.accessTokens.get(headers['Authorization']?.replace('Bearer ', '') ?? '');
 
@@ -118,18 +122,38 @@ export class FakeAuthServer {
         return json({ status: 'ok', service: 'nodewatch-api', timestamp: TIME });
       case 'GET /health/ready':
         return json({ status: 'ready', database: 'connected', timestamp: TIME });
-      case 'POST /auth/register':
+      case 'POST /auth/register': {
+        // The same answer for a known address, whose account stays as it is.
+        const { email = '', password = '', firstName = '' } = body;
+        if (!this.users.has(email)) {
+          this.users.set(email, { id: firstName, firstName, password, emailVerifiedAt: null });
+        }
+        return json({ message: 'Done' }, 202);
+      }
       case 'POST /auth/resend-verification':
       case 'POST /auth/forgot-password':
         return json({ message: 'Done' }, 202);
-      case 'POST /auth/verify-email':
-        if (body.token !== 'valid') return apiError(400, 'INVALID_TOKEN');
-        for (const user of this.users.values()) user.emailVerifiedAt = TIME;
+      case 'POST /auth/verify-email': {
+        const owner = this.linkOwners.get(body.token ?? '');
+        if (!owner && body.token !== 'valid') return apiError(400, 'INVALID_TOKEN');
+        this.linkOwners.delete(body.token ?? '');
+        for (const user of this.users.values()) {
+          if (!owner || user.id === owner) user.emailVerifiedAt = TIME;
+        }
         return json({ message: 'Done' });
-      case 'POST /auth/reset-password':
-        if (body.token !== 'valid') return apiError(400, 'INVALID_TOKEN');
-        for (const session of this.sessions) session.isActive = false;
+      }
+      case 'POST /auth/reset-password': {
+        const owner = this.linkOwners.get(body.token ?? '');
+        if (!owner && body.token !== 'valid') return apiError(400, 'INVALID_TOKEN');
+        this.linkOwners.delete(body.token ?? '');
+        for (const user of this.users.values()) {
+          if (user.id === owner) user.password = body.newPassword ?? '';
+        }
+        for (const session of this.sessions) {
+          if (!owner || session.userId === owner) session.isActive = false;
+        }
         return json({ message: 'Done' });
+      }
       case 'POST /auth/login': {
         const user = this.users.get(body.email ?? '');
         if (user?.password !== body.password) return apiError(401, 'INVALID_CREDENTIALS');

@@ -23,6 +23,15 @@ export function useAuth(): AuthState & { retry: () => Promise<void> } {
   return { ...state, retry: session.retry };
 }
 
+/**
+ * Whether it is already known that the user is signed in. Unlike `useAuth`, this never starts
+ * the session, so public pages can use it without a request.
+ */
+export function useIsKnownUser(): boolean {
+  const { subscribe, getState } = useAuthSession();
+  return useSyncExternalStore(subscribe, () => getState().status === 'authenticated');
+}
+
 const AUTH_KEY = 'auth';
 export const authKeys = {
   user: (userId: string) => [AUTH_KEY, userId, 'user'] as const,

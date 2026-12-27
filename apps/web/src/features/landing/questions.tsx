@@ -11,7 +11,7 @@ const QUESTIONS = [
   {
     question: 'Can I use Nodewatch today?',
     answer:
-      'Not yet. It is in development. This page shows how it is designed to work, with sample data.',
+      'Not for monitoring yet. You can create an account, and the rest is in development. This page shows how it is designed to work, with sample data.',
   },
   {
     question: 'What can it monitor?',

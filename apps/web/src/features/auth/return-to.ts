@@ -11,6 +11,14 @@ export function withReturnTo(path: string, { pathname, search, hash }: Destinati
   return `${path}?${new URLSearchParams({ [PARAMETER]: pathname + search + hash }).toString()}`;
 }
 
+/** Passes the destination on to a related page, for example from signing in to registering. */
+export function keepReturnTo(path: string, search: string): string {
+  const target = readReturnTo(search, '');
+  return target === ''
+    ? path
+    : `${path}?${new URLSearchParams({ [PARAMETER]: target }).toString()}`;
+}
+
 /**
  * Reads the destination from the address, which anyone can write. Everything that could lead
  * to another site becomes the fallback.

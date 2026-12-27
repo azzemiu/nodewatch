@@ -25,8 +25,9 @@ const BY_KIND: Record<Exclude<ApiError['kind'], 'http'>, string> = {
   'invalid-response': UNEXPECTED,
 };
 
-function describeWait(seconds: number | undefined): string {
-  if (seconds === undefined) return 'later';
+function describeWait(retryAt: number | undefined): string {
+  if (retryAt === undefined) return 'later';
+  const seconds = Math.ceil((retryAt - Date.now()) / 1000);
   if (seconds < 60) return 'in less than a minute';
   const minutes = Math.ceil(seconds / 60);
   return minutes === 1 ? 'in 1 minute' : `in ${minutes} minutes`;
@@ -39,7 +40,7 @@ export function describeError(error: unknown): string | undefined {
   if (!(error instanceof ApiError)) return UNEXPECTED;
   if (error.kind !== 'http') return BY_KIND[error.kind];
   if (error.status === 429) {
-    return `Too many attempts. Try again ${describeWait(error.retryAfterSeconds)}.`;
+    return `Too many attempts. Try again ${describeWait(error.retryAt)}.`;
   }
   const known = BY_CODE[error.code ?? ''];
   if (known) return known;

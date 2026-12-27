@@ -1,3 +1,4 @@
+import { cleanup } from '@testing-library/react';
 import { vi } from 'vitest';
 
 /** jsdom has no Web Locks. This keeps the order and allows one holder, like exclusive locks. */
@@ -22,7 +23,9 @@ export function stubLocks() {
   return stats;
 }
 
+/** Removes the page first, because its last effects may still ask for a lock. */
 export function removeLocks(): void {
+  cleanup();
   Reflect.deleteProperty(navigator, 'locks');
 }
 

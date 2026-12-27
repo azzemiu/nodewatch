@@ -123,6 +123,8 @@ Set these variables in `apps/api/.env`. The defaults fit Mailpit.
 | `PASSWORD_RESET_TTL`     | `1800`                                | Lifetime of reset links in seconds, 300 to 86400                           |
 | `EMAIL_RESEND_COOLDOWN`  | `60`                                  | Seconds between two messages of the same kind to one account, 1 to 300     |
 
+If you change `EMAIL_RESEND_COOLDOWN`, change `EMAIL_PAUSE_SECONDS` in the web application too.
+
 No email provider is integrated or tested. For a deployment, any provider with an SMTP server should work. Set up SPF, DKIM and DMARC for the sender domain there.
 
 ## Mailpit
@@ -146,10 +148,10 @@ No web application is needed. These steps write to the development database.
 
 1. Start everything as described in the [quick start](#quick-start) and open `http://localhost:3000/docs`.
 2. Execute `POST /auth/register` with an invented address such as `alex@example.com`.
-3. Open `http://localhost:8025` and select the message. Copy the part of the link after `token=`. The link itself shows a missing page, because the web application has no page for it yet.
+3. Open `http://localhost:8025` and select the message. Copy the part of the link after `token=`. If the web application runs, you can open the link instead of the next step.
 4. Execute `POST /auth/verify-email` with the token. A second attempt answers 400.
 5. Execute `POST /auth/login` and authorize as described in the [authentication guide](authentication.md#swagger). `GET /auth/me` now shows `emailVerifiedAt`.
-6. Execute `POST /auth/forgot-password`, copy the token from the new message and execute `POST /auth/reset-password` with a new password of at least 15 characters.
+6. Execute `POST /auth/forgot-password`, open the link from the new message in the web application, or copy its token and execute `POST /auth/reset-password` with a new password of at least 15 characters.
 7. `GET /auth/me` now answers 401. Sign in with the new password and authorize again.
 8. Execute `POST /auth/change-password`. All sessions end, and a notice arrives in Mailpit.
 
@@ -157,16 +159,16 @@ To verify an account that already exists, start with `POST /auth/resend-verifica
 
 ## Frontend integration
 
-The web application will need three pages:
+The web application has a page for every link:
 
 | Path               | Task                                                                  |
 | ------------------ | --------------------------------------------------------------------- |
-| `/verify-email`    | Send the token to `verify-email`                                      |
-| `/reset-password`  | Ask for a new password and send it with the token to `reset-password` |
-| `/forgot-password` | Ask for the address. The notice about a changed password links to it  |
+| `/verify-email`    | [Verify an address](frontend-authentication.md#email-verification)    |
+| `/reset-password`  | [Choose a new password](frontend-authentication.md#password-recovery) |
+| `/forgot-password` | Ask for a reset link. The notice about a changed password links to it |
 
-- Remove the token from the address bar with `history.replaceState` as soon as it has been read, and set `Referrer-Policy: no-referrer` on these pages.
-- Require a click before sending the verification token, because some mail scanners run scripts.
+- Take the token out of the address with `lib/link-token.ts`. The referrer policy in `index.html` covers all pages.
+- Require a click before using a token, because some mail scanners run scripts.
 - After `INVALID_TOKEN`, offer to request a new link.
 - After a password change or reset, discard the access token and show the sign-in page.
 

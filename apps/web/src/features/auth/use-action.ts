@@ -6,9 +6,11 @@ interface ActionState<Result> {
   error: unknown;
   /** Set after success. */
   data: Result | undefined;
+  /** When the answer arrived, in milliseconds. */
+  settledAt: number | undefined;
 }
 
-const IDLE = { isPending: false, error: undefined, data: undefined };
+const IDLE = { isPending: false, error: undefined, data: undefined, settledAt: undefined };
 
 /**
  * Runs an action that receives a password or a token from an email. Mutations of TanStack
@@ -30,11 +32,11 @@ export function useAction<Args extends unknown[], Result>(
     const result = action(...args)
       .then(
         (data) => {
-          setState({ ...IDLE, data });
+          setState({ ...IDLE, data, settledAt: Date.now() });
           return true;
         },
         (error: unknown) => {
-          setState({ ...IDLE, error });
+          setState({ ...IDLE, error, settledAt: Date.now() });
           return false;
         },
       )

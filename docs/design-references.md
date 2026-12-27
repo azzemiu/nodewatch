@@ -1,21 +1,21 @@
 # Design references
 
-This document records the approved design direction for future pages. Of the pages below, only the landing page exists. The [roadmap](roadmap.md) shows what is implemented.
+This document records the approved design direction for future pages. Of the pages below, the landing page and the pages for signing in and registering exist. The page at `/app` is temporary and follows no reference. The [roadmap](roadmap.md) shows what is implemented.
 
 The references show a direction, not a source. Build original pages with the [design system](design-system.md) and the [logo](branding.md). Do not install complete templates, and do not assume access to the source code of paid ones. The descriptions here apply if a reference changes or disappears.
 
-| Page              | Reference                                                                    | State   |
-| ----------------- | ---------------------------------------------------------------------------- | ------- |
-| Landing page      | Own direction, see below                                                     | Exists  |
-| Authentication    | [21st.dev, sign-in-3](https://dev.21st.dev/@diarmuradi/components/sign-in-3) | Planned |
-| Application frame | [shadcn/ui blocks](https://ui.shadcn.com/blocks), `sidebar-07`               | Planned |
-| Dashboard         | [shadcn/ui blocks](https://ui.shadcn.com/blocks), `dashboard-01`             | Planned |
+| Page              | Reference                                                                    | State                 |
+| ----------------- | ---------------------------------------------------------------------------- | --------------------- |
+| Landing page      | Own direction, see below                                                     | Exists                |
+| Authentication    | [21st.dev, sign-in-3](https://dev.21st.dev/@diarmuradi/components/sign-in-3) | Sign-in, registration |
+| Application frame | [shadcn/ui blocks](https://ui.shadcn.com/blocks), `sidebar-07`               | Planned               |
+| Dashboard         | [shadcn/ui blocks](https://ui.shadcn.com/blocks), `dashboard-01`             | Planned               |
 
 ## General direction
 
 Linear, Vercel and Better Stack are further references for clarity, density and restraint.
 
-All pages use Geist Sans and Geist Mono, with Funnel Display for the headlines of the landing page only, Lucide icons, shadcn/ui, the existing design tokens and the Signal logo.
+All pages use Geist Sans and Geist Mono, with Funnel Display for the headlines of the landing page and the authentication pages only, Lucide icons, shadcn/ui, the existing design tokens and the Signal logo.
 
 ## Landing page
 
@@ -37,13 +37,24 @@ Design descriptions from the `awesome-design-md` collection influenced principle
 
 ## Authentication
 
-- Centered, compact form with a minimalist layout and generous whitespace
-- Nodewatch logo above the form
-- Compact inputs, with a visible button to show the password
-- Link for forgotten passwords, and one clear primary action
-- Light and dark theme
+All pages around an account share `AuthLayout`: one column of 384 px in the middle of an open page, without a card. The sign-in page at `/login` is the first of them. Registration, email verification and password recovery follow it. See all of them with all states at `http://localhost:5173/dev/auth` during development.
 
-Show only what the API supports. It has no social login, so there are no buttons for it.
+From the reference come the centered column, the symbol above the heading, and the order and proportions of the form. Its picture, testimonial, social buttons and "Keep me logged in" were not used. A split screen with an illustration was tried and rejected, because it took much space and said little.
+
+- **Nothing moves.** Every message has its place before it appears. The place above the button has two lines, because the errors of the whole form are the longest. Tests in a browser must show the heading, the fields and the button at the same position in all states.
+- **Blue means Nodewatch or go.** Only the symbol, the main action and the focus are blue. Links have the color of the text.
+- **One quiet light.** The light theme gets darker towards the edges, and in the dark theme the place of the form gets lighter. There is no other decoration.
+- **The name is in the heading.** The symbol above it has no name of its own and does not move.
+- **Registration is the same page with more fields.** First and last name share a row where there is space. Everything else keeps its size, so long pages scroll.
+- **One rule, fifteen ticks.** The password needs 15 characters and nothing else, so there is one line with one tick for each, like the checks on the start page. No strength score, because the API has none.
+- **The result is honest.** It is a list of what can happen now, and it does not celebrate, because nobody knows yet whether there is a new account.
+- **One symbol for links.** Pages about a link from an email show a letter. It gets a green check or a gray mark when the answer is known, and the heading says the same in words. There is no other celebration.
+- **A lock for the new password.** It gets the same check as the letter.
+- **Waiting is visible.** A button that has to wait stays in place and says when it works again.
+- **Short motion.** A page arrives in three beats. After that, only what the user changes moves, and the spinner while the server checks.
+- **Frame.** The way back, the theme and the system status are small, at the edges of the page.
+
+Show only what the API supports. It has no social login and no choice of how long a session lasts, so there are no controls for them. If other ways to sign in are added, they belong between the main action and the link to create an account.
 
 ## Application frame
 

@@ -55,7 +55,8 @@ Where only one color is possible, the whole logo is black `#000000`, white `#FFF
 
 ### Placement
 
-- Headers and forms: `horizontal`, at the top left or centered above the form, linked to the start page.
+- Headers: `horizontal`, at the top left, linked to the start page.
+- Pages around an account: `mark` with 60 px, centered above a heading that contains the name. It is `decorative` and no link, because the frame has a link to the start page.
 - Collapsed sidebar: `mark`.
 - Errors that replace the whole page: `horizontal`. Pages within a layout already have it in the header.
 - Show the logo once per view, and do not write "Nodewatch" next to it.

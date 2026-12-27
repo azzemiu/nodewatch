@@ -8,6 +8,7 @@ export type EndReason = 'signed-out' | 'expired';
 /**
  * - `ended`: this session is over. Tabs with another session ignore it.
  * - `changed`: the cookie may belong to another session now, for example after signing in.
+ * - `missing`: a tab that was opened found no session, so the others may have lost theirs.
  *
  * Never add tokens, passwords or personal data.
  */
@@ -18,6 +19,7 @@ const messageSchema = z.discriminatedUnion('type', [
     reason: z.enum(['signed-out', 'expired']),
   }),
   z.object({ type: z.literal('changed') }),
+  z.object({ type: z.literal('missing') }),
 ]);
 export type TabMessage = z.infer<typeof messageSchema>;
 

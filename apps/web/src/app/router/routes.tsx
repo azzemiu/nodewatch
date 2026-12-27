@@ -1,21 +1,33 @@
 import type { RouteObject } from 'react-router';
+import { GuestOnly, RequireSession } from '@/features/auth/guards';
+import { SessionCheck } from '@/features/auth/session-check';
 import { PublicLayout } from '@/layouts/public-layout';
 import { NotFoundPage } from '@/pages/not-found-page';
 import { RouteError } from './route-error';
 
-/** Builds replace the condition with `false`, which removes the page and its code. */
+/** Builds replace the condition with `false`, which removes the pages and their code. */
 const developmentRoutes: RouteObject[] = import.meta.env.DEV
   ? [
       {
         path: 'dev/ui',
         lazy: async () => ({ Component: (await import('@/dev/ui-showcase')).UiShowcase }),
       },
+      {
+        // Without the guard of the real page, because it never asks for a session.
+        lazy: async () => ({ Component: (await import('@/layouts/auth-layout')).AuthLayout }),
+        children: [
+          {
+            path: 'dev/auth',
+            lazy: async () => ({ Component: (await import('@/dev/auth-preview')).AuthPreview }),
+          },
+        ],
+      },
     ]
   : [];
 
 /**
- * Each area of the application is a layout route with its pages as children. Areas for
- * sign-in, workspaces and settings will be added next to the public one.
+ * Each area of the application is a layout route with its pages as children. Guards are inside
+ * the layouts, so the frame is visible while the session is being checked.
  */
 export const routes: RouteObject[] = [
   {
@@ -42,6 +54,67 @@ export const routes: RouteObject[] = [
                 lazy: async () => ({ Component: (await import('@/pages/status-page')).StatusPage }),
               },
               { path: '*', element: <NotFoundPage /> },
+            ],
+          },
+        ],
+      },
+      {
+        lazy: async () => ({ Component: (await import('@/layouts/auth-layout')).AuthLayout }),
+        children: [
+          {
+            errorElement: <RouteError />,
+            // As high as the form, so that the symbol does not move when it appears.
+            element: <GuestOnly homePath="/app" pending={<SessionCheck className="h-96" />} />,
+            children: [
+              {
+                path: 'login',
+                lazy: async () => ({ Component: (await import('@/pages/login-page')).LoginPage }),
+              },
+              {
+                path: 'register',
+                lazy: async () => ({
+                  Component: (await import('@/pages/register-page')).RegisterPage,
+                }),
+              },
+            ],
+          },
+          {
+            // Emails link to these pages. They work for everybody, signed in or not.
+            errorElement: <RouteError />,
+            children: [
+              {
+                path: 'forgot-password',
+                lazy: async () => ({
+                  Component: (await import('@/pages/forgot-password-page')).ForgotPasswordPage,
+                }),
+              },
+              {
+                path: 'reset-password',
+                lazy: async () => ({
+                  Component: (await import('@/pages/reset-password-page')).ResetPasswordPage,
+                }),
+              },
+              {
+                path: 'verify-email',
+                lazy: async () => ({
+                  Component: (await import('@/pages/verify-email-page')).VerifyEmailPage,
+                }),
+              },
+            ],
+          },
+        ],
+      },
+      {
+        lazy: async () => ({ Component: (await import('@/layouts/app-layout')).AppLayout }),
+        children: [
+          {
+            errorElement: <RouteError />,
+            element: <RequireSession signInPath="/login" pending={<SessionCheck />} />,
+            children: [
+              {
+                path: 'app',
+                lazy: async () => ({ Component: (await import('@/pages/app-page')).AppPage }),
+              },
             ],
           },
         ],

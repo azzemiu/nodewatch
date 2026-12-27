@@ -10,7 +10,7 @@ The page may only promise what the repository documents. Three groups matter.
 
 | State                              | Content                                                                                                                                                 |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Works today                        | System status page, themes. In the API only: accounts, email verification, sessions, password recovery                                                  |
+| Works today                        | System status page, themes, accounts with email verification and password recovery                                                                      |
 | Designed, with a database schema   | Workspaces, three roles, assets, HTTP monitors, check results, incidents, tasks                                                                         |
 | Planned, without a schema or later | Invitations, notifications, incident timeline, comments, live updates. Host agents after the MVP. AI features only if real incident records show a need |
 
@@ -46,7 +46,7 @@ The drawing therefore shows what most monitoring pages leave out: the recovery a
 ### Look
 
 - **Blue opens and closes the page.** `bg-field` with `text-field-foreground` and `text-field-muted` covers the hero and the closing section. In between, the page is white or near-black. Red is never placed directly on blue, only on a white square or a badge.
-- **Headlines use Funnel Display**, whose cut ends resemble the lines. It is loaded with the page and used nowhere else. All other text uses Geist.
+- **Headlines use Funnel Display**, whose cut ends resemble the lines. Only the authentication pages use it too, and it is loaded with these pages. All other text uses Geist.
 - No gradients, glows, glass, photographs, background patterns, small labels above headings or rows of equal cards.
 - Both themes have the same composition. The page forces neither.
 
@@ -70,10 +70,12 @@ The drawing therefore shows what most monitoring pages leave out: the recovery a
 | Board     | `#board`     | How does the team work on it?    | Takes, starts and finishes tasks as Admin, Member or Viewer |
 | Overview  | `#overview`  | What does the product look like? | Moves the dashboard through the outage                      |
 | Questions | `#questions` | What else should I know?         | Opens answers                                               |
-| Closing   |              | What can I do now?               | Runs the outage again or opens the system status            |
+| Closing   |              | What can I do now?               | Creates an account or runs the outage again                 |
 | Footer    |              |                                  |                                                             |
 
-The header links to five sections and the system status, and marks the section that is read. On phones, the links and the theme switch are in the menu. **Run the outage** leads to the hero and starts the outage from the beginning, also when the visitor is already there. It passes `RUN_OUTAGE` as the state of the link. Add a link only together with its target, in `layouts/start-links.ts`.
+The header links to five sections and the system status, and marks the section that is read. On phones, the links and the theme switch are in the menu. **Run the outage** leads to the hero and starts the outage from the beginning, also when the visitor is already there. It passes `RUN_OUTAGE` as the state of the link. It is the first link of the menu and the second action at the end of the page. The header leaves it to the hero, whose own button is always near.
+
+**Get started** leads to `/register` and is the main action of the header, the menu and the closing section, which also says that only the account exists so far. **Sign in** leads to `/login`. On phones it is in the menu, and below 352 px **Get started** is only there too. Both become **Open app** if this tab already knows the user, and never send a request. Between 1024 and 1280 px, the header leaves out the system status, which is in the footer. Add a link only together with its target, in `layouts/start-links.ts`.
 
 ## Demo scenario
 
@@ -217,4 +219,4 @@ jsdom has no `IntersectionObserver` and no `matchMedia`. The test setup has smal
 
 **Excluded:** world map, photographs, prices, reviews, customer logos, live counters, code samples, workflow builder, chat or AI features, newsletter, cookies and tracking.
 
-**Postponed:** "Sign in" and "Get started" until those pages exist, host agent details until agents are developed, dependencies between assets until the data model has them, live status in the footer (it would send a request on every visit), rendering at build time, preview image for links, translations.
+**Postponed:** Host agent details until agents are developed, dependencies between assets until the data model has them, live status in the footer (it would send a request on every visit), rendering at build time, preview image for links, translations.

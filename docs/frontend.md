@@ -1,6 +1,6 @@
 # Frontend
 
-The web application in `apps/web` is built with React 19, Vite 8 and Tailwind CSS 4. It currently contains the technical foundation, session management, the landing page and a page that shows whether the API and its database can be reached. There are no sign-in pages and no product features yet. The [frontend authentication guide](frontend-authentication.md) describes sessions, protected requests and route guards.
+The web application in `apps/web` is built with React 19, Vite 8 and Tailwind CSS 4. It currently contains the technical foundation, session management, the landing page, a page that shows whether the API and its database can be reached, pages for registration, email verification, sign-in and password recovery, and a temporary page for signed-in users. There are no product features yet. The [frontend authentication guide](frontend-authentication.md) describes sessions, protected requests and route guards.
 
 ## Quick start
 
@@ -19,13 +19,14 @@ Open `http://localhost:5173`. No configuration is needed.
 
 ## Commands
 
-| Command                 | Purpose                                                               |
-| ----------------------- | --------------------------------------------------------------------- |
-| `npm run dev:web`       | Start the development server                                          |
-| `npm run build:web`     | Check the types and write the production files to `apps/web/dist`     |
-| `npm run preview:web`   | Serve the production files at the same address. Run `build:web` first |
-| `npm run test:web`      | Run the tests. They need no API                                       |
-| `npm run typecheck:web` | Check the types only                                                  |
+| Command                 | Purpose                                                                            |
+| ----------------------- | ---------------------------------------------------------------------------------- |
+| `npm run dev:web`       | Start the development server                                                       |
+| `npm run build:web`     | Check the types and write the production files to `apps/web/dist`                  |
+| `npm run preview:web`   | Serve the production files at the same address. Run `build:web` first              |
+| `npm run test:web`      | Run the tests. They need no API                                                    |
+| `npm run typecheck:web` | Check the types only                                                               |
+| `npm run test:web:e2e`  | Test the production build with the real API. See [browser tests](browser-tests.md) |
 
 `npm run check` includes the formatting, lint, types and tests of the frontend.
 
@@ -33,12 +34,19 @@ The development and preview servers always use `http://localhost:5173` and stop 
 
 ## Routes
 
-| Path      | Page                                                                         |
-| --------- | ---------------------------------------------------------------------------- |
-| `/`       | [Landing page](landing-page.md)                                              |
-| `/status` | State of the API and the database                                            |
-| `/dev/ui` | [Showcase](design-system.md#showcase) of the components. Only in development |
-| Other     | Page not found                                                               |
+| Path               | Page                                                                                                           |
+| ------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `/`                | [Landing page](landing-page.md)                                                                                |
+| `/status`          | State of the API and the database                                                                              |
+| `/login`           | Sign in. Users who are signed in are led on                                                                    |
+| `/register`        | [Create an account](frontend-authentication.md#registration). Same rule for signed-in users                    |
+| `/verify-email`    | [Verify an address](frontend-authentication.md#email-verification) with the link from the email. For everybody |
+| `/forgot-password` | [Ask for a link](frontend-authentication.md#password-recovery) to choose a new password. For everybody         |
+| `/reset-password`  | Choose a new password with the link from the email. For everybody                                              |
+| `/app`             | Account of the signed-in user, until the dashboard exists. Needs a session                                     |
+| `/dev/ui`          | [Showcase](design-system.md#showcase) of the components. Only in development                                   |
+| `/dev/auth`        | [Preview](design-references.md#authentication) of the forms and their results. Only in development             |
+| Other              | Page not found                                                                                                 |
 
 ## Structure
 
@@ -54,7 +62,7 @@ apps/web/
     layouts/           Frames around pages, such as the header
     pages/             One component per route. Sets the title and arranges features
     features/          Everything that belongs to one topic: components, requests, texts
-      auth/            Provider, account actions and route guards
+      auth/            Provider, account actions, route guards and forms
       landing/         Sections of the start page, one folder each, and the shared scenario
       system-status/
       theme/
@@ -63,7 +71,7 @@ apps/web/
       shared/          Composed elements that several pages use
     lib/               Configuration, API client, session and helpers
     styles/            Tailwind CSS and design tokens
-    dev/               Showcase of the components, not part of builds
+    dev/               Showcase and previews, not part of builds
     test/              Test setup and mocks
 ```
 
@@ -75,12 +83,12 @@ apps/web/
 
 ## Routing
 
-`src/app/router/routes.tsx` contains the route table for React Router. Each area is a layout route with its pages as children. Areas for sign-in, workspaces and settings will be added next to `PublicLayout`.
+`src/app/router/routes.tsx` contains the route table for React Router. Each area is a layout route with its pages as children. `PublicLayout` is the frame for public pages, `AuthLayout` for the pages around an account and `AppLayout` for signed-in users. The last two contain [guards](frontend-authentication.md#route-protection). Areas for workspaces and settings will be added next to them. `AppLayout` will then get the navigation of the application.
 
 - **Errors.** An error in a page replaces only the page, and the header stays. An error in the layout replaces the layout. The error boundary in `AppProviders` covers everything else. Users see a general message, and the details go to the browser console.
 - **Code splitting.** Pages load on demand with `lazy`. Only the not-found page is part of the first file. For `/`, the build adds `start.js`, which loads the start page at the same time as the application (`config/preload-start-page.ts`).
-- **Header.** `PublicHeader` has a variant with links for the start page, which marks the section that is read (`useCurrentSection`). All other public pages have a plain one.
-- **Focus.** After a navigation, the layout moves the focus to the new page, or to the section that the address names after `#`. Such a section needs `tabIndex={-1}`. This also works when somebody changes the address by hand. Set the title of each page with `usePageTitle`.
+- **Header.** `PublicHeader` has a variant with links for the start page, which marks the section that is read (`useCurrentSection`). All other public pages have a plain one. It offers "Sign in" and "Get started", or "Open app" if this tab already knows the user. It never asks the API.
+- **Focus.** After a navigation, the layout (`useFocusOnNavigation`) moves the focus to the new page, or to the section that the address names after `#`. Such a section needs `tabIndex={-1}`. This also works when somebody changes the address by hand. It happens before the page is visible, so it never takes the focus from somebody who already types. Set the title of each page with `usePageTitle`.
 
 ## API requests
 
@@ -146,7 +154,7 @@ In PowerShell, set `$env:VITE_API_URL` first. Without the variable, the build us
 
 ## Hosting
 
-`apps/web/dist` contains static files. The server must answer unknown paths with `index.html`, or `/status` fails after a reload. The API must list the origin of the application in `CORS_ORIGIN`, and both must be on the same site.
+`apps/web/dist` contains static files. The server must answer unknown paths with `index.html`, or `/status` fails after a reload. It should not log query strings, because the links in emails contain tokens. The build works with a Content Security Policy without `unsafe-eval`, because `lib/zod-without-eval.ts` stops Zod from compiling code. Import that file first in every entry point. This policy was tested: `default-src 'self'`, `connect-src` with the API, `style-src 'self' 'unsafe-inline'`, and `data:` for images and fonts. The API must list the origin of the application in `CORS_ORIGIN`, and both must be on the same site.
 
 ## Theme and styles
 
@@ -169,4 +177,4 @@ A failed check replaces the previous status. Only the time of the last successfu
 
 ## Tests
 
-The tests use Vitest, jsdom and React Testing Library. `mockFetch` in `src/test/mock-api.ts` replaces the network. Find elements by role and text, as users do. jsdom has no layout, so check layouts, colors and the real API in a browser.
+The tests use Vitest, jsdom and React Testing Library. `mockFetch` in `src/test/mock-api.ts` replaces the network. Find elements by role and text, as users do. On large pages, wait for the title with `findTitle` instead, because each query by role reads the whole page, which is slow when the computer is busy. Wait for what a test checks, and do not assume that it is there when the title is. jsdom has no layout, so check layouts and colors in a browser. The [browser tests](browser-tests.md) cover the real API.

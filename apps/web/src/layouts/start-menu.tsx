@@ -9,7 +9,11 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { ThemeSwitch } from '@/features/theme/theme-switch';
-import { START_ACTION, START_LINKS } from './start-links';
+import { useIsKnownUser } from '@/lib/auth/use-auth';
+import { GET_STARTED, OPEN_APP, SIGN_IN, START_ACTION, START_LINKS } from './start-links';
+
+const ITEM =
+  'flex h-12 items-center rounded-md px-3 text-lg transition-colors hover:bg-accent active:bg-accent aria-current:font-semibold aria-current:text-brand';
 
 interface StartMenuProps {
   isOpen: boolean;
@@ -23,6 +27,8 @@ interface StartMenuProps {
 /** The links of the start page on small screens. */
 export function StartMenu({ isOpen, onOpenChange, openedBy, current }: StartMenuProps) {
   const isLeaving = useRef(false);
+  const isKnownUser = useIsKnownUser();
+  const action = isKnownUser ? OPEN_APP : GET_STARTED;
   const leave = () => {
     isLeaving.current = true;
     onOpenChange(false);
@@ -43,6 +49,16 @@ export function StartMenu({ isOpen, onOpenChange, openedBy, current }: StartMenu
         </SheetHeader>
         <nav aria-label="Menu" className="px-1">
           <ul>
+            <li>
+              <Link
+                to={START_ACTION.to}
+                state={START_ACTION.state}
+                onClick={leave}
+                className={ITEM}
+              >
+                {START_ACTION.label}
+              </Link>
+            </li>
             {START_LINKS.map(({ to, label, section }) => (
               <li key={to}>
                 <Link
@@ -50,7 +66,7 @@ export function StartMenu({ isOpen, onOpenChange, openedBy, current }: StartMenu
                   onClick={leave}
                   {...(section !== undefined &&
                     section === current && { 'aria-current': 'location' })}
-                  className="flex h-12 items-center rounded-md px-3 text-lg transition-colors hover:bg-accent active:bg-accent aria-current:font-semibold aria-current:text-brand"
+                  className={ITEM}
                 >
                   {label}
                 </Link>
@@ -62,11 +78,20 @@ export function StartMenu({ isOpen, onOpenChange, openedBy, current }: StartMenu
           <div className="sm:hidden">
             <ThemeSwitch hasLabels />
           </div>
-          <Button asChild size="lg" className="h-11 w-full">
-            <Link to={START_ACTION.to} state={START_ACTION.state} onClick={leave}>
-              {START_ACTION.label}
-            </Link>
-          </Button>
+          <div className="flex gap-3">
+            {!isKnownUser && (
+              <Button asChild variant="outline" size="lg" className="h-11 min-w-0 flex-1 px-3">
+                <Link to={SIGN_IN.to} onClick={leave}>
+                  {SIGN_IN.label}
+                </Link>
+              </Button>
+            )}
+            <Button asChild size="lg" className="h-11 min-w-0 flex-1 px-3">
+              <Link to={action.to} onClick={leave}>
+                {action.label}
+              </Link>
+            </Button>
+          </div>
         </div>
       </SheetContent>
     </Sheet>

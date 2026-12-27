@@ -21,15 +21,16 @@ export function Closing() {
         <h2 id="closing-title" className="landing-headline landing-headline-t max-w-[15ch]">
           Try an outage that hurts nobody.
         </h2>
+        <p className="mt-5 max-w-[44ch] text-lg leading-7 text-pretty">
+          Or create your account now. Workspaces and monitoring are still in development.
+        </p>
         <div className="mt-8 flex flex-col gap-3 min-[30rem]:flex-row">
           <Button
             asChild
             size="lg"
             className="h-12 bg-field-foreground px-7 text-base landing-on-white hover:bg-field-muted"
           >
-            <Link to={`/#${OUTAGE_ID}`} state={RUN_OUTAGE}>
-              Run the outage
-            </Link>
+            <Link to="/register">Get started</Link>
           </Button>
           <Button
             asChild
@@ -37,7 +38,9 @@ export function Closing() {
             variant="outline"
             className="h-12 border-field-muted bg-transparent px-7 text-base hover:bg-field-foreground/12 hover:text-field-foreground"
           >
-            <Link to="/status">View system status</Link>
+            <Link to={`/#${OUTAGE_ID}`} state={RUN_OUTAGE}>
+              Run the outage
+            </Link>
           </Button>
         </div>
       </div>

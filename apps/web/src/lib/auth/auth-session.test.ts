@@ -94,7 +94,8 @@ test('keeps tokens out of browser storage, the state and messages', async () => 
   const tab = await signedInTab();
   const signedIn = tab.getState();
   await tab.signOut();
-  expect(messages).toHaveLength(2);
+  // Opening without a session, signing in and signing out.
+  expect(messages).toHaveLength(3);
   const visible = JSON.stringify([signedIn, messages, { ...localStorage, ...sessionStorage }]);
   expect(visible).not.toMatch(/header\.|refresh-|Bearer|Ünicode|example\.com/);
 });
@@ -415,6 +416,24 @@ test('signing in and out applies to the other tabs', async () => {
   await second.signOut();
   await settle();
   expect(first.getState()).toEqual({ status: 'unauthenticated', reason: 'signed-out' });
+});
+
+test('a tab that opens without a session makes the others check theirs', async () => {
+  const signedIn = await signedInTab();
+  const other = await openTab();
+  await other.signOut();
+  await settle();
+  // Nobody is signed in, so another visitor causes no requests in the other tabs.
+  const before = server.count(REFRESH);
+  await openTab();
+  expect(server.count(REFRESH)).toBe(before + 1);
+
+  await signedIn.signIn(ALEX);
+  await settle();
+  server.cookie = undefined;
+  await openTab();
+  await settle();
+  expect(signedIn.getState()).toEqual({ status: 'unauthenticated', reason: 'expired' });
 });
 
 test('messages about an old session, or from another version, change nothing', async () => {

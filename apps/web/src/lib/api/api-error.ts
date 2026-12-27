@@ -26,6 +26,8 @@ export class ApiError extends Error {
   /** Identifies the request in the logs of the API. */
   readonly requestId: string | undefined;
   readonly retryAfterSeconds: number | undefined;
+  /** The same as a time in milliseconds, which stays right while somebody waits. */
+  readonly retryAt: number | undefined;
   readonly fieldErrors: FieldError[];
 
   constructor(
@@ -38,6 +40,8 @@ export class ApiError extends Error {
     this.code = code;
     this.requestId = requestId;
     this.retryAfterSeconds = retryAfterSeconds;
+    this.retryAt =
+      retryAfterSeconds === undefined ? undefined : Date.now() + retryAfterSeconds * 1000;
     this.fieldErrors = fieldErrors ?? [];
   }
 }

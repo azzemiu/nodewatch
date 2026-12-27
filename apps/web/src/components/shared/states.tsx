@@ -73,7 +73,7 @@ export function ErrorState({
         <Button
           variant="outline"
           size="sm"
-          className="mt-3"
+          className="mt-3 pointer-coarse:h-11"
           isLoading={isRetrying}
           onClick={onRetry}
         >

@@ -78,7 +78,7 @@ These are looks, not values of the API. Each feature maps its own states to them
 
 ## Typography
 
-Geist Sans is the font of the interface. Geist Mono is for addresses, host names, identifiers, logs, code and measured values. Both are part of the application, so nothing is loaded from other servers.
+Geist Sans is the font of the interface. Only the headlines of the landing page and the authentication pages use Funnel Display. Geist Mono is for addresses, host names, identifiers, logs, code and measured values. Both are part of the application, so nothing is loaded from other servers.
 
 | Class          | Size                 | Use                                  |
 | -------------- | -------------------- | ------------------------------------ |
@@ -168,4 +168,6 @@ The target is WCAG 2.2 AA.
 
 `/dev/ui` shows the logo and all tokens and components with their states. It needs no API, no account and sends no requests. Its sample content is in `src/dev/fixtures.ts`.
 
-The route exists only when `import.meta.env.DEV` is true. Builds replace the condition with `false`, so neither the page nor its styles are part of the production files. Do not import from `src/dev` elsewhere.
+`/dev/auth` shows the [pages for signing in, registering, verifying an address and recovering a password](design-references.md#authentication) with invented results. It ignores what is entered and sends nothing. `?state=` selects a state, and `?bar=off` hides the selection.
+
+The routes exist only when `import.meta.env.DEV` is true. Builds replace the condition with `false`, so neither the pages nor their styles are part of the production files. Do not import from `src/dev` elsewhere.

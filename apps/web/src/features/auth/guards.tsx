@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { MessageScreen } from '@/components/shared/message-screen';
 import { Button } from '@/components/ui/button';
 import { describeError } from '@/lib/describe-error';
-import { useAuth, useCurrentUser } from '@/lib/auth/use-auth';
+import { useAuth, useAuthSession, useCurrentUser } from '@/lib/auth/use-auth';
 import { readReturnTo, withReturnTo } from './return-to';
 
 /*
@@ -19,7 +19,18 @@ interface GuardProps {
 /** The path must exist and must be public or in `GuestOnly`. */
 export function RequireSession({ signInPath, pending }: GuardProps & { signInPath: string }) {
   const auth = useAuth();
+  const { revalidate } = useAuthSession();
   const location = useLocation();
+
+  // The browser can bring back a page as it was, after the session has ended elsewhere.
+  useEffect(() => {
+    const onShow = ({ persisted }: PageTransitionEvent) => {
+      if (persisted) void revalidate();
+    };
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
+  }, [revalidate]);
+
   switch (auth.status) {
     case 'initializing':
       return pending;
@@ -41,10 +52,18 @@ export function RequireSession({ signInPath, pending }: GuardProps & { signInPat
 export function GuestOnly({ homePath, pending }: GuardProps & { homePath: string }) {
   const auth = useAuth();
   const location = useLocation();
+  const [wasGuest, setWasGuest] = useState(false);
   if (auth.status === 'initializing') return pending;
   if (auth.status === 'authenticated') {
-    return <Navigate to={readReturnTo(location.search, homePath)} replace />;
+    return (
+      <>
+        <Navigate to={readReturnTo(location.search, homePath)} replace />
+        {/* The form stays while the next page loads. Who was signed in before never sees it. */}
+        {wasGuest ? <Outlet /> : pending}
+      </>
+    );
   }
+  if (!wasGuest) setWasGuest(true);
   // Also when the API is unavailable. The form then reports the problem.
   return <Outlet />;
 }
@@ -70,7 +89,11 @@ function Unavailable({ error, onRetry }: { error: unknown; onRetry: () => Promis
     <div role="alert">
       <MessageScreen
         title="Your account is temporarily unavailable"
-        actions={<Button onClick={() => void onRetry()}>Try again</Button>}
+        actions={
+          <Button className="pointer-coarse:h-11" onClick={() => void onRetry()}>
+            Try again
+          </Button>
+        }
       >
         <p>{describeError(error)}</p>
       </MessageScreen>

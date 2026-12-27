@@ -4,8 +4,9 @@ import { Link, useMatch } from 'react-router';
 import { NodewatchLogo } from '@/components/shared/nodewatch-logo';
 import { Button } from '@/components/ui/button';
 import { ThemeSwitch } from '@/features/theme/theme-switch';
+import { useIsKnownUser } from '@/lib/auth/use-auth';
 import { cn } from '@/lib/utils';
-import { START_ACTION, START_LINKS } from './start-links';
+import { GET_STARTED, OPEN_APP, SIGN_IN, START_LINKS } from './start-links';
 import { useCurrentSection } from './use-current-section';
 
 // Loaded on demand, so that pages without a menu do not carry it.
@@ -34,6 +35,8 @@ function StartHeader() {
   const [wasOpened, setWasOpened] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const current = useCurrentSection(SECTIONS);
+  const isKnownUser = useIsKnownUser();
+  const action = isKnownUser ? OPEN_APP : GET_STARTED;
 
   return (
     <header
@@ -50,7 +53,8 @@ function StartHeader() {
             {START_LINKS.map(({ to, label, section }) => {
               const isCurrent = section !== undefined && section === current;
               return (
-                <li key={to} className="relative">
+                // The footer has the link without a section too, and here space is short.
+                <li key={to} className={cn('relative', section === undefined && 'max-xl:hidden')}>
                   <Button
                     asChild
                     variant="ghost"
@@ -77,10 +81,14 @@ function StartHeader() {
         <div className="ml-auto max-sm:hidden">
           <ThemeSwitch />
         </div>
-        <Button asChild className="ml-2 hidden lg:inline-flex pointer-coarse:h-11">
-          <Link to={START_ACTION.to} state={START_ACTION.state}>
-            {START_ACTION.label}
-          </Link>
+        {!isKnownUser && (
+          <Button asChild variant="ghost" className="max-sm:hidden pointer-coarse:h-11">
+            <Link to={SIGN_IN.to}>{SIGN_IN.label}</Link>
+          </Button>
+        )}
+        {/* Everything is in the menu too, also this one on the smallest phones. */}
+        <Button asChild className="max-sm:ml-auto max-[22rem]:hidden pointer-coarse:h-11">
+          <Link to={action.to}>{action.label}</Link>
         </Button>
         <Button
           ref={menuButton}
@@ -89,7 +97,7 @@ function StartHeader() {
           aria-label="Menu"
           aria-haspopup="dialog"
           aria-expanded={isOpen}
-          className="-mr-2.5 size-11 max-sm:ml-auto lg:hidden"
+          className="-mr-2.5 size-11 max-[22rem]:ml-auto lg:hidden"
           onPointerEnter={() => void loadMenu()}
           onClick={() => {
             setWasOpened(true);

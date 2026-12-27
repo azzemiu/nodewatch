@@ -9,13 +9,17 @@ import { advance, openLandingPage, watchRequests } from './test-page';
 
 watchRequests();
 
-const outage = () => within(screen.getByRole('region', { name: 'Sample outage' }));
+// By its ID, because queries by role read the whole page, and some tests ask hundreds of times.
+const outageSection = () => document.querySelector<HTMLElement>('#outage')!;
+const outage = () => within(outageSection());
 const phase = () => document.querySelector<HTMLElement>('#outage')?.dataset['phase'];
 const button = (name: string) => outage().getByRole('button', { name });
 const part = (name: string) => outage().getByRole('group', { name }).textContent;
 const see = () => setInSight('#outage');
 const service = () => part('Service') ?? '';
-const isBusy = () => outage().getAllByRole('button')[0]?.getAttribute('aria-disabled') === 'true';
+/** The first button, which leads through the outage. */
+const mainButton = () => outageSection().querySelector('button')!;
+const isBusy = () => mainButton().getAttribute('aria-disabled') === 'true';
 
 test('the page has one main heading, and every link leads to something that exists', async () => {
   await openLandingPage();
@@ -25,11 +29,12 @@ test('the page has one main heading, and every link leads to something that exis
     if (href.startsWith('/#')) {
       const target = document.getElementById(href.slice(2));
       expect(target?.tabIndex, href).toBe(-1);
-    } else expect(['/', '/status', '#main']).toContain(href);
+    } else expect(['/', '/status', '/login', '/register', '#main']).toContain(href);
   }
-  // No accounts yet, so nothing may promise them.
-  expect(document.body.textContent).not.toMatch(/sign in|sign up|get started|pricing|trusted by/i);
+  // An account is all there is so far, and the page says so.
+  expect(document.body.textContent).not.toMatch(/sign up|free trial|pricing|trusted by/i);
   expect(document.body.textContent).toMatch(/In development.*sample data/);
+  expect(document.body.textContent).toMatch(/Workspaces and monitoring are still in development/);
   within(screen.getByRole('contentinfo')).getByRole('navigation', { name: 'Footer' });
 });
 
@@ -38,6 +43,8 @@ test('the outage starts by itself once it is visible, and stops for two decision
   advance(8_000);
   expect(phase()).toBe('ready');
   see();
+  expect(screen.getByRole('region', { name: 'Sample outage' })).toBe(outageSection());
+  expect(outage().getAllByRole('button')[0]).toBe(mainButton());
   expect(part('Service')).toBe('Customer portalHealthy');
   expect(part('Incident')).toBe('No incident');
   advance(9_000);
@@ -90,8 +97,7 @@ test('a decision is offered only while the page shows its reason', async () => {
       act(() => {
         vi.advanceTimersByTime(50);
       });
-      const [main] = outage().getAllByRole('button');
-      const line = `${main?.textContent} | ${service()}`;
+      const line = `${mainButton().textContent} | ${service()}`;
       if (line !== seen.at(-1)) seen.push(line);
       if (!isBusy()) return;
     }
@@ -119,9 +125,9 @@ test('reset and replay work at every stage', async () => {
   see();
   const stage = () => document.querySelector<HTMLElement>('#outage')?.dataset['stage'];
   for (const last of STAGES.slice(STAGES.indexOf('first-failure'))) {
-    fireEvent.click(outage().getAllByRole('button')[0]!);
+    fireEvent.click(mainButton());
     for (let time = 0; time < 20_000 && stage() !== last; time += 100) {
-      if (!isBusy()) fireEvent.click(outage().getAllByRole('button')[0]!);
+      if (!isBusy()) fireEvent.click(mainButton());
       advance(100);
     }
     expect(stage()).toBe(last);

@@ -5,6 +5,7 @@ import type {
   VerifyEmailRequest,
 } from '@nodewatch/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ApiError } from '@/lib/api/api-error';
 import { authApi } from '@/lib/auth/auth-api';
 import { authKeys, useAuth, useAuthSession } from '@/lib/auth/use-auth';
 import { useAction } from './use-action';
@@ -30,14 +31,18 @@ export function useRegister() {
 
 /** Works with and without a signed-in user, who may be a different one. */
 export function useVerifyEmail() {
-  const { publicApi } = useAuthSession();
+  const session = useAuthSession();
   const queryClient = useQueryClient();
-  const auth = useAuth();
-  const userId = auth.status === 'authenticated' ? auth.userId : undefined;
   return useAction(async (data: VerifyEmailRequest) => {
-    const response = await authApi.verifyEmail(publicApi, data);
-    if (userId) void queryClient.invalidateQueries({ queryKey: authKeys.user(userId) });
-    return response;
+    try {
+      return await authApi.verifyEmail(session.publicApi, data);
+    } finally {
+      // After a failure too, because an earlier attempt may have worked without an answer.
+      const state = session.getState();
+      if (state.status === 'authenticated') {
+        void queryClient.invalidateQueries({ queryKey: authKeys.user(state.userId) });
+      }
+    }
   });
 }
 
@@ -53,13 +58,26 @@ export function useForgotPassword() {
   return useAction((data: EmailRequest) => authApi.forgotPassword(publicApi, data));
 }
 
-/** Ends all sessions of the account, which may be the signed-in one. */
+/**
+ * Ends all sessions of the account, which may be the signed-in one. Returns who is still signed
+ * in afterwards. That is another account, but only at this moment: the owner may sign in later.
+ */
 export function useResetPassword() {
   const session = useAuthSession();
   return useAction(async (data: ResetPasswordRequest) => {
-    const response = await authApi.resetPassword(session.publicApi, data);
-    await session.revalidate();
-    return response;
+    try {
+      const response = await authApi.resetPassword(session.publicApi, data);
+      await session.revalidate();
+      const state = session.getState();
+      // With a problem, nobody knows whether the session still exists.
+      const isKept = state.status === 'authenticated' && !state.problem;
+      return { ...response, otherUserId: isKept ? state.userId : undefined };
+    } catch (error) {
+      // An earlier attempt may have worked without an answer. After other failures, asking for
+      // the session would fail too.
+      if (error instanceof ApiError && error.code === 'INVALID_TOKEN') await session.revalidate();
+      throw error;
+    }
   });
 }
 
