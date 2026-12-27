@@ -110,10 +110,60 @@ Each phase must leave the repository in a working state, with tests and document
 - Link to the overview, marking of the current section, and controls of 44 px on touch screens
 - Start page that loads together with the application
 
+### Phase 08.1 — Authentication, design
+
+- Centered layout for all pages around an account, which replaced a split screen with an illustration
+- Sign-in form with validation, errors, loading state and support for password managers
+- Preview at `/dev/auth`, only in development
+
+### Phase 08.2 — Authentication, sign-in
+
+- Sign-in page at `/login`, connected to the API, with errors by code and a safe way back to the wanted page
+- Temporary page at `/app` with the profile, the email status and signing out
+- Guards in the route table, and tests of the real pages with a fake API
+- Link to the account on the start page, which sends no request
+
+### Phase 08.3 — Authentication, registration
+
+- Registration page at `/register` with the rules of the API, checked while the user fills in the form
+- Result that is the same for new and known addresses and survives a reload
+- Links between signing in and registering that keep the wanted page
+- "Get started" on the start page, and preview states for registration
+
+### Phase 08.4 — Authentication, email verification
+
+- Page at `/verify-email` for the link in the email, which needs a click and removes the token from the address
+- Another verification email on request, after the registration, at `/app` and for links that do not work
+- Pause and waiting times that follow the API, and the same answer for all addresses
+- Profile that notices a verification in another tab, and preview states
+
+### Phase 08.5 — Authentication, password recovery
+
+- Page at `/forgot-password`, linked from the sign-in page, with the same answer for all addresses
+- Page at `/reset-password` for the link in the email, with the password rules of the registration
+- Sessions that end in all tabs after the change, while another account stays signed in
+- Shared parts for new passwords, requested emails and links, and preview states
+
+### Phase 08.6 — Authentication, integration
+
+- Same waiting time, messages and address check in all forms
+- Results that survive a reload, and an empty form when the address is opened again
+- Links that work while an answer arrives, also on slow connections
+- Success page that never takes the owner of a new password for another account
+- Build that works with a strict Content Security Policy
+- Tests that wait for what they check, and no longer fail on a busy computer
+
+### Phase 08.7 — Authentication, browser tests
+
+- End-to-end tests in Chromium, Firefox and WebKit with their own database, mail server and API
+- Workflow that runs them for pull requests and the main branch
+- Sessions that survive reloading a page several times on a slow connection
+- Tabs that notice when another tab finds the session ended
+
 ## Planned
 
 1. **Access control.** Add workspace creation, invitations and membership checks to the API. Test cross-workspace reads and writes.
-2. **Web application.** Add pages for sign-in and accounts, the workspace switcher, dashboard, equipment registry and Kanban board. The [design references](design-references.md) describe the approved direction.
+2. **Web application.** Add account settings, then the workspace switcher, dashboard, equipment registry and Kanban board. The [design references](design-references.md) describe the approved direction.
 3. **Monitoring worker.** Run scheduled HTTP checks against a controlled test service.
 4. **Incident response.** Automate incident creation, task ownership, notifications and confirmed recovery.
 5. **Live overview.** Add WebSocket updates and demonstrate an outage with two users.

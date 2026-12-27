@@ -6,7 +6,7 @@
 - npm 10 or later.
 - Git.
 
-`npm run check` needs no PostgreSQL server or Docker installation. The local database needs Docker, as described in the [database operations guide](database-operations.md).
+`npm run check` needs no PostgreSQL server or Docker installation. The local database and the [browser tests](browser-tests.md) need Docker, as described in the [database operations guide](database-operations.md).
 
 ## Setup
 
@@ -33,7 +33,7 @@ npm 11 may report that Prisma has install scripts not covered by `allowScripts`.
 | `npm run db:<command>`   | Manage the local database. See [database operations](database-operations.md#commands) |
 | `npm run mail:<command>` | Manage the local mail server. See [email](email.md#mailpit)                           |
 
-The [backend guide](backend.md#commands) lists the API commands and the [frontend guide](frontend.md#commands) those of the web app. `npm run lint` and `npm run typecheck` need the compiled database and shared packages. `npm run check` builds them first. Otherwise run `npm run build:packages` once after `npm ci`.
+The [backend guide](backend.md#commands) lists the API commands, the [frontend guide](frontend.md#commands) those of the web app, and the [browser test guide](browser-tests.md) those for tests in browsers. `npm run lint` and `npm run typecheck` need the compiled database and shared packages. `npm run check` builds them first. Otherwise run `npm run build:packages` once after `npm ci`.
 
 To run a command in one workspace, or to add a dependency to it:
 
@@ -91,6 +91,7 @@ Extend `packages/db/constraint-cases.mjs` when a constraint is added. Its tests 
 
 - **Database checks** installs with Node.js 22, validates the Prisma schema and runs all tests.
 - **Code quality** runs `npm run check` on Linux with Node.js 24 and 26, and on Windows with Node.js 26. It also builds the API and the web app.
+- **Browser tests** runs the [browser tests](browser-tests.md) on Linux with Node.js 24, in Chromium for pull requests and in three browsers for the main branch.
 - **PostgreSQL integration** deploys the migrations to a PostgreSQL service container, runs `npm run db:verify` and runs the database integration tests and the API end-to-end tests with Node.js 24.
 
 ## Dependency overrides
@@ -112,5 +113,6 @@ Review them at every Prisma upgrade. Remove an override when `npm view prisma@<v
 | Prisma       | 7.10.1  | Supported until June 2028. Prisma 8 replaces the migration history and the client API, so it needs a separate decision      |
 | nodemailer   | 10.6    | Version 11 was four days old and changing daily when email was added. It only parses addresses more strictly                |
 | react-router | 7       | Version 8 requires Node.js 22.22, but this project supports 22.13 and later                                                 |
+| Playwright   | 1.66    | Each version belongs to certain browser versions. After an update, run `npm run test:web:e2e:setup` again                   |
 | jsdom        | 29      | Later versions require Node.js 22.22.2                                                                                      |
 | @types/node  | 22      | Matches the oldest supported Node.js version, so newer APIs are not used by accident                                        |

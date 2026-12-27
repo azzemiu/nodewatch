@@ -4,7 +4,7 @@ Infrastructure monitoring, incident response and team tasks in one workspace.
 
 Nodewatch is designed for IT teams that maintain services and equipment. When a service goes down, the team should see one incident, who owns the response, and what restored service last time. Engineers can also plan maintenance without reporting an outage.
 
-**Status** — Database design, executable constraints, the monorepo foundation and a local PostgreSQL environment are implemented. The NestJS API provides registration, email verification, sign-in, session management and password recovery, but no workspace or monitoring features. The web app has its technical foundation, a design system, session management, a landing page with interactive demonstrations and a system status page, but no sign-in pages or product features. The monitoring worker is planned.
+**Status** — Database design, executable constraints, the monorepo foundation and a local PostgreSQL environment are implemented. The NestJS API provides registration, email verification, sign-in, session management and password recovery, but no workspace or monitoring features. The web app has its technical foundation, a design system, session management, a landing page with interactive demonstrations, a system status page, pages for registration, email verification, sign-in and password recovery, and a temporary account page behind them, but no product features. The monitoring worker is planned.
 
 ## Objectives
 
@@ -20,7 +20,7 @@ Nodewatch is designed for IT teams that maintain services and equipment. When a 
 | -------------- | -------------------------------------------- | --------------------------------------------- |
 | Database       | PostgreSQL, Prisma                           | Schema and migration implemented              |
 | Tooling        | npm workspaces, TypeScript, ESLint, Prettier | Implemented                                   |
-| Web            | React, Vite, Tailwind CSS, TanStack Query    | Foundation implemented                        |
+| Web            | React, Vite, Tailwind CSS, TanStack Query    | Public and account pages implemented          |
 | API            | NestJS, REST                                 | Authentication implemented, WebSocket planned |
 | Monitoring     | TypeScript worker                            | Planned                                       |
 | Infrastructure | Docker Compose                               | Local PostgreSQL and Mailpit implemented      |
@@ -32,7 +32,7 @@ Nodewatch is a modular monolith. Redis, RabbitMQ and AI services are not in use 
 
 ```text
 apps/
-  web/        React application (landing page, design system and status page)
+  web/        React application (landing page, system status and account pages)
   api/        NestJS API (foundation and authentication)
   worker/     Monitoring worker (planned)
 packages/
@@ -40,6 +40,8 @@ packages/
   domain/     Business rules (planned)
   shared/     Contracts shared by web, API and worker
   config/     Shared TypeScript and ESLint configuration
+tests/
+  browser/    End-to-end tests in real browsers
 agents/
   python/     Host monitoring agents (planned)
 infra/
@@ -52,7 +54,7 @@ docs/         Architecture, database, development and roadmap
 
 - Node.js 24 or 26 LTS. Version 22.13 or later also works.
 - npm 10 or later
-- Docker Desktop, or Docker Engine with Compose, for the local database
+- Docker Desktop, or Docker Engine with Compose, for the local database and the browser tests
 
 ## Installation
 
@@ -79,6 +81,7 @@ The database tests load the SQL migrations into a disposable PostgreSQL database
 | `npm run dev:web`                           | Start the web app                                            |
 | `npm run build:web` / `npm run preview:web` | Build the web app and serve the result                       |
 | `npm run test:web`                          | Test the web app                                             |
+| `npm run test:web:e2e`                      | Test the web app and API together in a browser               |
 | `npm run test:api` / `npm run test:api:e2e` | Test the API without or with PostgreSQL                      |
 | `npm run db:up` / `npm run db:down`         | Start or remove the local PostgreSQL container. Data is kept |
 | `npm run mail:up` / `npm run mail:stop`     | Start or stop Mailpit, which receives development email      |
@@ -107,7 +110,7 @@ To start the web app at `http://localhost:5173`, run this in a second terminal:
 npm run dev:web
 ```
 
-The messages that the API sends appear at `http://localhost:8025`. The [email guide](docs/email.md) shows how to verify an account and reset a password without the web app.
+The messages that the API sends appear at `http://localhost:8025`. The [email guide](docs/email.md) describes them.
 
 `db:up` generates a local password in `packages/db/.env`, which Git ignores. [Database operations](docs/database-operations.md) covers all commands, pgAdmin, backups and troubleshooting.
 
@@ -119,6 +122,7 @@ The messages that the API sends appear at `http://localhost:8025`. The [email gu
 - [Backend](docs/backend.md)
 - [Frontend](docs/frontend.md)
 - [Frontend authentication](docs/frontend-authentication.md)
+- [Browser tests](docs/browser-tests.md)
 - [Design system](docs/design-system.md)
 - [Branding](docs/branding.md)
 - [Design references](docs/design-references.md)

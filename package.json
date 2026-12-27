@@ -5,7 +5,8 @@
   "description": "Infrastructure monitoring, incident response and team tasks in one workspace.",
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "tests/*"
   ],
   "engines": {
     "node": "^22.13.0 || ^24.0.0 || ^26.0.0",
@@ -32,6 +33,12 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run build:packages && npm run test --workspaces --if-present",
     "test:api": "npm run build:packages && npm run test --workspace @nodewatch/api",
+    "test:web:e2e": "npm run build:api && npm run test:e2e --workspace @nodewatch/browser-tests -- --project=chromium",
+    "test:web:e2e:all": "npm run build:api && npm run test:e2e --workspace @nodewatch/browser-tests --",
+    "test:web:e2e:headed": "npm run test:web:e2e -- --headed --workers=1",
+    "test:web:e2e:ui": "npm run build:api && npm run test:e2e --workspace @nodewatch/browser-tests -- --ui",
+    "test:web:e2e:setup": "npm run setup --workspace @nodewatch/browser-tests -- chromium",
+    "test:web:e2e:setup:all": "npm run setup --workspace @nodewatch/browser-tests",
     "test:api:e2e": "npm run build:packages && npm run test:e2e --workspace @nodewatch/api",
     "db:setup": "npm run setup --workspace @nodewatch/db",
     "db:up": "npm run db:setup && docker compose --env-file packages/db/.env up --detach --wait",

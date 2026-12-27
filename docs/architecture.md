@@ -8,13 +8,14 @@ The MVP checks HTTP services, tracks equipment and coordinates incident response
 
 | Location                   | Technology                 | Responsibility                                                             | Status                                                                     |
 | -------------------------- | -------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| apps/web                   | React, Vite and TypeScript | Workspace selector, overview, assets, incidents, board and notifications   | Foundation, sessions and system status page implemented                    |
+| apps/web                   | React, Vite and TypeScript | Workspace selector, overview, assets, incidents, board and notifications   | Start page, system status, account pages and sessions implemented          |
 | apps/api                   | NestJS and TypeScript      | Authentication, access control, REST endpoints and WebSocket subscriptions | Foundation, authentication and health endpoints implemented                |
 | apps/worker                | TypeScript                 | Scheduled HTTP checks, retries and stale-result detection                  | Planned                                                                    |
 | packages/domain            | TypeScript                 | Shared rules for interpreting check results and coordinating work          | Planned                                                                    |
 | packages/shared            | TypeScript                 | Request, response and event contracts used by the web app, API and worker  | Health, error and authentication contracts implemented                     |
 | packages/db                | PostgreSQL and Prisma      | Tenant-scoped data, transactions and migrations                            | Schema, migration, database client, integrity checks and tests implemented |
 | packages/config            | TypeScript and ESLint      | Compiler presets, lint rules and import boundaries                         | Implemented                                                                |
+| tests/browser              | Playwright                 | End-to-end tests of the web app, API, database and emails                  | Public pages and authentication implemented                                |
 | agents/python              | Python                     | Report authorized host metrics from Windows and Linux                      | Planned, after the MVP                                                     |
 | compose.yaml, infra/docker | Docker Compose             | Local database, application processes and a controllable test endpoint     | Local PostgreSQL implemented                                               |
 
@@ -38,6 +39,7 @@ flowchart LR
 - Applications are entry points. No workspace imports them.
 - The web app never imports the database package. It reads data through the API, which verifies membership.
 - Prisma and the PostgreSQL driver are internal to `packages/db`. The API and worker use its public interface.
+- Browser tests use the applications only from outside. From other workspaces, they import only the test database of `packages/db`.
 - Domain rules do not depend on NestJS, React or Prisma. The API and worker load data, call the rules and persist the outcome.
 - Shared contracts depend on no other workspace and run in both the browser and Node.js. The API's DTO classes implement them, and the web app checks responses against them.
 

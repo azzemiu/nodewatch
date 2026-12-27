@@ -51,7 +51,15 @@ function boundary(workspace, group, message) {
  */
 export function createConfig({ rootDir }) {
   return defineConfig(
-    globalIgnores(['**/dist/', '**/build/', '**/coverage/', '**/generated/', '**/.venv/']),
+    globalIgnores([
+      '**/dist/',
+      '**/build/',
+      '**/coverage/',
+      '**/test-results/',
+      '**/playwright-report/',
+      '**/generated/',
+      '**/.venv/',
+    ]),
     js.configs.recommended,
     {
       files: [JS_FILES],
@@ -109,7 +117,7 @@ export function createConfig({ rootDir }) {
       ],
       'The web application reaches server data through the API only.',
     ),
-    ...['apps/api', 'apps/worker'].map((workspace) =>
+    ...['apps/api', 'apps/worker', 'tests/browser'].map((workspace) =>
       boundary(
         workspace,
         ['@prisma/**', 'pg'],

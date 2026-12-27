@@ -17,6 +17,9 @@ dist/
 build/
 packages/db/src/generated/
 coverage/
+test-results/
+playwright-report/
+blob-report/
 .vite/
 .eslintcache
 *.tsbuildinfo

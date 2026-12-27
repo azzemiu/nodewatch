@@ -1,0 +1,30 @@
+name: Browser tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Pull requests are tested in one browser, and everything else in all three.
+      - if: github.event_name == 'pull_request'
+        run: npx playwright install --with-deps chromium
+      - if: github.event_name == 'pull_request'
+        run: npm run test:web:e2e
+      - if: github.event_name != 'pull_request'
+        run: npx playwright install --with-deps
+      - if: github.event_name != 'pull_request'
+        run: npm run test:web:e2e:all
