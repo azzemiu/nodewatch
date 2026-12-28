@@ -1,0 +1,496 @@
+/*
+ * The design concepts of phase 09.5.1. This file repeats all styles of the application, like
+ * showcase.css, because the order of the classes decides which one applies. Nothing of it
+ * reaches the production build.
+ *
+ * Each concept changes the design tokens below its `data-concept`, so that shared components
+ * take its shape, also in menus and dialogs outside of the page.
+ */
+@import '../../styles/index.css';
+
+@layer base {
+  :root {
+    --app-height: 100dvh;
+  }
+  :root[data-concept-bar] {
+    --app-height: calc(100dvh - 2.5rem);
+  }
+  :root[data-concept] {
+    overscroll-behavior: none;
+    scrollbar-color: var(--input) transparent;
+  }
+  :root[data-concept] body {
+    overflow: hidden;
+  }
+  :root[data-concept] button {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  :root[data-concept] :where(h1, h2, h3, button) {
+    text-wrap-style: auto;
+  }
+}
+
+/* Without a layer, like the tokens that they replace. */
+/* Watchline: white paper and hard ink below the blue field of the landing page. */
+:root[data-concept='1'] {
+  --surface: #f8f9fb;
+  --radius: 0.5rem;
+}
+:root[data-concept='1'].dark {
+  --background: #0a0b0f;
+  --surface: #101218;
+  --card: #14161d;
+}
+
+/* Caseload: a quiet frame around one bright sheet. */
+:root[data-concept='2'] {
+  --sidebar: #f1f2f4;
+  --sidebar-accent: #e3e5e9;
+  --accent: #eceef1;
+  --card: #ffffff;
+}
+:root[data-concept='2'].dark {
+  --background: #161719;
+  --sidebar: #0e0f10;
+  --sidebar-accent: #202225;
+  --accent: #26282b;
+  --card: #1d1f22;
+  --popover: #1d1f22;
+}
+
+/* Groundplan: ink on drawing film, with square corners like walls. */
+:root[data-concept='3'] {
+  --plan: #eaeef3;
+  --wall: #28303b;
+  --room: color-mix(in oklab, var(--background) 45%, var(--plan));
+  --border: #d3d9e1;
+  --radius-sm: 1px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 3px;
+}
+:root[data-concept='3'].dark {
+  --plan: #0b0f15;
+  --wall: #8793a4;
+  --background: #121821;
+  --card: #18202b;
+  --popover: #18202b;
+  --accent: #222c39;
+  --border: #2a3441;
+}
+
+@layer components {
+  .preview-bar {
+    scrollbar-width: none;
+  }
+  .board-draggable {
+    @media (pointer: fine) {
+      cursor: grab;
+    }
+  }
+  .board-item[data-dragged] {
+    position: relative;
+    z-index: 30;
+    pointer-events: none;
+    cursor: grabbing;
+    filter: drop-shadow(0 8px 16px rgb(0 0 0 / 0.18));
+  }
+  .detail-panel {
+    transition:
+      opacity var(--duration-base) var(--ease-out),
+      translate var(--duration-base) var(--ease-out);
+    @starting-style {
+      opacity: 0;
+      translate: 12px 0;
+    }
+  }
+
+  /* Watchline */
+  .wl-tab {
+    opacity: 0.82;
+    transition: opacity var(--duration-fast);
+  }
+  .wl-tab:hover,
+  .wl-tab[aria-current] {
+    opacity: 1;
+  }
+  .wl-tab[aria-current] {
+    font-weight: 600;
+  }
+  .wl-tab::after {
+    position: absolute;
+    inset: auto 0.625rem 0;
+    height: 3px;
+    content: '';
+    background: currentColor;
+    transform: scaleX(0);
+    transition: transform var(--duration-base) var(--ease-out);
+  }
+  .wl-tab[aria-current]::after {
+    transform: none;
+  }
+  .wl-bar :focus-visible {
+    outline-color: var(--field-foreground);
+  }
+  .wl-tracks {
+    --name: 14rem;
+    --state: 9.5rem;
+  }
+  .wl-row {
+    display: grid;
+    grid-template-columns: var(--name) minmax(0, 1fr) var(--state);
+  }
+  .wl-cursor {
+    right: var(--state);
+    left: var(--name);
+    cursor: ew-resize;
+  }
+  .wl-line {
+    z-index: 25;
+  }
+  .wl-handle {
+    translate: -50% 0;
+  }
+  .wl-handle::before {
+    position: absolute;
+    inset: -8px -6px;
+    content: '';
+  }
+  .wl-track {
+    transition: background-color var(--duration-fast);
+  }
+  .wl-track[data-selected] {
+    background: var(--accent);
+  }
+  @media (hover: hover) {
+    .wl-track:hover {
+      background: color-mix(in oklab, var(--accent) 60%, transparent);
+    }
+  }
+  @media (width < 64rem) {
+    .wl-tracks {
+      --name: 11.5rem;
+      --state: 9rem;
+    }
+  }
+  /* On phones the name and the state stand above their line, which gets the full width. */
+  @media (width < 40rem) {
+    .wl-tracks {
+      --name: 1rem;
+      --state: 1rem;
+    }
+    .wl-track {
+      grid-template-columns: 1rem minmax(0, 1fr) auto 1rem;
+      padding-top: 0.375rem;
+    }
+    .wl-track > button {
+      grid-column: 1 / 3;
+      min-height: 2.75rem;
+    }
+    .wl-track > .wl-state {
+      grid-column: 3 / 5;
+      grid-row: 1;
+    }
+    .wl-track > .wl-lane {
+      grid-column: 2 / 4;
+      grid-row: 2;
+    }
+    .wl-row > .wl-lane:nth-child(2) {
+      grid-column: 2;
+    }
+    .wl-track > .wl-lane:nth-child(2) {
+      grid-column: 2 / 4;
+    }
+    /* Only the lanes and the axis move the line, so that names can be tapped. */
+    .wl-cursor {
+      pointer-events: none;
+    }
+    .wl-handle {
+      /* Never beyond the edge of the screen. */
+      translate: calc(var(--part) * -100% + 0.25rem) 0;
+      pointer-events: auto;
+      touch-action: none;
+    }
+  }
+  .wl-week {
+    position: relative;
+    display: grid;
+    grid-auto-columns: minmax(9.5rem, 1fr);
+    grid-auto-flow: column;
+    overflow-x: auto;
+    padding-bottom: 1rem;
+    --board-gap: 0.5rem;
+  }
+  .wl-day[data-target] {
+    background: var(--accent);
+  }
+  .wl-task {
+    transition: border-color var(--duration-fast);
+  }
+  .wl-task[data-open] {
+    border-color: var(--foreground);
+  }
+  @media (width < 48rem) {
+    .wl-week {
+      grid-auto-flow: row;
+      grid-auto-columns: auto;
+      overflow: visible;
+    }
+  }
+  .wl-table th {
+    padding: 0 0.75rem 0.5rem 0;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--muted-foreground);
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .wl-table td {
+    height: 3rem;
+    padding: 0.25rem 0.75rem 0.25rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .wl-table tr {
+    position: relative;
+  }
+  .wl-table tbody tr {
+    transition: background-color var(--duration-fast);
+  }
+  .wl-table tbody tr[data-open] {
+    background: var(--accent);
+  }
+  .wl-table tbody td:first-child {
+    padding-left: 0.5rem;
+  }
+  .wl-row-button {
+    min-width: 0;
+    text-align: left;
+  }
+  .wl-row-button::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+  }
+  @media (hover: hover) {
+    .wl-table tbody tr:hover {
+      background: color-mix(in oklab, var(--accent) 60%, transparent);
+    }
+  }
+
+  /* Caseload */
+  @media (width >= 64rem) {
+    .cl-sheet {
+      margin: 0.5rem 0.5rem 0.5rem 0;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+    }
+  }
+  /* On small screens the list is only visible while nothing is open. */
+  @media (width >= 64rem) {
+    .cl-item[aria-current] {
+      background: var(--accent);
+    }
+  }
+  .cl-column {
+    position: relative;
+  }
+  .cl-column::before {
+    position: absolute;
+    inset: -0.5rem;
+    content: '';
+    background: var(--accent);
+    border-radius: var(--radius-xl);
+    opacity: 0;
+    transition: opacity var(--duration-fast);
+  }
+  .cl-column > * {
+    position: relative;
+  }
+  .cl-column[data-target]::before {
+    opacity: 1;
+  }
+  .cl-card[data-open] {
+    border-color: var(--foreground);
+  }
+  @media (hover: hover) {
+    .cl-card:hover:not([data-open]) {
+      border-color: var(--input);
+    }
+  }
+  /* The step stays in reach of the thumb. */
+  @media (width < 64rem) {
+    .cl-step {
+      position: sticky;
+      bottom: 0;
+      z-index: 10;
+      order: 9;
+      margin: 0 -1.25rem -1.5rem;
+      padding: 0.75rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom));
+      background: var(--background);
+      border-top: 1px solid var(--border);
+    }
+    .cl-step > button:first-child {
+      flex: 1;
+    }
+  }
+
+  /* Groundplan */
+  .gp-canvas {
+    background: var(--plan);
+  }
+  @media (width >= 48rem) {
+    .gp-rail-button {
+      isolation: isolate;
+      height: 3.75rem;
+    }
+    .gp-rail-button[aria-current]::before {
+      position: absolute;
+      inset: 0.375rem 0.5rem;
+      z-index: -1;
+      content: '';
+      background: var(--accent);
+      border-radius: var(--radius-md);
+    }
+  }
+  @media (width < 48rem) {
+    .gp-rail-button {
+      flex: 1;
+      height: 3.5rem;
+    }
+  }
+  @media (height < 40rem) and (width >= 48rem) {
+    .gp-rail-button {
+      height: 3.125rem;
+    }
+  }
+  /* Phones in landscape. The names stay for screen readers. */
+  @media (height < 32rem) and (width >= 48rem) {
+    .gp-rail-button {
+      height: 2.5rem;
+    }
+  }
+  /* Rooms share their walls. */
+  .gp-plan {
+    display: flex;
+    flex-wrap: wrap;
+    padding: 1px 0 0 1px;
+  }
+  .gp-room {
+    margin: -1px 0 0 -1px;
+    background: var(--room);
+    border: 1px solid var(--wall);
+  }
+  .gp-room[data-open] {
+    background: var(--background);
+  }
+  .gp-sketch {
+    border-style: dashed;
+  }
+  .gp-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+    gap: 0.5rem;
+  }
+  /* What is broken passes above the rest. */
+  .gp-cell:has([data-health='DOWN'], [data-health='DEGRADED']) {
+    position: relative;
+    z-index: 1;
+  }
+  .gp-cell {
+    height: 3.75rem;
+    min-width: 0;
+  }
+  .gp-tile {
+    background: var(--card);
+    border: 1px solid var(--border);
+    transition:
+      opacity var(--duration-base),
+      border-color var(--duration-fast),
+      background-color var(--duration-base);
+  }
+  .gp-tile[data-health='DOWN'] {
+    color: var(--status-critical-foreground);
+    background: var(--status-critical-background);
+    border-color: var(--status-critical-border);
+  }
+  .gp-tile[data-health='DEGRADED'],
+  .gp-tile[data-slow] {
+    color: var(--status-warning-foreground);
+    background: var(--status-warning-background);
+    border-color: var(--status-warning-border);
+  }
+  .gp-tile[data-health='UNKNOWN'] {
+    background: var(--room);
+    border-color: var(--status-unknown);
+    border-style: dashed;
+  }
+  /* Opaque, because tiles pass each other on the way to another room. */
+  .gp-tile[data-health='NONE'] {
+    background: var(--room);
+  }
+  .gp-tile[data-faded] {
+    opacity: 0.25;
+  }
+  .gp-tile[aria-pressed='true'] {
+    border-color: var(--foreground);
+    box-shadow: inset 0 0 0 1px var(--foreground);
+  }
+  @media (hover: hover) {
+    .gp-tile:hover {
+      border-color: var(--wall);
+    }
+  }
+  .gp-places {
+    background: var(--background);
+    border: 1px solid var(--wall);
+  }
+  .gp-place {
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 1fr);
+  }
+  .gp-place + .gp-place {
+    border-top: 1px solid var(--wall);
+  }
+  .gp-place > :last-child {
+    border-left: 1px solid var(--border);
+  }
+  .gp-desks {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: 1px;
+    overflow: hidden;
+  }
+  .gp-desks > li {
+    box-shadow: 0 0 0 1px var(--border);
+  }
+  @media (width < 48rem) {
+    .gp-place {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .gp-place > :last-child {
+      border-top: 1px solid var(--border);
+      border-left: 0;
+    }
+    .gp-tiles {
+      grid-template-columns: repeat(auto-fit, minmax(8.75rem, 1fr));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .detail-panel {
+      @starting-style {
+        translate: none;
+      }
+    }
+  }
+}
+
+/* Fingers need more room than the shared controls give them today. */
+@media (pointer: coarse) {
+  [data-concept] :is([data-slot='button'], [data-slot='input']) {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+}
