@@ -156,9 +156,23 @@
   line-height: 1.25rem;
   font-weight: 500;
 }
+/* A little larger in the application, where the density decides. */
 @utility type-caption {
+  font-size: var(--density-caption, 0.75rem);
+  line-height: var(--density-caption-line, 1rem);
+}
+/* Only for the application. The title of a page, which follows the density. */
+@utility type-page {
+  font-size: var(--density-title);
+  line-height: var(--density-title-line);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+/* Only for keys and the names of groups, never for something that has to be read. */
+@utility type-tag {
   font-size: 0.75rem;
   line-height: 1rem;
+  font-weight: 500;
 }
 /* Slightly smaller, because the letters of the monospace font are wider. */
 @utility type-mono {
@@ -186,6 +200,21 @@
   button:not(:disabled) {
     cursor: pointer;
   }
+}
+
+/*
+ * Menus, panels and hints of the application close at once. While they fade, they still lie over
+ * the controls below, and they also take the Escape key from what was opened next.
+ */
+:root[data-frame='app'] [data-radix-popper-content-wrapper] > [data-state='closed'] {
+  animation: none !important;
+}
+:root[data-frame='app'] [data-slot$='-overlay'][data-state='closed'] {
+  pointer-events: none !important;
+}
+/* A hint may cover a control, and must never take its click. */
+[data-radix-popper-content-wrapper]:has(> [data-slot='tooltip-content']) {
+  pointer-events: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

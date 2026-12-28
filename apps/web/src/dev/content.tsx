@@ -1,6 +1,7 @@
 import { CircleCheck, Inbox, Info, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { CheckStrip } from '@/components/shared/check-strip';
+import { Notice } from '@/components/shared/notice';
 import { EmptyState, ErrorState, LoadingState } from '@/components/shared/states';
 import { StatusBadge, StatusIndicator, STATUSES } from '@/components/shared/status';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -221,6 +222,14 @@ export function States() {
           </ErrorState>
         </Card>
       </div>
+      <Card className="mt-4 gap-0 overflow-hidden py-0">
+        <Notice title="This page may be out of date" onRetry={() => setIsRetrying(true)}>
+          For problems that do not stop the work.
+        </Notice>
+        <Notice title="Signing out was not confirmed" isUrgent>
+          For problems that nobody must miss.
+        </Notice>
+      </Card>
     </Section>
   );
 }

@@ -44,6 +44,9 @@ const TEXT: [string, string][] = [
   ['field-foreground', 'field'],
   ['field-muted', 'field'],
   ['sidebar-foreground', 'sidebar'],
+  ['sidebar-foreground', 'sidebar-accent'],
+  ['muted-foreground', 'sidebar'],
+  ['muted-foreground', 'accent'],
   ['sidebar-accent-foreground', 'sidebar-accent'],
   ['sidebar-primary-foreground', 'sidebar-primary'],
   ...STATUSES.map((status): [string, string] => [
@@ -63,10 +66,20 @@ const GRAPHICS: [string, string][] = [
   ]),
   ...[1, 2, 3, 4, 5].map((chart): [string, string] => [`chart-${chart}`, 'card']),
   ['sidebar-ring', 'sidebar'],
+  ['brand', 'sidebar'],
+  ['brand', 'sidebar-accent'],
 ];
 
-describe.each([':root', '.dark'])('%s', (selector) => {
-  const tokens = readTokens(selector);
+const APP = ":root[data-frame='app']";
+const THEMES = {
+  light: readTokens(':root'),
+  dark: readTokens('.dark'),
+  // The application replaces some of the values.
+  'light application': { ...readTokens(':root'), ...readTokens(APP) },
+  'dark application': { ...readTokens('.dark'), ...readTokens(`${APP}.dark`) },
+};
+
+describe.each(Object.entries(THEMES))('%s', (_name, tokens) => {
   const measure = ([color, surface]: [string, string]) =>
     contrast(tokens[color] ?? '', tokens[surface] ?? '');
 
@@ -83,4 +96,13 @@ test('both themes define the same tokens', () => {
   const names = Object.keys(readTokens(':root'));
   expect(names).toContain('background');
   expect(Object.keys(readTokens('.dark'))).toEqual(names);
+});
+
+test('the application only replaces existing tokens', () => {
+  const names = Object.keys(readTokens(':root'));
+  for (const selector of [APP, `${APP}.dark`]) {
+    const replaced = Object.keys(readTokens(selector));
+    expect(replaced).toContain('sidebar');
+    expect(names).toEqual(expect.arrayContaining(replaced));
+  }
 });
