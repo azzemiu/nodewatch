@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { readdir, readFile } from 'node:fs/promises';
 import { after, before, describe, test } from 'node:test';
 import pg from 'pg';
 import { defineConstraintTests } from './constraint-cases.mjs';
@@ -49,6 +51,8 @@ describe('migrations', () => {
       'Task',
       'User',
       'Workspace',
+      'WorkspaceEvent',
+      'WorkspaceInvitation',
     ]);
   });
 
@@ -70,11 +74,77 @@ describe('migrations', () => {
   });
 
   test('are verified without leaving rows behind', async () => {
-    for (const table of ['User', 'Workspace', 'Asset', 'Monitor', 'Incident', 'Task']) {
+    for (const table of [
+      'User',
+      'Workspace',
+      'WorkspaceEvent',
+      'WorkspaceInvitation',
+      'Asset',
+      'Monitor',
+      'Incident',
+      'Task',
+    ]) {
       const { rows } = await client.query(`SELECT count(*)::int AS count FROM "${table}"`);
       assert.equal(rows[0].count, 0, table);
     }
   });
+});
+
+test('a database from before workspaces had owners keeps its data when it is updated', async () => {
+  const url = await server.createDatabase({ migrate: false });
+  const client = await open(url);
+  const directory = new URL('./prisma/migrations/', import.meta.url);
+  const older = (await readdir(directory))
+    .filter((name) => /^\d/.test(name))
+    .sort()
+    .slice(0, 3);
+  assert.equal(older.at(-1), '20261226085120_email_verification_and_password_reset');
+  try {
+    for (const name of older) {
+      await client.query(await readFile(new URL(`${name}/migration.sql`, directory), 'utf8'));
+      await runPrisma(url, 'migrate', 'resolve', '--applied', name);
+    }
+    const [workspace, user] = [randomUUID(), randomUUID()];
+    await client.query(
+      `INSERT INTO "User" (id, email, "firstName", "lastName", "emailVerifiedAt") VALUES ($1, 'alex@example.test', 'Alex', 'Morgan', now())`,
+      [user],
+    );
+    await client.query('INSERT INTO "Workspace" (id, name) VALUES ($1, $2)', [workspace, 'Old']);
+    await client.query(`INSERT INTO "Membership" VALUES ($1, $2, 'ADMIN')`, [workspace, user]);
+    await client.query(
+      `INSERT INTO "Task" ("workspaceId", id, title, "assigneeId") VALUES ($1, gen_random_uuid(), 'Review', $2)`,
+      [workspace, user],
+    );
+    // Nobody is made an owner automatically.
+    await assert.rejects(runPrisma(url, 'migrate', 'deploy'), /exactly one owner/);
+    await client.query(`UPDATE "Membership" SET role = 'OWNER'`);
+    const failed = '20261228064200_workspace_foundation';
+    await runPrisma(url, 'migrate', 'resolve', '--rolled-back', failed);
+    await runPrisma(url, 'migrate', 'deploy');
+
+    const { rows } = await client.query(
+      `SELECT u.email, u."emailConfirmedAt", w.name, w."deletedAt", m.role, t.title, t."completedById"
+       FROM "Membership" m JOIN "User" u ON u.id = m."userId" JOIN "Workspace" w ON w.id = m."workspaceId"
+       JOIN "Task" t ON t."workspaceId" = w.id AND t."assigneeId" = u.id`,
+    );
+    assert.deepEqual(rows, [
+      {
+        email: 'alex@example.test',
+        emailConfirmedAt: null,
+        name: 'Old',
+        deletedAt: null,
+        role: 'OWNER',
+        title: 'Review',
+        completedById: null,
+      },
+    ]);
+    assert.deepEqual(await findDefinitionProblems(client), []);
+    assert.deepEqual(await findBehaviorProblems(client), []);
+    const diff = ['migrate', 'diff', '--from-config-datasource', '--exit-code'];
+    await runPrisma(url, ...diff, '--to-schema', 'prisma/schema.prisma');
+  } finally {
+    await client.end();
+  }
 });
 
 describe('integrity verification detects', () => {
@@ -126,6 +196,16 @@ describe('integrity verification detects', () => {
        CREATE INDEX one_primary_task ON "Task" ("workspaceId", "incidentId") WHERE kind = 'PRIMARY'`,
       /one_primary_task has changed/,
     ],
+    [
+      'a disabled trigger',
+      'ALTER TABLE "Membership" DISABLE TRIGGER membership_keeps_owner',
+      /membership_keeps_owner is not active/,
+    ],
+    [
+      'a missing trigger',
+      'DROP TRIGGER workspace_event_append_only ON "WorkspaceEvent"',
+      /workspace_event_append_only is missing/,
+    ],
   ];
   for (const [name, sql, expected] of cases) {
     test(name, async () => {
@@ -160,5 +240,114 @@ describe('constraints on PostgreSQL', () => {
   defineConstraintTests({
     query: (sql, values) => client.query(sql, values),
     exec: (sql) => client.query(sql),
+  });
+});
+
+describe('ownership with several connections', () => {
+  const ROUNDS = 25;
+  /** @type {pg.Client[]} */
+  let clients;
+  before(async () => {
+    const url = await server.createDatabase();
+    clients = await Promise.all(Array.from({ length: 3 }, () => open(url)));
+  });
+  after(() => Promise.all(clients.map((client) => client.end())));
+
+  /** Creates a workspace whose first person is the owner. The others are admins. */
+  async function prepare(people = 3) {
+    const [client] = /** @type {[pg.Client]} */ (/** @type {unknown} */ (clients));
+    const workspace = randomUUID();
+    const members = Array.from({ length: people }, () => randomUUID());
+    await client.query('BEGIN');
+    await client.query(`INSERT INTO "Workspace" VALUES ($1, 'Race')`, [workspace]);
+    for (const [index, person] of members.entries()) {
+      await client.query(
+        `INSERT INTO "User" (id, email, "firstName", "lastName") VALUES ($1, $2, 'A', 'B')`,
+        [person, `${person}@example.test`],
+      );
+      await client.query('INSERT INTO "Membership" VALUES ($1, $2, $3)', [
+        workspace,
+        person,
+        index === 0 ? 'OWNER' : 'ADMIN',
+      ]);
+    }
+    await client.query('COMMIT');
+    return { workspace, members };
+  }
+
+  /**
+   * Runs the statements of each connection at the same time, without any lock of the
+   * application. Returns the error code of each transaction, or "ok".
+   *
+   * @param {[string, unknown[]][][]} transactions
+   */
+  function race(transactions) {
+    return Promise.all(
+      transactions.map(async (statements, index) => {
+        const client = /** @type {pg.Client} */ (clients[index]);
+        try {
+          await client.query('BEGIN');
+          for (const [sql, values] of statements) await client.query(sql, values);
+          await client.query('COMMIT');
+          return 'ok';
+        } catch (error) {
+          await client.query('ROLLBACK');
+          return /** @type {pg.DatabaseError} */ (error).code ?? 'unknown';
+        }
+      }),
+    );
+  }
+
+  /** @param {string} workspace */
+  async function countOwners(workspace) {
+    const { rows } = await /** @type {pg.Client} */ (clients[0]).query(
+      `SELECT count(*)::int AS count FROM "Membership" WHERE "workspaceId" = $1 AND role = 'OWNER'`,
+      [workspace],
+    );
+    return rows[0].count;
+  }
+
+  const setRole = 'UPDATE "Membership" SET role = $3 WHERE "workspaceId" = $1 AND "userId" = $2';
+
+  test('simultaneous transfers leave exactly one owner', async () => {
+    for (let round = 0; round < ROUNDS; round += 1) {
+      const { workspace, members } = await prepare();
+      const [from, ...others] = members;
+      const results = await race(
+        others.map((to) => [
+          [setRole, [workspace, from, 'ADMIN']],
+          [setRole, [workspace, to, 'OWNER']],
+        ]),
+      );
+      assert.equal(await countOwners(workspace), 1);
+      assert.deepEqual([...results].sort(), ['23505', 'ok']);
+    }
+  });
+
+  test('an owner who leaves during a transfer never leaves the workspace without one', async () => {
+    for (let round = 0; round < ROUNDS; round += 1) {
+      const { workspace, members } = await prepare(2);
+      const [from, to] = members;
+      await race([
+        [
+          [setRole, [workspace, from, 'ADMIN']],
+          [setRole, [workspace, to, 'OWNER']],
+        ],
+        [
+          [
+            'DELETE FROM "Membership" WHERE "workspaceId" = $1 AND "userId" = $2',
+            [workspace, from],
+          ],
+        ],
+        [['DELETE FROM "Membership" WHERE "workspaceId" = $1 AND "userId" = $2', [workspace, to]]],
+      ]);
+      assert.equal(await countOwners(workspace), 1);
+    }
+  });
+
+  test('a transfer without a new owner fails when it is committed', async () => {
+    const { workspace, members } = await prepare(1);
+    assert.deepEqual(await race([[[setRole, [workspace, members[0], 'ADMIN']]]]), ['23514']);
+    assert.equal(await countOwners(workspace), 1);
   });
 });

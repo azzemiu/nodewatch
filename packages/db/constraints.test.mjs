@@ -26,6 +26,99 @@ describe('constraints on PGlite', () => {
   defineConstraintTests(db);
 });
 
+describe('the workspace migrations', () => {
+  const [workspace, person] = [
+    '10000000-0000-4000-8000-000000000001',
+    '20000000-0000-4000-8000-000000000002',
+  ];
+
+  /** Applies the older migrations and adds a workspace as it could exist before this change. */
+  async function prepare(name = 'Engineering') {
+    const db = new PGlite();
+    const migrations = await readMigrations();
+    const [foundation = '', ownerRole = ''] = [migrations[4], migrations[3]];
+    for (const sql of migrations.slice(0, 3)) await db.exec(sql);
+    await db.query(
+      `INSERT INTO "User" (id, email, "firstName", "lastName") VALUES ($1, 'alex@example.test', 'Alex', 'Morgan')`,
+      [person],
+    );
+    await db.query('INSERT INTO "Workspace" VALUES ($1, $2)', [workspace, name]);
+    await db.query(`INSERT INTO "Membership" VALUES ($1, $2, 'ADMIN')`, [workspace, person]);
+    await db.query(
+      `INSERT INTO "Task" ("workspaceId", id, title, "assigneeId") VALUES ($1, gen_random_uuid(), 'Review', $2)`,
+      [workspace, person],
+    );
+    await db.exec(ownerRole);
+    return { db, migrate: () => db.exec(foundation) };
+  }
+
+  test('stop without changes until a person has chosen the owner', async () => {
+    const { db, migrate } = await prepare();
+    await assert.rejects(migrate(), /do not have exactly one owner/);
+    await db.exec('ROLLBACK');
+    const { rows } = await db.query('SELECT * FROM "Workspace"');
+    assert.deepEqual(rows, [{ id: workspace, name: 'Engineering' }]);
+    const { rows: roles } = await db.query('SELECT role FROM "Membership"');
+    assert.deepEqual(roles, [{ role: 'ADMIN' }]);
+
+    await db.exec(`UPDATE "Membership" SET role = 'OWNER'`);
+    await migrate();
+    const { rows: kept } = await db.query(
+      `SELECT w.name, w."deletedAt", w."createdAt" IS NOT NULL AS dated, m.role, t.title
+       FROM "Workspace" w JOIN "Membership" m ON m."workspaceId" = w.id
+       JOIN "Task" t ON t."workspaceId" = w.id AND t."assigneeId" = m."userId"`,
+    );
+    assert.deepEqual(kept, [
+      { name: 'Engineering', deletedAt: null, dated: true, role: 'OWNER', title: 'Review' },
+    ]);
+    // History starts with this version. Nothing is invented for older workspaces.
+    assert.deepEqual((await db.query('SELECT * FROM "WorkspaceEvent"')).rows, []);
+    await db.close();
+  });
+
+  test('stop when an existing name would not be allowed', async () => {
+    const { db, migrate } = await prepare(' Engineering');
+    await db.exec(`UPDATE "Membership" SET role = 'OWNER'`);
+    await assert.rejects(migrate(), /Some workspace names/);
+    await db.close();
+  });
+});
+
+test('emails of older invitations count as unknown, so that none is sent twice', async () => {
+  const db = new PGlite();
+  const migrations = await readMigrations();
+  for (const sql of migrations.slice(0, 7)) await db.exec(sql);
+  const [workspace, person] = [
+    '10000000-0000-4000-8000-000000000001',
+    '20000000-0000-4000-8000-000000000002',
+  ];
+  await db.query(
+    `INSERT INTO "User" (id, email, "firstName", "lastName") VALUES ($1, 'alex@example.test', 'Alex', 'Morgan')`,
+    [person],
+  );
+  await db.exec(`BEGIN;
+    INSERT INTO "Workspace" (id, name) VALUES ('${workspace}', 'Engineering');
+    INSERT INTO "Membership" ("workspaceId", "userId", role) VALUES ('${workspace}', '${person}', 'OWNER');
+    COMMIT`);
+  for (const delivery of ['PENDING', 'SENT', 'FAILED']) {
+    await db.query(
+      `INSERT INTO "WorkspaceInvitation" ("workspaceId", id, email, role, "tokenDigest", "invitedById", "expiresAt", delivery)
+       VALUES ($1, gen_random_uuid(), lower($3) || '@example.test', 'MEMBER', $3, $2, now() + interval '1 day', $3::text::"InvitationDelivery")`,
+      [workspace, person, delivery],
+    );
+  }
+  for (const sql of migrations.slice(7)) await db.exec(sql);
+  const { rows } = await db.query(
+    'SELECT "tokenDigest" AS before, delivery::text AS after FROM "WorkspaceInvitation" ORDER BY 1',
+  );
+  assert.deepEqual(rows, [
+    { before: 'FAILED', after: 'FAILED' },
+    { before: 'PENDING', after: 'UNKNOWN' },
+    { before: 'SENT', after: 'SENT' },
+  ]);
+  await db.close();
+});
+
 describe('the authentication migration', () => {
   /** @param {string[]} emails Accounts that exist before the migration. */
   async function prepare(emails) {

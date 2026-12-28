@@ -27,6 +27,9 @@ const UNAVAILABLE_KINDS = new Set([
 /** Connection exceptions, too many connections, and server shutdown or startup. */
 const UNAVAILABLE_SQLSTATE = /^(08...|53300|57P0[123])$/;
 
+/** Serialization failure and deadlock. */
+const CONFLICT_SQLSTATE = /^(40001|40P01)$/;
+
 /** The pg driver reports these as plain errors without a code. */
 const UNAVAILABLE_MESSAGES = [
   'Connection terminated',
@@ -54,6 +57,17 @@ export function isDatabaseUnavailable(error: unknown): boolean {
   }
   return (
     error instanceof Error && UNAVAILABLE_MESSAGES.some((text) => error.message.startsWith(text))
+  );
+}
+
+/**
+ * Whether PostgreSQL ended a transaction because it collided with another one. Nothing of it was
+ * saved, so the whole transaction can be repeated.
+ */
+export function isTransactionConflict(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    (error.code === 'P2034' || CONFLICT_SQLSTATE.test(driverCause(error).originalCode ?? ''))
   );
 }
 

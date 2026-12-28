@@ -62,14 +62,14 @@ export class TestServer {
     return new TestServer(`postgresql://postgres:${password}@${address.trim()}/postgres`, name);
   }
 
-  /** Creates an empty database, applies all migrations and returns its connection string. */
-  async createDatabase(): Promise<string> {
+  /** Creates a database, applies all migrations unless told otherwise and returns its URL. */
+  async createDatabase({ migrate = true }: { migrate?: boolean } = {}): Promise<string> {
     const name = `nodewatch_test_${randomBytes(6).toString('hex')}`;
     await this.execute(`CREATE DATABASE ${name}`);
     this.databases.push(name);
     const url = new URL(this.url);
     url.pathname = `/${name}`;
-    await runPrisma(url.href, 'migrate', 'deploy');
+    if (migrate) await runPrisma(url.href, 'migrate', 'deploy');
     return url.href;
   }
 

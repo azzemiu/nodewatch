@@ -9,9 +9,50 @@ datasource db {
 }
 
 enum Role {
+  /// Exactly one for each workspace, see Membership.
+  OWNER
   ADMIN
   MEMBER
   VIEWER
+}
+
+enum WorkspaceEventType {
+  WORKSPACE_CREATED
+  WORKSPACE_UPDATED
+  WORKSPACE_DELETED
+  WORKSPACE_RESTORED
+  MEMBER_ROLE_CHANGED
+  MEMBER_REMOVED
+  MEMBER_LEFT
+  OWNERSHIP_TRANSFERRED
+  MEMBER_JOINED
+  INVITATION_CREATED
+  INVITATION_RESENT
+  INVITATION_REVOKED
+  INVITATION_ACCEPTED
+  INVITATION_DECLINED
+}
+
+/// What is known about the latest email of an invitation.
+enum InvitationDelivery {
+  /// Certainly not sent yet. Any process can send it.
+  PENDING
+  /// A process has claimed it and talks to the mail server.
+  SENDING
+  /// The mail server has accepted it. That does not prove that it arrived.
+  SENT
+  /// Certainly not sent, and nobody tries again.
+  FAILED
+  /// The process or the connection ended while it was sent. It may have arrived.
+  UNKNOWN
+}
+
+/// The kind of record that an event is about.
+enum WorkspaceEventTarget {
+  WORKSPACE
+  /// The ID is that of the account.
+  MEMBER
+  INVITATION
 }
 
 enum AssetKind {
@@ -53,10 +94,16 @@ model User {
   email                   String                   @unique
   firstName               String
   lastName                String
+  /// The first proof that the address belongs to the account. Never changes.
   emailVerifiedAt         DateTime?                @db.Timestamptz(3)
+  /// The latest proof. Empty for accounts whose only proof is older than this column.
+  emailConfirmedAt        DateTime?                @db.Timestamptz(3)
   createdAt               DateTime                 @default(now()) @db.Timestamptz(3)
   updatedAt               DateTime                 @default(now()) @updatedAt @db.Timestamptz(3)
   memberships             Membership[]
+  workspaceEvents         WorkspaceEvent[]
+  completedTasks          Task[]
+  sentInvitations         WorkspaceInvitation[]
   credential              PasswordCredential?
   sessions                Session[]
   emailVerificationTokens EmailVerificationToken[]
@@ -141,24 +188,87 @@ model PasswordResetToken {
 }
 
 model Workspace {
-  id          String       @id @default(uuid()) @db.Uuid
+  id          String                @id @default(uuid()) @db.Uuid
+  /// Checked by the CHECK constraint workspace_name_valid. Not unique.
   name        String
+  createdAt   DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime              @default(now()) @updatedAt @db.Timestamptz(3)
+  /// Set while the workspace is deleted. Nobody can open it then, but its rows still exist.
+  deletedAt   DateTime?             @db.Timestamptz(3)
   memberships Membership[]
+  events      WorkspaceEvent[]
+  invitations WorkspaceInvitation[]
   assets      Asset[]
   tasks       Task[]
 }
 
+/// The role is the only record of who owns a workspace. The index one_workspace_owner allows one
+/// owner at most, and the triggers that call require_workspace_owner need one at the end of a transaction.
 model Membership {
   workspaceId String    @db.Uuid
   userId      String    @db.Uuid
   role        Role
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   user        User      @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   assets      Asset[]
   tasks       Task[]
 
   @@id([workspaceId, userId])
+  @@unique([workspaceId], map: "one_workspace_owner", where: raw("\"role\" = 'OWNER'"))
   @@index([userId])
+}
+
+/// History of a workspace. Rows are only added, which the trigger workspace_event_append_only
+/// enforces. Never store secrets or personal data in the metadata.
+model WorkspaceEvent {
+  workspaceId String               @db.Uuid
+  id          String               @default(uuid()) @db.Uuid
+  type        WorkspaceEventType
+  /// An account and not a membership, so that the event stays when the person leaves.
+  actorId     String               @db.Uuid
+  targetType  WorkspaceEventTarget
+  /// Without a foreign key, because the event must outlive its target.
+  targetId    String               @db.Uuid
+  metadata    Json                 @default("{}")
+  createdAt   DateTime             @default(now()) @db.Timestamptz(3)
+  workspace   Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actor       User                 @relation(fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([workspaceId, id])
+  @@index([workspaceId, createdAt])
+}
+
+/// An offer to join, bound to an address. Its status follows from the timestamps. An index cannot
+/// depend on the time, so an expired invitation still counts as open in one_open_invitation.
+model WorkspaceInvitation {
+  workspaceId       String             @db.Uuid
+  id                String             @default(uuid()) @db.Uuid
+  /// Normalized like User.email. The person may have no account.
+  email             String
+  /// Never OWNER, see the CHECK constraint invitation_never_owner.
+  role              Role
+  /// SHA-256 digest in hexadecimal of the token in the latest email.
+  tokenDigest       String             @unique
+  /// Who sent the latest email. Must still be allowed to give the role when it is accepted.
+  invitedById       String             @db.Uuid
+  createdAt         DateTime           @default(now()) @db.Timestamptz(3)
+  lastSentAt        DateTime           @default(now()) @db.Timestamptz(3)
+  expiresAt         DateTime           @db.Timestamptz(3)
+  delivery          InvitationDelivery @default(PENDING)
+  /// Shows whether a process has left the email behind.
+  deliveryChangedAt DateTime           @default(now()) @db.Timestamptz(3)
+  acceptedAt        DateTime?          @db.Timestamptz(3)
+  declinedAt        DateTime?          @db.Timestamptz(3)
+  revokedAt         DateTime?          @db.Timestamptz(3)
+  workspace         Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  invitedBy         User               @relation(fields: [invitedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([workspaceId, id])
+  @@unique([workspaceId, email], map: "one_open_invitation", where: raw("\"acceptedAt\" IS NULL AND \"declinedAt\" IS NULL AND \"revokedAt\" IS NULL"))
+  @@index([email])
+  @@index([delivery, deliveryChangedAt])
 }
 
 model Asset {
@@ -166,6 +276,7 @@ model Asset {
   id          String      @default(uuid()) @db.Uuid
   name        String
   kind        AssetKind
+  /// Never a viewer when it is set, see the trigger asset_owner_can_work.
   ownerId     String?     @db.Uuid
   workspace   Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   owner       Membership? @relation(fields: [workspaceId, ownerId], references: [workspaceId, userId], onDelete: Restrict, onUpdate: Restrict)
@@ -224,19 +335,24 @@ model Incident {
 }
 
 model Task {
-  workspaceId String      @db.Uuid
-  id          String      @default(uuid()) @db.Uuid
-  title       String
-  kind        TaskKind    @default(PLANNED)
-  state       TaskState   @default(TODO)
-  dueAt       DateTime?   @db.Timestamptz(3)
-  assigneeId  String?     @db.Uuid
-  assetId     String?     @db.Uuid
-  incidentId  String?     @db.Uuid
-  workspace   Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  assignee    Membership? @relation(fields: [workspaceId, assigneeId], references: [workspaceId, userId], onDelete: Restrict, onUpdate: Restrict)
-  asset       Asset?      @relation(fields: [workspaceId, assetId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Restrict)
-  incident    Incident?   @relation(fields: [workspaceId, assetId, incidentId], references: [workspaceId, assetId, id], onDelete: Restrict, onUpdate: Restrict)
+  workspaceId   String      @db.Uuid
+  id            String      @default(uuid()) @db.Uuid
+  title         String
+  kind          TaskKind    @default(PLANNED)
+  state         TaskState   @default(TODO)
+  dueAt         DateTime?   @db.Timestamptz(3)
+  /// Never a viewer when it is set, see the trigger task_assignee_can_work.
+  assigneeId    String?     @db.Uuid
+  /// Who finished the task. An account and not a membership, so that it stays when the person leaves.
+  /// Empty on a finished task means unknown. Never fill it from the assignee, who may be somebody else.
+  completedById String?     @db.Uuid
+  assetId       String?     @db.Uuid
+  incidentId    String?     @db.Uuid
+  workspace     Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  assignee      Membership? @relation(fields: [workspaceId, assigneeId], references: [workspaceId, userId], onDelete: Restrict, onUpdate: Restrict)
+  completedBy   User?       @relation(fields: [completedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  asset         Asset?      @relation(fields: [workspaceId, assetId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Restrict)
+  incident      Incident?   @relation(fields: [workspaceId, assetId, incidentId], references: [workspaceId, assetId, id], onDelete: Restrict, onUpdate: Restrict)
 
   @@id([workspaceId, id])
   @@unique([workspaceId, incidentId], map: "one_primary_task", where: raw("\"kind\" = 'PRIMARY'"))
