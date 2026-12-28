@@ -1,0 +1,625 @@
+/*
+ * The fourth concept. Without layers, like the tokens that it replaces. concepts.css already
+ * brings all styles of the application.
+ *
+ * Three levels: the frame with the navigation, the sheet with the page, and boxes on the sheet.
+ * Each one is a little lighter than the one below it, in both themes.
+ */
+:root[data-concept='4'] {
+  --background: #f8f9fb;
+  --surface: #eef0f4;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --sidebar: #e9ecf1;
+  --sidebar-accent: #d9dee6;
+  --accent: #e8ebf0;
+  --muted: #e9ecf1;
+  --muted-foreground: #525862;
+  --border: #d9dde4;
+
+  /* What the density changes. */
+  --nw-nav: 2.25rem;
+  --nw-row: 0.625rem;
+  --nw-gap: 1.5rem;
+  --nw-line: 3.75rem;
+  --nw-chart: 12rem;
+  --nw-fact: 2.25rem;
+  --nw-note: 0.8125rem;
+  --nw-note-line: 1.125rem;
+}
+:root[data-concept='4'].dark {
+  /* As text on raised surfaces, the blue of the tokens is a little too dark. */
+  --brand: #5e99f7;
+  --background: #17191d;
+  --surface: #1c1f24;
+  --card: #1f2227;
+  --popover: #272b31;
+  --muted-foreground: #a4a9b3;
+  --sidebar: #0f1013;
+  --sidebar-accent: #25292f;
+  --accent: #2b2f36;
+  --muted: #2a2e35;
+  --border: #30343b;
+  --input: #757b87;
+  /* The brightest colors of a dark page would be its problems, all day long. */
+  --status-critical: #e5605a;
+  --status-critical-foreground: #f29b95;
+  --status-critical-background: #2c1b1c;
+  --status-critical-border: #5f2b2c;
+  --status-warning: #d99a2b;
+  --status-warning-foreground: #e6b65c;
+  --status-warning-background: #2a2216;
+  --status-warning-border: #5a431c;
+  --status-operational: #3fae69;
+  --status-operational-foreground: #74cb93;
+}
+:root[data-concept='4'][data-density='compact'] {
+  --nw-nav: 1.875rem;
+  --nw-row: 0.375rem;
+  --nw-gap: 1rem;
+  --nw-line: 2.875rem;
+  --nw-chart: 9rem;
+  --nw-fact: 1.875rem;
+  --nw-note: 0.75rem;
+  --nw-note-line: 1rem;
+}
+
+/*
+ * Type: 22 for the page, 20 for an open record, 16 for sections, 14 for everything that is read
+ * and pressed, 13 for what explains it, and 12 only for scales, keys and labels of groups.
+ */
+:root[data-concept='4'] .type-caption {
+  font-size: var(--nw-note);
+  line-height: var(--nw-note-line);
+}
+.nw-title {
+  font-size: 1.375rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+:root[data-density='compact'] .nw-title {
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+  letter-spacing: -0.012em;
+}
+.nw-label {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+}
+
+/* A sheet on a quiet frame. On phones it takes the whole width. */
+@media (width >= 48rem) {
+  .nw-page {
+    margin: 0.5rem 0.5rem 0.5rem 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+  }
+}
+.nw-tools {
+  scrollbar-width: none;
+}
+/* On phones, the filter stands beside the search, or it would be out of sight on the right. */
+@media (width < 40rem) {
+  .nw-tools > :not(.nw-first) {
+    order: 1;
+  }
+}
+.nw-palette {
+  top: 12vh;
+  translate: -50% 0;
+  animation: none;
+}
+/* The only kind of box. Never one inside of another. */
+.nw-box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+}
+.nw-nav {
+  min-height: var(--nw-nav);
+}
+@media (pointer: coarse) {
+  .nw-nav {
+    min-height: 2.75rem;
+  }
+}
+
+/* On small screens, an open record needs the room of the page header. */
+.nw-page:has(> [data-detail]) > header {
+  display: none;
+}
+
+/* Lists and records */
+.nw-split-list {
+  width: clamp(20rem, 29%, 27rem);
+}
+.nw-panel {
+  width: clamp(26rem, 34%, 34rem);
+  background: var(--card);
+}
+.nw-record {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nw-gap);
+  max-width: 60rem;
+  margin-inline: auto;
+  padding: var(--nw-gap) 1rem 3rem;
+}
+@container detail (width >= 40rem) {
+  .nw-record {
+    padding-inline: 2rem;
+  }
+}
+.nw-fact {
+  min-height: var(--nw-fact);
+}
+/* Short facts stand in pairs where there is room, instead of a column beside nothing. */
+@container detail (width >= 38rem) {
+  .nw-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2rem;
+  }
+}
+/* Without labels, the current page also has a mark at the edge. */
+.nw-nav-icon[aria-current]::before {
+  position: absolute;
+  inset-block: 0.5rem;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--brand);
+  content: '';
+}
+/*
+ * Menus, panels and hints close at once. While they fade, they still lie over the controls below,
+ * and they also take the Escape key from what was opened next.
+ */
+[data-concept='4'] [data-radix-popper-content-wrapper] > [data-state='closed'] {
+  animation: none !important;
+}
+[data-concept='4'] [data-slot$='-overlay'][data-state='closed'] {
+  pointer-events: none !important;
+}
+/* A hint may cover a control, and must never take its click. */
+[data-concept='4'] [data-radix-popper-content-wrapper]:has(> [data-slot='tooltip-content']) {
+  pointer-events: none !important;
+}
+@media (pointer: coarse) {
+  .nw-fact {
+    min-height: 2.75rem;
+  }
+}
+/* What everybody asks first, side by side. */
+.nw-glance {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.875rem 1.5rem;
+}
+@container detail (width >= 36rem) {
+  .nw-glance {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.nw-tabs {
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--border);
+}
+.nw-tabs > button {
+  position: relative;
+  flex: none;
+  height: 2.5rem;
+  color: var(--muted-foreground);
+  border-radius: var(--radius-sm);
+  transition: color var(--duration-fast);
+}
+@media (pointer: coarse) {
+  .nw-tabs > button {
+    height: 2.75rem;
+  }
+}
+.nw-tabs > button::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  content: '';
+  background: var(--foreground);
+  opacity: 0;
+  transition: opacity var(--duration-fast);
+}
+.nw-tabs > button:hover,
+.nw-tabs > button[data-state='active'] {
+  color: var(--foreground);
+}
+.nw-tabs > button[data-state='active'] {
+  font-weight: 500;
+}
+.nw-tabs > button[data-state='active']::after {
+  opacity: 1;
+}
+
+/* Settings */
+.nw-settings-nav {
+  width: 15rem;
+}
+.nw-settings {
+  max-width: 64rem;
+  padding: 1.75rem 1rem 3rem;
+}
+@media (width >= 40rem) {
+  .nw-settings {
+    padding-inline: 2rem;
+  }
+}
+.nw-section {
+  display: grid;
+  gap: 1rem 2.5rem;
+  padding-block: calc(var(--nw-gap) + 0.5rem);
+}
+.nw-section:first-child {
+  padding-top: 0.25rem;
+}
+@container page (width >= 62rem) {
+  .nw-section:not([data-wide]) {
+    grid-template-columns: 17rem minmax(0, 1fr);
+  }
+}
+
+/* One line through everything that happened, and dashed through what is still missing. */
+.nw-thread > li::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0.75rem;
+  width: 1px;
+  content: '';
+  background: var(--border);
+}
+.nw-thread > li:first-child::before {
+  top: 0.875rem;
+}
+.nw-thread > li:last-child::before {
+  bottom: calc(100% - 0.875rem);
+}
+
+/* Results. Failures are red with an edge, and everything without a result has a pattern. */
+.nw-ok {
+  background: linear-gradient(var(--input), var(--input)) center / 100% 2px no-repeat;
+}
+.nw-failed {
+  background: color-mix(in oklab, var(--status-critical) 18%, transparent);
+  box-shadow: inset 0 2px var(--status-critical);
+}
+.nw-missing {
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in oklab, var(--status-unknown) 60%, transparent) 0 1px,
+    transparent 1px 6px
+  );
+}
+.nw-paused {
+  background: var(--muted);
+}
+.nw-none {
+  background: radial-gradient(circle, var(--input) 0.6px, transparent 0.9px) 0 0 / 6px 6px;
+}
+/* A strip is small, so its failures are solid. */
+[role='img'] > .nw-failed {
+  min-width: 2px;
+  background: var(--status-critical);
+}
+
+/* Tracks */
+.nw-track-row {
+  display: grid;
+  grid-template-columns: minmax(9rem, 15rem) minmax(0, 1fr) 7rem 9rem;
+  align-items: center;
+  column-gap: 1.25rem;
+  min-height: 3rem;
+}
+:root[data-density='compact'] .nw-track-row {
+  min-height: 2.25rem;
+}
+.nw-track-row.nw-track-head {
+  min-height: 2rem;
+}
+@container page (width < 52rem) {
+  .nw-track-row {
+    grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr) 8rem;
+  }
+  .nw-track-row > .nw-track-share {
+    display: none;
+  }
+}
+@media (width < 40rem) {
+  .nw-track-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: 0.5rem;
+  }
+  .nw-track-row > .nw-track,
+  .nw-track-row > [data-axis] {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .nw-track-row > .nw-track-value {
+    grid-row: 1;
+    grid-column: 2;
+  }
+}
+
+/* Overview: what is wrong, who does something about it, and then how it came to be. */
+.nw-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--nw-gap);
+  max-width: 88rem;
+  margin-inline: auto;
+  padding: var(--nw-gap) 1rem 3rem;
+}
+@media (width >= 40rem) {
+  .nw-overview {
+    padding-inline: 1.5rem;
+  }
+}
+@container page (width >= 60rem) {
+  .nw-overview {
+    grid-template-columns: minmax(0, 1fr) clamp(19rem, 28%, 25rem);
+  }
+  .nw-wide {
+    grid-column: 1 / -1;
+  }
+}
+.nw-insights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+  align-items: start;
+  gap: var(--nw-gap);
+  max-width: 88rem;
+  margin-inline: auto;
+  padding: var(--nw-gap) 1rem 3rem;
+}
+@media (width >= 40rem) {
+  .nw-insights {
+    padding-inline: 1.5rem;
+  }
+}
+.nw-insights > div {
+  display: grid;
+  gap: var(--nw-gap);
+}
+.nw-setup {
+  display: grid;
+  gap: 2.5rem 4rem;
+  align-items: start;
+  max-width: 76rem;
+  padding: 1.75rem 1rem 3rem;
+}
+@container page (width >= 60rem) {
+  .nw-setup {
+    grid-template-columns: minmax(0, 1.6fr) minmax(18rem, 1fr);
+    padding: 2.5rem 2rem;
+  }
+}
+
+/* Timeline of incidents */
+.nw-gantt-row {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr) 14rem;
+  align-items: center;
+  column-gap: 1.25rem;
+}
+@media (width < 40rem) {
+  .nw-gantt-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.nw-bar {
+  container-type: inline-size;
+}
+@container (width < 4.5rem) {
+  .nw-bar > span {
+    display: none;
+  }
+}
+.nw-bar::after {
+  position: absolute;
+  inset: -0.5rem -4px;
+  content: '';
+}
+.nw-bar-open {
+  color: var(--destructive-foreground);
+  background: var(--destructive-fill);
+}
+.nw-bar-over {
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--foreground) 24%, var(--background));
+}
+
+/* Groups */
+.nw-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+  gap: 0.5rem;
+}
+.nw-tile {
+  padding: var(--nw-row) 0.75rem;
+  background: var(--card);
+  transition:
+    border-color var(--duration-fast),
+    background-color var(--duration-fast);
+}
+.nw-tile[data-health='DOWN'] {
+  background: var(--status-critical-background);
+  border-color: var(--status-critical-border);
+}
+.nw-tile[data-health='DEGRADED'] {
+  background: var(--status-warning-background);
+  border-color: var(--status-warning-border);
+}
+.nw-tile[data-health='UNKNOWN'],
+.nw-tile[data-health='NONE'] {
+  border-style: dashed;
+}
+.nw-tile[aria-pressed='true'],
+.nw-card[data-current] {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 1px var(--brand);
+}
+@media (hover: hover) {
+  .nw-tile:hover:not([aria-pressed='true']),
+  .nw-card:hover:not([data-current]) {
+    border-color: var(--input);
+  }
+}
+
+/*
+ * Board. One stack for each status, wide enough for a title and never as wide as a page. Without
+ * room for three, the board scrolls sideways, and phones show one column at a time.
+ */
+.nw-board {
+  --board-gap: 0.5rem;
+  --column: minmax(17rem, 28rem);
+
+  display: grid;
+  gap: 1rem;
+  padding: 1rem 1.25rem 0;
+  overflow-x: auto;
+}
+.nw-column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 0 0.625rem 1.5rem;
+  scrollbar-width: thin;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--surface);
+  transition: background-color var(--duration-fast);
+}
+.nw-column[data-target] {
+  background: var(--accent);
+}
+.nw-column-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: 0.5rem 0.25rem;
+  background: inherit;
+}
+/* A folded column keeps its name, its count and its place for dropping. */
+.nw-column-folded {
+  overflow: hidden;
+  padding-inline: 0;
+}
+.nw-column-folded > ul {
+  display: none;
+}
+@container board (width < 42rem) {
+  .nw-board {
+    display: block;
+    overflow-y: auto;
+    padding-inline: 1rem;
+  }
+  .nw-column {
+    overflow: visible;
+    padding-inline: 0;
+    background: none;
+  }
+  .nw-column-header {
+    background: var(--background);
+  }
+  .nw-column-other {
+    display: none;
+  }
+}
+.nw-card {
+  padding: 0.75rem 0.875rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  transition: border-color var(--duration-fast);
+}
+:root[data-density='compact'] .nw-card {
+  padding: 0.5rem 0.625rem;
+}
+:root[data-density='compact'] .nw-board,
+:root[data-density='compact'] .nw-week {
+  --board-gap: 0.375rem;
+}
+
+/* Week. Days with work are wide, empty ones step back, and the undated tasks stay in reach. */
+.nw-week {
+  --board-gap: 0.5rem;
+
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: 1rem 1.25rem 0;
+  overflow-x: auto;
+}
+.nw-week .nw-column {
+  grid-row: 1 / -1;
+}
+.nw-week .nw-column[data-column='late'],
+.nw-week .nw-column[data-column='none'] {
+  position: sticky;
+  left: 0;
+  z-index: 10;
+  grid-column: 1;
+  box-shadow: 0.5rem 0 0 var(--background);
+}
+@media (width >= 48rem) {
+  .nw-week[data-late] {
+    grid-template-rows: fit-content(50%) minmax(0, 1fr);
+  }
+  .nw-week .nw-column[data-column='late'] {
+    grid-row: 1;
+    border-radius: var(--radius-xl);
+  }
+  .nw-week[data-late] .nw-column[data-column='none'] {
+    grid-row: 2;
+  }
+}
+@media (width < 48rem) {
+  .nw-week {
+    display: block;
+    overflow-y: auto;
+    padding-inline: 1rem;
+  }
+  .nw-week .nw-column {
+    position: static;
+    margin-bottom: 0.5rem;
+    overflow: visible;
+    padding-bottom: 0.5rem;
+    border-radius: var(--radius-xl);
+  }
+  .nw-week .nw-column-header {
+    position: static;
+  }
+}
+
+/* What enters. Everything that people do all day changes at once. */
+@media (prefers-reduced-motion: no-preference) {
+  .nw-panel {
+    transition:
+      opacity var(--duration-base) var(--ease-out),
+      translate var(--duration-base) var(--ease-out);
+    @starting-style {
+      opacity: 0;
+      translate: 12px 0;
+    }
+  }
+  /* A group that opens. Its rows are there at once, and only their arrival is softened. */
+  .nw-fold {
+    transition:
+      opacity var(--duration-base) var(--ease-out),
+      translate var(--duration-base) var(--ease-out);
+    @starting-style {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
+}
