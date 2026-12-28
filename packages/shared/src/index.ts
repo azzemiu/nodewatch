@@ -14,3 +14,32 @@ export type {
 } from './auth.js';
 export type { ErrorResponse, FieldError } from './errors.js';
 export type { HealthResponse, ReadinessResponse } from './health.js';
+export type {
+  AnswerInvitationRequest,
+  CreateInvitationRequest,
+  InvitableRole,
+  InvitationDelivery,
+  InvitationListResponse,
+  InvitationPreviewRequest,
+  InvitationPreviewResponse,
+  InvitationResponse,
+  InvitationStatus,
+  ReceivedInvitationResponse,
+} from './invitations.js';
+export type {
+  ChangeMemberRoleRequest,
+  CreateWorkspaceRequest,
+  DeletedWorkspaceResponse,
+  DeleteWorkspaceRequest,
+  MemberListResponse,
+  MemberResponse,
+  MemberRoleChangeResponse,
+  RestoreWorkspaceRequest,
+  TransferOwnershipRequest,
+  UnassignedWork,
+  UpdateWorkspaceRequest,
+  WorkspaceConfirmation,
+  WorkspacePermission,
+  WorkspaceResponse,
+  WorkspaceRole,
+} from './workspaces.js';
