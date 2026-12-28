@@ -14,6 +14,8 @@ const BY_CODE: Record<string, string> = {
   INVALID_CURRENT_PASSWORD: 'The current password is incorrect.',
   PASSWORD_UNCHANGED: 'The new password must be different from the current one.',
   EMAIL_NOT_VERIFIED: 'Verify your email address first.',
+  WORKSPACE_NOT_FOUND: 'You do not have access to this workspace, or it was deleted.',
+  PERMISSION_DENIED: 'Your role in this workspace does not allow this.',
   CSRF_REJECTED: 'The request was rejected for security reasons. Reload the page and try again.',
   SESSION_NOT_FOUND: 'This session has already ended.',
   DATABASE_UNAVAILABLE: 'The service is temporarily unavailable. Try again in a moment.',

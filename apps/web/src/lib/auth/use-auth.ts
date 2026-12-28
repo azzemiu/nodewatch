@@ -49,13 +49,19 @@ function currentUserOptions(session: AuthSession, userId: string | undefined) {
   });
 }
 
-/** The profile of the signed-in user. `refetch` updates it. No data without a user. */
-export function useCurrentUser() {
+/**
+ * The profile of the signed-in user. `refetch` updates it. No data without a user.
+ *
+ * With `sharesRecent`, a component accepts an answer of the last seconds. This is for pages that
+ * open right after another one has asked, where a second request would tell nothing new.
+ */
+export function useCurrentUser({ sharesRecent = false } = {}) {
   const session = useAuthSession();
   const auth = useAuth();
-  return useQuery(
-    currentUserOptions(session, auth.status === 'authenticated' ? auth.userId : undefined),
-  );
+  return useQuery({
+    ...currentUserOptions(session, auth.status === 'authenticated' ? auth.userId : undefined),
+    ...(sharesRecent && { staleTime: 5_000 }),
+  });
 }
 
 /** Undefined until the profile is loaded, and without a user. */

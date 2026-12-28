@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useEffect } from 'react';
 import type { AuthSession } from '@/lib/auth/auth-session';
 import { AuthContext } from '@/lib/auth/use-auth';
+import { forgetLastWorkspace } from '@/lib/workspaces/last-workspace';
 
 interface AuthProviderProps {
   session: AuthSession;
@@ -17,6 +18,9 @@ export function AuthProvider({ session, children }: AuthProviderProps) {
   useEffect(
     () =>
       session.onEnd(() => {
+        // Still the state from before.
+        const state = session.getState();
+        if (state.status === 'authenticated') forgetLastWorkspace(state.userId);
         queryClient.removeQueries({ predicate: ({ meta }) => meta?.['isPublic'] !== true });
         queryClient.getMutationCache().clear();
       }),
