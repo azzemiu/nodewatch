@@ -28,7 +28,9 @@ test('somebody registers, gets an email and signs in', async ({ page }) => {
   await link(page, 'Go to sign in').click();
   await enterCredentials(page, sam);
   await expectSignedIn(page, sam);
-  await expect(page.getByText('Not verified', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Verify your email address first' }),
+  ).toBeVisible();
 });
 
 test('mistakes are explained at their fields and never sent', async ({ page, authRequests }) => {

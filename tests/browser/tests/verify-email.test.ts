@@ -13,6 +13,7 @@ test('a link verifies once and only after a click, and other tabs notice', async
 }) => {
   const ann = await createAccount('Ann');
   await signIn(page, ann);
+  await page.goto('/app/account');
   await expect(page.getByText('Not verified', { exact: true })).toBeVisible();
 
   const address = await receiveLink(ann.email, 'verify-email');

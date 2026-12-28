@@ -63,7 +63,10 @@ test('an unknown address gets the same answer and no email', async ({ page }) =>
     await field(page, 'Email address').fill(email);
     await button(page, 'Send reset link').click();
     await expectTitle(page, 'Check your email');
-    answers.push((await page.getByRole('main').innerText()).replace(email, 'ADDRESS'));
+    const answer = await page.getByRole('main').innerText();
+    // The seconds until another email run on while the test reads them.
+    expect(answer).toMatch(/in (60|5\d) s/);
+    answers.push(answer.replace(email, 'ADDRESS').replace(/in \d+ s/, 'in N s'));
   }
   expect(answers[1]).toBe(answers[0]);
   // The first one would have arrived by now.

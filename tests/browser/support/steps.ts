@@ -14,6 +14,7 @@ export const field = (page: Page, label: string) => page.getByLabel(label, { exa
 export const expectTitle = (page: Page, name: string) =>
   expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
 
+/** The page for people without a workspace, where new accounts arrive. */
 export const expectSignedIn = (page: Page, { firstName }: Account) =>
   expectTitle(page, `Welcome, ${firstName}`);
 
@@ -32,6 +33,28 @@ export async function signIn(page: Page, account: Account): Promise<void> {
   await page.goto('/login');
   await enterCredentials(page, account);
   await expectSignedIn(page, account);
+}
+
+export const switcher = (page: Page) =>
+  page.getByRole('button', { name: /, (switch workspace|workspaces)$/ });
+
+/** Signs in somebody who has a workspace. */
+export async function signInTo(page: Page, account: Account, path = '/app'): Promise<void> {
+  await page.goto(path);
+  await enterCredentials(page, account);
+  await expect(switcher(page)).toBeVisible();
+}
+
+/** With the menu of the account, which is there on all pages except on phones. */
+export async function signOut(page: Page): Promise<void> {
+  await page.getByRole('button', { name: /, account$/ }).click();
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
+}
+
+export async function switchTo(page: Page, name: string): Promise<void> {
+  await switcher(page).click();
+  const panel = page.getByRole('dialog', { name: 'Workspaces' });
+  await panel.getByRole('link', { name: new RegExp(`^${name}\\b`) }).click();
 }
 
 export async function fillInRegistration(

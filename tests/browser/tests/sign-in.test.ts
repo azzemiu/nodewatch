@@ -1,7 +1,6 @@
 import { createAccount, inventPerson } from '../support/accounts.js';
 import { inventPassword } from '../support/secrets.js';
 import {
-  button,
   enterCredentials,
   expectSignedIn,
   expectTitle,
@@ -9,6 +8,7 @@ import {
   link,
   SIGN_IN_TITLE,
   signIn,
+  signOut,
   START_TITLE,
 } from '../support/steps.js';
 import { expect, test } from '../support/test.js';
@@ -30,7 +30,7 @@ test('a session lasts until signing out, and leaves nothing behind', async ({ pa
   );
   expect(stored).not.toMatch(/eyJ|@example/);
 
-  await button(page, 'Sign out').click();
+  await signOut(page);
   await expectTitle(page, SIGN_IN_TITLE);
   await expect(page.getByText('You have signed out.')).toBeVisible();
   expect((await context.cookies()).map(({ value }) => value).join('')).toBe('');
@@ -61,7 +61,7 @@ test('a protected page asks for signing in and then opens', async ({ page }) => 
   await expect(page).toHaveURL('/login?returnTo=%2Fapp');
   await enterCredentials(page, ann);
   await expectSignedIn(page, ann);
-  await expect(page).toHaveURL('/app');
+  await expect(page).toHaveURL('/app/start');
 });
 
 test('signed-in users skip the forms, and never leave the application', async ({ page }) => {
@@ -76,7 +76,7 @@ test('signed-in users skip the forms, and never leave the application', async ({
   ]) {
     await page.goto(path);
     await expectSignedIn(page, ann);
-    await expect(page).toHaveURL('/app');
+    await expect(page).toHaveURL('/app/start');
   }
   await page.goto('/login?returnTo=%2Fstatus');
   await expect(page).toHaveURL('/status');

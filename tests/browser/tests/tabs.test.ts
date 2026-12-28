@@ -1,11 +1,11 @@
 import { createAccount } from '../support/accounts.js';
 import {
-  button,
   enterCredentials,
   expectSignedIn,
   expectTitle,
   SIGN_IN_TITLE,
   signIn,
+  signOut,
 } from '../support/steps.js';
 import { expect, test } from '../support/test.js';
 
@@ -25,7 +25,7 @@ test('tabs share one session, sign out together and follow another account', asy
     await Promise.all(tabs.map((tab) => expectSignedIn(tab, ann)));
   }
 
-  await button(page, 'Sign out').click();
+  await signOut(page);
   for (const tab of tabs) {
     await expectTitle(tab, SIGN_IN_TITLE);
     await expect(tab.getByText(ann.email)).toHaveCount(0);
@@ -56,7 +56,7 @@ test('a session that ended elsewhere shows nothing private when the tab opens ag
   const elsewhere = await thief.newPage();
   await elsewhere.goto('/app');
   await expectSignedIn(elsewhere, ann);
-  await button(elsewhere, 'Sign out').click();
+  await signOut(elsewhere);
   await expectTitle(elsewhere, SIGN_IN_TITLE);
 
   await page.reload();
