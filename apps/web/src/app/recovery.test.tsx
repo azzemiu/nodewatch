@@ -181,6 +181,8 @@ test('the result keeps the pause and takes requests for another email', async ()
   click('Resend reset link');
   expect(server.count(FORGOT)).toBe(1);
   await pass(61_000);
+  // React can show the new state a moment after the clock has moved.
+  await waitFor(() => expect(button('Resend reset link').getAttribute('aria-disabled')).toBeNull());
   click('Resend reset link');
   await shown(/If this address has an account, we’ll send a new link/);
   expect(server.count(FORGOT)).toBe(2);
@@ -249,7 +251,7 @@ test.each([
     await shown('Too many attempts. Try again in 2 minutes.');
     await pass(121_000);
     const message = screen.getByText(/Too many attempts/).closest('[data-open]');
-    expect(message?.getAttribute('data-open')).toBe('false');
+    await waitFor(() => expect(message?.getAttribute('data-open')).toBe('false'));
     expect(button(label).getAttribute('aria-disabled')).toBeNull();
     fireEvent.submit(form);
     await waitFor(() => expect(server.count(name)).toBe(2));
