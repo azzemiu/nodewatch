@@ -2,6 +2,15 @@ import { useLayoutEffect, useRef } from 'react';
 import { NavigationType, useLocation, useNavigationType } from 'react-router';
 
 /**
+ * Somebody can open a menu while the next page is still on its way. Taking the focus out of it
+ * would close it in the moment in which they choose something.
+ */
+const isInOpenMenu = () =>
+  Boolean(
+    document.activeElement?.closest('[data-state="open"]:is([role="dialog"], [role="menu"])'),
+  );
+
+/**
  * Moves the focus to a new page, or to the section that a link names, so that screen readers
  * and the keyboard continue there. Sections need `tabIndex={-1}`, and so does the element that
  * gets the returned reference. Each layout uses this once.
@@ -29,7 +38,8 @@ export function useFocusOnNavigation() {
     if (section) {
       section.focus({ preventScroll: true });
       if (before.key === key) section.scrollIntoView();
-    } else if (before.pathname !== pathname) main.current?.focus({ preventScroll: true });
+    } else if (before.pathname !== pathname && !isInOpenMenu())
+      main.current?.focus({ preventScroll: true });
   }, [pathname, hash, key, isArrival]);
   return main;
 }

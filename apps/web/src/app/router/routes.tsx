@@ -117,7 +117,7 @@ export const routes: RouteObject[] = [
         ],
       },
       {
-        lazy: async () => ({ Component: (await import('@/layouts/app-layout')).AppLayout }),
+        lazy: async () => ({ Component: (await import('@/layouts/app/app-layout')).AppLayout }),
         children: [
           {
             errorElement: <RouteError />,
@@ -125,7 +125,52 @@ export const routes: RouteObject[] = [
             children: [
               {
                 path: 'app',
-                lazy: async () => ({ Component: (await import('@/pages/app-page')).AppPage }),
+                lazy: async () => ({
+                  Component: (await import('@/pages/app-entry-page')).AppEntryPage,
+                }),
+              },
+              {
+                path: 'app/start',
+                lazy: async () => ({ Component: (await import('@/pages/start-page')).StartPage }),
+              },
+              {
+                path: 'app/workspaces',
+                lazy: async () => ({
+                  Component: (await import('@/pages/workspaces-page')).WorkspacesPage,
+                }),
+              },
+              {
+                path: 'app/workspaces/new',
+                lazy: async () => ({
+                  Component: (await import('@/pages/new-workspace-page')).NewWorkspacePage,
+                }),
+              },
+              {
+                path: 'app/account',
+                lazy: async () => ({
+                  Component: (await import('@/pages/account-page')).AccountPage,
+                }),
+              },
+              {
+                path: 'w/:workspaceId',
+                lazy: async () => ({
+                  Component: (await import('@/layouts/workspace-layout')).WorkspaceLayout,
+                }),
+                children: [
+                  {
+                    // For errors in a page. Its workspace stays open.
+                    errorElement: <RouteError />,
+                    children: [
+                      {
+                        index: true,
+                        lazy: async () => ({
+                          Component: (await import('@/pages/overview-page')).OverviewPage,
+                        }),
+                      },
+                      { path: '*', element: <NotFoundPage /> },
+                    ],
+                  },
+                ],
               },
             ],
           },

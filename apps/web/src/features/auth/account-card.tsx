@@ -1,6 +1,5 @@
-import './auth.css';
 import type { UserProfile } from '@nodewatch/shared';
-import { type ReactNode, useCallback, useEffect } from 'react';
+import { type ReactNode, useCallback } from 'react';
 import { StatusBadge } from '@/components/shared/status';
 import { ErrorState, LoadingState } from '@/components/shared/states';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -8,9 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth, useAuthSession, useCurrentUser } from '@/lib/auth/use-auth';
 import { describeError } from '@/lib/describe-error';
-import { EmailRequestForm } from './email-request-form';
+import { UnverifiedEmail } from './unverified-email';
 import { useSignOut } from './use-account-actions';
-import { useVerificationRequest } from './use-email-request';
 
 /** As high as most profiles, so that little moves when one arrives. */
 const PLACE = 'min-h-55 border-y';
@@ -40,28 +38,14 @@ function EmailStatus({ user, onRefresh }: ProfileProps) {
           {isVerified ? 'Verified' : 'Not verified'}
         </StatusBadge>
       </div>
-      {!isVerified && <Unverified email={user.email} onRefresh={onRefresh} />}
-    </>
-  );
-}
-
-function Unverified({ email, onRefresh }: { email: string; onRefresh: () => void }) {
-  const resend = useVerificationRequest();
-
-  // The query notices only when the tab was hidden. With two windows next to each other, the
-  // page stays visible while the link is opened.
-  useEffect(() => {
-    window.addEventListener('focus', onRefresh);
-    return () => window.removeEventListener('focus', onRefresh);
-  }, [onRefresh]);
-
-  return (
-    <>
-      <p className="type-small mt-2 text-muted-foreground">
-        Open the link in the email from us to show that this address is yours. Creating and joining
-        workspaces will need it.
-      </p>
-      <EmailRequestForm {...resend} email={email} className="mt-4 max-w-80" />
+      {!isVerified && (
+        <div className="mt-2">
+          <UnverifiedEmail email={user.email} onRefresh={onRefresh}>
+            Open the link in the email from us to show that this address is yours. You need it to
+            create a workspace.
+          </UnverifiedEmail>
+        </div>
+      )}
     </>
   );
 }
@@ -101,7 +85,7 @@ export function AccountCard() {
     <Card>
       <CardHeader>
         <CardTitle asChild>
-          <h2>Your account</h2>
+          <h2>Profile</h2>
         </CardTitle>
       </CardHeader>
       <CardContent>

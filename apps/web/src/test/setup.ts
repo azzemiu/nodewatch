@@ -5,6 +5,7 @@ import { afterEach, beforeEach, vi } from 'vitest';
 beforeEach(() => {
   systemTheme = 'light';
   isMotionReduced = false;
+  viewportWidth = 1440;
   window.matchMedia = matchMedia;
   observers.clear();
   window.IntersectionObserver = FakeIntersectionObserver as never;
@@ -16,16 +17,20 @@ afterEach(() => {
   vi.useRealTimers();
   localStorage.clear();
   document.documentElement.className = '';
+  delete document.documentElement.dataset['density'];
 });
 
 let systemTheme: 'light' | 'dark' = 'light';
 let isMotionReduced = false;
+let viewportWidth = 1440;
 const listeners = new Set<() => void>();
 
 const matchMedia = (media: string) =>
   ({
     media,
     get matches() {
+      const maxWidth = /max-width: ([\d.]+)rem/.exec(media)?.[1];
+      if (maxWidth) return viewportWidth <= Number(maxWidth) * 16;
       return media.includes('prefers-reduced-motion') ? isMotionReduced : systemTheme === 'dark';
     },
     addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
@@ -35,6 +40,12 @@ const matchMedia = (media: string) =>
 /** Simulates the theme setting of the operating system. */
 export function setSystemTheme(theme: 'light' | 'dark'): void {
   systemTheme = theme;
+  for (const listener of listeners) listener();
+}
+
+/** Simulates a window of this width, for what `useMedia` decides. There is still no layout. */
+export function setViewportWidth(pixels: number): void {
+  viewportWidth = pixels;
   for (const listener of listeners) listener();
 }
 

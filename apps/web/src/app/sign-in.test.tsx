@@ -25,9 +25,11 @@ beforeAll(() =>
   Promise.all([
     import('@/pages/landing-page'),
     import('@/pages/login-page'),
-    import('@/pages/app-page'),
+    import('@/pages/app-entry-page'),
+    import('@/pages/start-page'),
+    import('@/pages/account-page'),
     import('@/layouts/auth-layout'),
-    import('@/layouts/app-layout'),
+    import('@/layouts/app/app-layout'),
     import('@/layouts/start-menu'),
   ]),
 );
@@ -68,6 +70,7 @@ const signInTitle = () => title('Sign in to Nodewatch');
 const email = () => screen.getByLabelText<HTMLInputElement>('Email address');
 const password = () => screen.getByLabelText<HTMLInputElement>('Password');
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+const accountTitle = () => title('Your account');
 
 function signIn(secret = PASSWORD, address = EMAIL) {
   fireEvent.change(email(), { target: { value: address } });
@@ -94,18 +97,14 @@ test('the page starts empty and offers only what works', async () => {
   expect(document.body.textContent).not.toMatch(/preview/i);
 });
 
-test('signing in leads to the account, and the credentials stay nowhere', async () => {
+test('signing in leads into the application, and the credentials stay nowhere', async () => {
   const { address, router } = open('/login');
   await signInTitle();
   signIn();
   await title('Welcome, alex');
-  expect(address()).toBe('/app');
+  expect(address()).toBe('/app/start');
   expect(server.last(LOGIN).body).toEqual({ email: EMAIL, password: PASSWORD });
-  screen.getByText('alex Morgan');
-  screen.getByText(EMAIL);
-  screen.getByText('Not verified');
-  screen.getByText(/dashboard is still under development/);
-  expect(document.title).toBe('Your account · Nodewatch');
+  expect(document.title).toBe('Get started · Nodewatch');
   // Screen readers and the keyboard continue on the new page.
   expect(document.activeElement).toBe(screen.getByRole('main'));
 
@@ -114,12 +113,21 @@ test('signing in leads to the account, and the credentials stay nowhere', async 
   expect(stored).not.toMatch(/Ünicode|header\.|alex@/);
 });
 
-test('a verified address is shown as verified', async () => {
-  for (const user of server.users.values()) user.emailVerifiedAt = '2026-01-01T12:00:00.000Z';
+test('the account page shows the profile', async () => {
   server.rememberUser();
-  open('/app');
+  open('/app/account');
+  await accountTitle();
+  await screen.findByText(EMAIL);
+  screen.getByText('Not verified');
+  expect(document.title).toBe('Your account · Nodewatch');
+});
+
+test('a verified address is shown as verified', async () => {
+  server.verifyAll();
+  server.rememberUser();
+  open('/app/account');
   await screen.findByText('Verified');
-  expect(screen.queryByText(/You can sign in without it/)).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Resend verification email' })).toBeNull();
 });
 
 test('wrong credentials keep the page, and another attempt works', async () => {
@@ -209,14 +217,14 @@ test('a slow answer is sent for once and can arrive after the page was left', as
 // Access
 
 test('without a session, the application leads to the form and back', async () => {
-  const { address, headings } = open('/app?view=1#profile');
+  const { address, headings } = open('/app/account?view=1#appearance');
   await signInTitle();
-  expect(address()).toBe('/login?returnTo=%2Fapp%3Fview%3D1%23profile');
+  expect(address()).toBe('/login?returnTo=%2Fapp%2Faccount%3Fview%3D1%23appearance');
   expect([...headings]).toEqual(['Sign in to Nodewatch']);
   expect(server.count('GET /auth/me')).toBe(0);
   signIn();
-  await title('Welcome, alex');
-  expect(address()).toBe('/app?view=1#profile');
+  await accountTitle();
+  expect(address()).toBe('/app/account?view=1#appearance');
 });
 
 test.each(['https://evil.example/app', '//evil.example', '/\\evil.example', 'javascript:alert(1)'])(
@@ -226,7 +234,7 @@ test.each(['https://evil.example/app', '//evil.example', '/\\evil.example', 'jav
     await signInTitle();
     signIn();
     await title('Welcome, alex');
-    expect(address()).toBe('/app');
+    expect(address()).toBe('/app/start');
   },
 );
 
@@ -234,7 +242,7 @@ test('reloading keeps the user signed in, without showing the form', async () =>
   server.rememberUser();
   const { address, headings } = open('/app');
   await title('Welcome, alex');
-  expect(address()).toBe('/app');
+  expect(address()).toBe('/app/start');
   expect([...headings]).not.toContain('Sign in to Nodewatch');
   expect(server.count(REFRESH)).toBe(1);
 });
@@ -245,7 +253,7 @@ test.each(['/login', '/login?returnTo=%2Flogin'])(
     server.rememberUser();
     const { address, headings } = open(path);
     await title('Welcome, alex');
-    expect(address()).toBe('/app');
+    expect(address()).toBe('/app/start');
     expect([...headings]).not.toContain('Sign in to Nodewatch');
   },
 );
@@ -270,19 +278,19 @@ test('the form can be used when the session could not be checked', async () => {
 
 test('a session that ended elsewhere leads to the form with the reason', async () => {
   const session = server.rememberUser();
-  const { address } = open('/app');
-  await title('Welcome, alex');
+  const { address } = open('/app/account');
+  await accountTitle();
   session.isActive = false;
   fireEvent(window, new Event('visibilitychange'));
   await signInTitle();
   screen.getByText('Your session has ended. Sign in again.');
-  expect(address()).toBe('/login?returnTo=%2Fapp');
+  expect(address()).toBe('/login?returnTo=%2Fapp%2Faccount');
 });
 
 test('a page that the browser brings back is checked again', async () => {
   const session = server.rememberUser();
-  open('/app');
-  await title('Welcome, alex');
+  open('/app/account');
+  await accountTitle();
   session.isActive = false;
   fireEvent(window, Object.assign(new Event('pageshow'), { persisted: true }));
   await signInTitle();
@@ -294,7 +302,7 @@ test('a page that the browser brings back is checked again', async () => {
 test('a profile that could not be loaded can be repeated, and signing out still works', async () => {
   server.rememberUser();
   server.plan('GET /auth/me', internal, internal);
-  open('/app');
+  open('/app/account');
   await screen.findByText('Your profile could not be loaded');
   screen.getByRole('button', { name: 'Sign out' });
   click('Try again');
@@ -303,15 +311,15 @@ test('a profile that could not be loaded can be repeated, and signing out still 
     expect(screen.getByRole('button', { name: 'Try again' }).ariaBusy).not.toBe('true'),
   );
   click('Try again');
-  await title('Welcome, alex');
+  await screen.findByText(EMAIL);
 });
 
 // Signing out
 
 test('signing out ends the session and removes everything of the user', async () => {
   const session = server.rememberUser();
-  const { address, router } = open('/status', '/app');
-  await title('Welcome, alex');
+  const { address, router } = open('/status', '/app/account');
+  await accountTitle();
   click('Sign out');
   await signInTitle();
   screen.getByText('You have signed out.');
@@ -331,14 +339,14 @@ test('signing out ends the session and removes everything of the user', async ()
 
 test('when signing out fails, the page says that the user is still signed in', async () => {
   const session = server.rememberUser();
-  const { address } = open('/app');
-  await title('Welcome, alex');
+  const { address } = open('/app/account');
+  await accountTitle();
   server.plan(LOGOUT, refuse);
   click('Sign out');
   const message = await screen.findByText('Signing out was not confirmed');
   const alert = message.closest('[role=alert]');
   expect(alert?.textContent).toContain('treat this browser as signed in');
-  expect(address()).toBe('/app');
+  expect(address()).toBe('/app/account');
   expect(session.isActive).toBe(true);
   click('Sign out');
   await signInTitle();
@@ -373,7 +381,7 @@ test('the start page leads to the form and never asks for a session', async () =
   fireEvent.click(link);
   // The browser remembers the user, which only the form finds out.
   await title('Welcome, alex');
-  expect(address()).toBe('/app');
+  expect(address()).toBe('/app/start');
 });
 
 test('the start page offers the application to users it already knows', async () => {

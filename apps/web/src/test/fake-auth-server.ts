@@ -1,4 +1,10 @@
-import type { SessionResponse, UserProfile } from '@nodewatch/shared';
+import type {
+  SessionResponse,
+  UserProfile,
+  WorkspacePermission,
+  WorkspaceResponse,
+  WorkspaceRole,
+} from '@nodewatch/shared';
 import { errorBody, json, mockFetch } from './mock-api';
 
 export const PASSWORD = '  spaces and Ünicode stay  ';
@@ -13,6 +19,25 @@ interface FakeSession {
   userId: string;
   isActive: boolean;
 }
+
+interface FakeWorkspace {
+  id: string;
+  name: string;
+  /** By the ID of the user. */
+  roles: Map<string, WorkspaceRole>;
+}
+
+/** Shorter than the real ones. The application must show what it gets, and not what it expects. */
+const PERMISSIONS: Record<WorkspaceRole, WorkspacePermission[]> = {
+  OWNER: ['workspace:view', 'members:manage', 'workspace:delete'],
+  ADMIN: ['workspace:view', 'members:manage'],
+  MEMBER: ['workspace:view', 'tasks:write'],
+  VIEWER: ['workspace:view'],
+};
+
+/** An ID that says which workspace of a test it belongs to. */
+export const workspaceId = (number: number) =>
+  `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`;
 
 export function apiError(statusCode: number, code: string, headers?: Record<string, string>) {
   return json(errorBody({ statusCode, code }), statusCode, headers);
@@ -37,6 +62,7 @@ export class FakeAuthServer {
   /** The users of links in emails, which work once. The token `valid` always works. */
   readonly linkOwners = new Map<string, string>();
   readonly sessions: FakeSession[] = [];
+  readonly workspaces: FakeWorkspace[] = [];
   cookie: string | undefined;
   reusedTokens = 0;
   readonly requests: { name: string; init: RequestInit }[] = [];
@@ -63,6 +89,18 @@ export class FakeAuthServer {
     if (!init) throw new Error(`No request ${name}`);
     const body: unknown = typeof init.body === 'string' ? JSON.parse(init.body) : undefined;
     return { headers: init.headers as Record<string, string>, init, body };
+  }
+
+  /** Adds a workspace with one member. */
+  addWorkspace(name: string, role: WorkspaceRole = 'OWNER', userId = 'alex'): FakeWorkspace {
+    const id = workspaceId(this.workspaces.length + 1);
+    const workspace = { id, name, roles: new Map([[userId, role]]) };
+    this.workspaces.push(workspace);
+    return workspace;
+  }
+
+  verifyAll(): void {
+    for (const user of this.users.values()) user.emailVerifiedAt = TIME;
   }
 
   /** Signs in without a request of the application, as on an earlier visit. */
@@ -171,10 +209,11 @@ export class FakeAuthServer {
     if (!access?.session.isActive || access.expiresAt <= Date.now()) {
       return apiError(401, 'UNAUTHORIZED');
     }
-    return this.routeProtected(name, access.session);
+    return this.routeProtected(name, access.session, body as { name?: string });
   }
 
-  private routeProtected(name: string, session: FakeSession): Response {
+  private routeProtected(name: string, session: FakeSession, body: { name?: string }): Response {
+    if (name.includes(' /workspaces')) return this.routeWorkspaces(name, session, body);
     if (name === 'GET /auth/me') return json(this.profile(session));
     if (name === 'GET /auth/sessions') return json(this.list(session));
     if (name === 'POST /auth/logout-all' || name === 'POST /auth/change-password') {
@@ -192,6 +231,27 @@ export class FakeAuthServer {
       return new Response(null, { status: 204 });
     }
     return json({ owner: session.userId });
+  }
+
+  private routeWorkspaces(name: string, session: FakeSession, body: { name?: string }): Response {
+    const { userId } = session;
+    const describe = ({ id, name, roles }: FakeWorkspace): WorkspaceResponse[] => {
+      const role = roles.get(userId);
+      const dates = { createdAt: TIME, updatedAt: TIME };
+      return role ? [{ id, name, role, permissions: PERMISSIONS[role], ...dates }] : [];
+    };
+    if (name === 'GET /workspaces') {
+      const sorted = this.workspaces.toSorted((a, b) => a.name.localeCompare(b.name));
+      return json(sorted.flatMap(describe));
+    }
+    if (name === 'POST /workspaces') {
+      if (!this.profile(session).emailVerifiedAt) return apiError(403, 'EMAIL_NOT_VERIFIED');
+      const created = this.addWorkspace(body.name ?? '', 'OWNER', userId);
+      return json(describe(created)[0], 201);
+    }
+    const workspace = this.workspaces.find(({ id }) => name === `GET /workspaces/${id}`);
+    const [answer] = workspace ? describe(workspace) : [];
+    return answer ? json(answer) : apiError(404, 'WORKSPACE_NOT_FOUND');
   }
 
   private refresh(): Response {

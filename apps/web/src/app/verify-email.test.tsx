@@ -28,9 +28,11 @@ beforeAll(() =>
     import('@/pages/verify-email-page'),
     import('@/pages/register-page'),
     import('@/pages/login-page'),
-    import('@/pages/app-page'),
+    import('@/pages/app-entry-page'),
+    import('@/pages/start-page'),
+    import('@/pages/account-page'),
     import('@/layouts/auth-layout'),
-    import('@/layouts/app-layout'),
+    import('@/layouts/app/app-layout'),
   ]),
 );
 beforeEach(() => {
@@ -251,7 +253,7 @@ test('when only the answer is lost, another attempt says what may have happened'
   screen.getByText('Used it before? Then you’re verified.');
   fireEvent.click(screen.getByRole('link', { name: 'Open Nodewatch' }));
   await title('Welcome, alex');
-  await screen.findByText('Verified');
+  await screen.findByLabelText('Workspace name');
 });
 
 test('after too many attempts, the button waits as long as the API says', async () => {
@@ -302,7 +304,7 @@ test('a signed-in user continues to a profile that is up to date', async () => {
   expect(server.count(PROFILE)).toBe(2);
   fireEvent.click(screen.getByRole('link', { name: 'Continue to Nodewatch' }));
   await title('Welcome, alex');
-  screen.getByText('Verified');
+  screen.getByLabelText('Workspace name');
   expect(screen.queryByRole('button', { name: /Resend/ })).toBeNull();
 });
 
@@ -319,7 +321,7 @@ test('a link of another account changes neither the session nor its profile', as
   expect(session.isActive).toBe(true);
   fireEvent.click(screen.getByRole('link', { name: 'Continue to Nodewatch' }));
   await title('Welcome, robin');
-  screen.getByText('Not verified');
+  screen.getByRole('heading', { name: 'Verify your email address first' });
 });
 
 test.each([
@@ -335,9 +337,9 @@ test.each([
   ['its window is used again', () => window.dispatchEvent(new Event('focus'))],
 ])('a tab that was open notices the verification when %s', async (_name, comeBack) => {
   server.rememberUser();
-  open('/app');
-  await title('Welcome, alex');
-  screen.getByText('Not verified');
+  open('/app/account');
+  await title('Your account');
+  await screen.findByText('Not verified');
   server.users.get('alex@example.com')!.emailVerifiedAt = '2026-01-01T12:00:00.000Z';
   const before = server.count(PROFILE);
   act(comeBack);
@@ -349,8 +351,9 @@ test.each([
 
 test('the account page requests an email for the own address only', async () => {
   server.rememberUser();
-  open('/app');
-  await title('Welcome, alex');
+  open('/app/account');
+  await title('Your account');
+  await screen.findByText('Not verified');
   expect(screen.queryByRole('textbox')).toBeNull();
   click('Resend verification email');
   await shown(ACCEPTED);

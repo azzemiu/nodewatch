@@ -31,9 +31,11 @@ beforeAll(() =>
     import('@/pages/forgot-password-page'),
     import('@/pages/reset-password-page'),
     import('@/pages/login-page'),
-    import('@/pages/app-page'),
+    import('@/pages/app-entry-page'),
+    import('@/pages/start-page'),
+    import('@/pages/account-page'),
     import('@/layouts/auth-layout'),
-    import('@/layouts/app-layout'),
+    import('@/layouts/app/app-layout'),
   ]),
 );
 beforeEach(() => {
@@ -505,7 +507,7 @@ test('an open page of the same account leads to signing in', async () => {
   await act(() => otherTab.revalidate());
   await title('Sign in to Nodewatch');
   screen.getByText('Your session has ended. Sign in again.');
-  expect(address()).toBe('/login?returnTo=%2Fapp');
+  expect(address()).toBe('/login?returnTo=%2Fapp%2Fstart');
   expect(document.body.textContent).not.toMatch(/alex/i);
 });
 

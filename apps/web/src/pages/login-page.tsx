@@ -21,7 +21,7 @@ export function LoginPage() {
 
   // The next page is then ready when the API answers. Without it, the router loads it later.
   useEffect(() => {
-    Promise.all([import('@/layouts/app-layout'), import('./app-page')]).catch(() => {});
+    Promise.all([import('@/layouts/app/app-layout'), import('./app-entry-page')]).catch(() => {});
   }, []);
 
   return (

@@ -24,9 +24,11 @@ beforeAll(() =>
     import('@/pages/landing-page'),
     import('@/pages/login-page'),
     import('@/pages/register-page'),
-    import('@/pages/app-page'),
+    import('@/pages/app-entry-page'),
+    import('@/pages/start-page'),
+    import('@/pages/account-page'),
     import('@/layouts/auth-layout'),
-    import('@/layouts/app-layout'),
+    import('@/layouts/app/app-layout'),
     import('@/layouts/start-menu'),
   ]),
 );
@@ -160,7 +162,7 @@ test('the new account can sign in before the address is verified', async () => {
   enter('Password', SECRET);
   fireEvent.submit(screen.getByRole('form', { name: 'Sign in' }));
   await title('Welcome, Zoë');
-  screen.getByText('Not verified');
+  screen.getByRole('heading', { name: 'Verify your email address first' });
 });
 
 // Checks
@@ -387,7 +389,7 @@ test('signed-in users are led to the application', async () => {
   server.rememberUser();
   const { address } = open('/register');
   await title('Welcome, alex');
-  expect(address()).toBe('/app');
+  expect(address()).toBe('/app/start');
 });
 
 test('the start page leads to the form without asking for a session', async () => {
