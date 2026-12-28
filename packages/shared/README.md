@@ -1,6 +1,6 @@
 # @nodewatch/shared
 
-Contracts exchanged between the web app, API and worker. It currently contains the types of the health and authentication endpoints and of error responses. The API's DTO classes implement them, so a difference is a compile error.
+Contracts exchanged between the web app, API and worker. It currently contains the types of the health, authentication and workspace endpoints and of error responses. The API's DTO classes implement them, so a difference is a compile error.
 
 WebSocket event types and common constants will follow with the features that need them.
 

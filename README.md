@@ -4,7 +4,7 @@ Infrastructure monitoring, incident response and team tasks in one workspace.
 
 Nodewatch is designed for IT teams that maintain services and equipment. When a service goes down, the team should see one incident, who owns the response, and what restored service last time. Engineers can also plan maintenance without reporting an outage.
 
-**Status** — Database design, executable constraints, the monorepo foundation and a local PostgreSQL environment are implemented. The NestJS API provides registration, email verification, sign-in, session management and password recovery, but no workspace or monitoring features. The web app has its technical foundation, a design system, session management, a landing page with interactive demonstrations, a system status page, pages for registration, email verification, sign-in and password recovery, and a temporary account page behind them, but no product features. The monitoring worker is planned.
+**Status** — Database design, executable constraints, the monorepo foundation and a local PostgreSQL environment are implemented. The NestJS API provides registration, email verification, sign-in, session management and password recovery, and manages workspaces with their members, roles, owners and invitations. Monitoring is not available yet. The web app has its technical foundation, a design system, session management, a landing page with interactive demonstrations, a system status page, pages for registration, email verification, sign-in and password recovery, and a temporary account page behind them, but no product features. The monitoring worker is planned.
 
 ## Objectives
 
@@ -16,15 +16,15 @@ Nodewatch is designed for IT teams that maintain services and equipment. When a 
 
 ## Technology stack
 
-| Area           | Technology                                   | Status                                        |
-| -------------- | -------------------------------------------- | --------------------------------------------- |
-| Database       | PostgreSQL, Prisma                           | Schema and migration implemented              |
-| Tooling        | npm workspaces, TypeScript, ESLint, Prettier | Implemented                                   |
-| Web            | React, Vite, Tailwind CSS, TanStack Query    | Public and account pages implemented          |
-| API            | NestJS, REST                                 | Authentication implemented, WebSocket planned |
-| Monitoring     | TypeScript worker                            | Planned                                       |
-| Infrastructure | Docker Compose                               | Local PostgreSQL and Mailpit implemented      |
-| Host agents    | Python                                       | Planned, after the MVP                        |
+| Area           | Technology                                   | Status                                                       |
+| -------------- | -------------------------------------------- | ------------------------------------------------------------ |
+| Database       | PostgreSQL, Prisma                           | Schema and migration implemented                             |
+| Tooling        | npm workspaces, TypeScript, ESLint, Prettier | Implemented                                                  |
+| Web            | React, Vite, Tailwind CSS, TanStack Query    | Public and account pages implemented                         |
+| API            | NestJS, REST                                 | Authentication and workspaces implemented, WebSocket planned |
+| Monitoring     | TypeScript worker                            | Planned                                                      |
+| Infrastructure | Docker Compose                               | Local PostgreSQL and Mailpit implemented                     |
+| Host agents    | Python                                       | Planned, after the MVP                                       |
 
 Nodewatch is a modular monolith. Redis, RabbitMQ and AI services are not in use and will be considered only when a measured need appears.
 
@@ -33,11 +33,11 @@ Nodewatch is a modular monolith. Redis, RabbitMQ and AI services are not in use 
 ```text
 apps/
   web/        React application (landing page, system status and account pages)
-  api/        NestJS API (foundation and authentication)
+  api/        NestJS API (authentication and workspaces)
   worker/     Monitoring worker (planned)
 packages/
   db/         Prisma schema, migrations, database client and tests
-  domain/     Business rules (planned)
+  domain/     Business rules (permissions of workspace roles)
   shared/     Contracts shared by web, API and worker
   config/     Shared TypeScript and ESLint configuration
 tests/
@@ -118,6 +118,7 @@ The messages that the API sends appear at `http://localhost:8025`. The [email gu
 
 - [Development guide](docs/development.md)
 - [Workspaces and roles](docs/workspaces.md)
+- [Workspace architecture](docs/workspace-architecture.md)
 - [Architecture and incident flow](docs/architecture.md)
 - [Backend](docs/backend.md)
 - [Frontend](docs/frontend.md)
@@ -136,8 +137,8 @@ The messages that the API sends appear at `http://localhost:8025`. The [email gu
 
 ## Roadmap
 
-1. API with sign-in, workspaces and membership checks
-2. Web app with the workspace switcher, equipment registry and Kanban board
+1. Pages for workspaces, members and invitations
+2. Web app with the equipment registry and Kanban board
 3. Scheduled HTTP checks
 4. Incident creation, ownership, notifications and confirmed recovery
 5. Live overview

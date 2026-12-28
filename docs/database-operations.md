@@ -63,21 +63,36 @@ Variables set in the shell take precedence over the file. A `DATABASE_URL` in th
 
 1. Edit `packages/db/prisma/schema.prisma`.
 2. Run `npm run db:migrate -- --name describe_the_change`. Prisma writes the SQL but does not apply it.
-3. Review the SQL. Add CHECK constraints by hand, and make sure that nothing unexpected is dropped.
+3. Review the SQL. Add CHECK constraints and triggers by hand, and make sure that nothing unexpected is dropped.
 4. If a custom rule changed, update `packages/db/scripts/constraints.mjs` and the constraint tests.
 5. Run `npm run db:deploy`, `npm run db:verify` and `npm run db:test:integration`.
 
 Do not use `prisma db push`. It skips the migration history and the custom SQL. If Prisma suggests a reset, stop and find the cause, because a reset deletes all data.
 
+### Existing workspaces
+
+The migration `20261228064200_workspace_foundation` stops with "Some workspaces do not have exactly one owner" when workspaces existed before owners did. This was possible only by writing to the database directly. The database stays unchanged. Only a person can decide who owns a workspace:
+
+1. List the members with `npm run db:studio` or pgAdmin, and choose one for each workspace.
+2. Set `role` of that membership to `OWNER`. The value exists, because the previous migration has added it.
+3. Tell Prisma that the failed migration left nothing behind, and deploy again:
+
+   ```powershell
+   npx --workspace @nodewatch/db prisma migrate resolve --rolled-back 20261228064200_workspace_foundation
+   npm run db:deploy
+   ```
+
+The migration also stops when a name is empty, longer than 60 characters or has spaces at the ends. Correct the name and continue with step 3.
+
 ## Integrity verification
 
-Prisma detects drift in tables, columns, keys and indexes, but not in CHECK constraints. `npm run db:verify` therefore runs three checks:
+Prisma detects drift in tables, columns, keys and indexes, but not in CHECK constraints and triggers. `npm run db:verify` therefore runs three checks:
 
 1. `prisma migrate status` finds pending or failed migrations.
 2. `prisma migrate diff` compares the database with the Prisma schema.
-3. `scripts/verify.mjs` compares every CHECK constraint and partial index with the expected definition, then tries to violate each rule.
+3. `scripts/verify.mjs` compares every CHECK constraint, partial index and trigger with the expected definition, then tries to violate each rule.
 
-The last step inserts temporary rows in one transaction and always rolls it back, so it is safe on a database with data. A CHECK constraint or partial index that is not listed in `scripts/constraints.mjs` is reported as well.
+The last step inserts temporary rows in one transaction and always rolls it back, so it is safe on a database with data. A CHECK constraint, partial index or trigger that is not listed in `scripts/constraints.mjs` is reported as well.
 
 The expected definitions use the text that PostgreSQL 17 prints. A new major version may print them differently.
 

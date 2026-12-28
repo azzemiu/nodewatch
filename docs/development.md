@@ -33,7 +33,7 @@ npm 11 may report that Prisma has install scripts not covered by `allowScripts`.
 | `npm run db:<command>`   | Manage the local database. See [database operations](database-operations.md#commands) |
 | `npm run mail:<command>` | Manage the local mail server. See [email](email.md#mailpit)                           |
 
-The [backend guide](backend.md#commands) lists the API commands, the [frontend guide](frontend.md#commands) those of the web app, and the [browser test guide](browser-tests.md) those for tests in browsers. `npm run lint` and `npm run typecheck` need the compiled database and shared packages. `npm run check` builds them first. Otherwise run `npm run build:packages` once after `npm ci`.
+The [backend guide](backend.md#commands) lists the API commands, the [frontend guide](frontend.md#commands) those of the web app, and the [browser test guide](browser-tests.md) those for tests in browsers. `npm run lint` and `npm run typecheck` need the compiled shared, domain and database packages. `npm run check` builds them first. Otherwise run `npm run build:packages` once after `npm ci`.
 
 To run a command in one workspace, or to add a dependency to it:
 

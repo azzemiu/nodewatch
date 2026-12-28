@@ -9,7 +9,7 @@ Users register with an email address and a password. Signing in starts a session
 
 Users can verify their address, recover a forgotten password and change a known one. The [email guide](email.md) describes the messages and their tokens.
 
-External identity providers and a second factor are not implemented. Neither is workspace access: a valid token proves who the user is, not what they may do. See [Workspaces and permissions](workspaces.md).
+External identity providers and a second factor are not implemented. A valid token proves who the user is, not what they may do in a workspace. The [backend guide](backend.md#protecting-endpoints-of-a-workspace) describes that check.
 
 ## Architecture
 
@@ -53,6 +53,8 @@ getExample(@CurrentUser() user: AuthenticatedUser) {
 
 `AuthenticatedUser` contains the account ID and the session ID. It has no role, because roles belong to a workspace and must be read from the database for each request.
 
+Run serious changes inside `ReauthenticationService.withPassword`, as [deleting a workspace](backend.md#deleting-and-transferring) does. It checks the password of the signed-in user again and keeps it from changing until the transaction ends.
+
 Add `@RequireVerifiedEmail()` to endpoints that need a verified address. It reads the database, so a verification takes effect at once.
 
 ## Endpoints
@@ -64,6 +66,7 @@ All paths start with `/api/v1/auth`.
 | `POST /register`            | None                           | 202     | Create an account and send a verification email      |
 | `POST /verify-email`        | Token from an email            | 200     | Verify the address                                   |
 | `POST /resend-verification` | None                           | 202     | Request another verification email                   |
+| `POST /confirm-email`       | Access token                   | 202     | Request a link that proves a verified address again  |
 | `POST /forgot-password`     | None                           | 202     | Request an email to reset the password               |
 | `POST /reset-password`      | Token from an email            | 200     | Set a new password and end all sessions              |
 | `POST /change-password`     | Access token, current password | 200     | Set a new password and end all sessions              |
@@ -86,7 +89,7 @@ Errors have the [standard format](backend.md#errors). These codes are specific t
 | 401    | `INVALID_CREDENTIALS`      | Unknown address or wrong password. The response does not say which    |
 | 401    | `INVALID_REFRESH_TOKEN`    | The user must sign in again                                           |
 | 403    | `CSRF_REJECTED`            | Untrusted origin or missing CSRF header                               |
-| 403    | `EMAIL_NOT_VERIFIED`       | The endpoint needs a verified address. No endpoint uses it yet        |
+| 403    | `EMAIL_NOT_VERIFIED`       | The endpoint needs a verified address                                 |
 | 404    | `SESSION_NOT_FOUND`        | The user has no active session with this ID                           |
 | 429    | `RATE_LIMITED`             | Too many attempts. `Retry-After` contains the seconds to wait         |
 
@@ -98,6 +101,8 @@ Errors have the [standard format](backend.md#errors). These codes are specific t
 - **Unknown accounts** cost the same hashing work at sign-in as existing ones, so the response time does not reveal them.
 
 Registration gives the same response for new and taken addresses, and never changes an existing account. The [email guide](email.md#privacy-of-accounts) explains this.
+
+`emailVerifiedAt` is the time of the first verification and never changes. `emailConfirmedAt` is the time of the latest one. It is empty for accounts that were verified before it existed, for which the first one counts. **A change of the address, once it exists, must reset both** and lock the account while it does.
 
 An account proves nothing about its address until it is verified. Someone can register an address that belongs to another person. The owner can take over the account with a password reset, which ends all sessions of the other person.
 
@@ -201,23 +206,24 @@ Behind a reverse proxy, set `API_TRUSTED_PROXY_HOPS` to the number of proxies. O
 
 `npm run api:setup` writes a random `AUTH_JWT_SECRET` to `apps/api/.env`. `dev:api` runs it automatically. It never changes an existing value and does not print the secret. The [backend guide](backend.md#configuration) and the [email guide](email.md#configuration) describe the other settings.
 
-| Variable                         | Default                                 | Purpose                                                |
-| -------------------------------- | --------------------------------------- | ------------------------------------------------------ |
-| `AUTH_JWT_SECRET`                | None, required                          | Signs access tokens. At least 32 random characters     |
-| `AUTH_JWT_ISSUER`                | `nodewatch-api`                         | `iss` claim. Use a different value in each environment |
-| `AUTH_JWT_AUDIENCE`              | `nodewatch`                             | `aud` claim                                            |
-| `AUTH_ACCESS_TOKEN_TTL_SECONDS`  | `900`                                   | Lifetime of access tokens, 60 to 3600                  |
-| `AUTH_SESSION_TTL_DAYS`          | `30`                                    | Absolute lifetime of new sessions, 1 to 365            |
-| `AUTH_COOKIE_SECURE`             | `true` in production, otherwise `false` | `Secure` attribute. `false` is rejected in production  |
-| `AUTH_RATE_LIMIT_WINDOW_SECONDS` | `900`                                   | Window for all limits                                  |
-| `AUTH_REGISTER_LIMIT_PER_IP`     | `10`                                    | Registrations                                          |
-| `AUTH_LOGIN_LIMIT_PER_IP`        | `50`                                    | Sign-in attempts                                       |
-| `AUTH_LOGIN_LIMIT_PER_ACCOUNT`   | `10`                                    | Sign-in attempts                                       |
-| `AUTH_REFRESH_LIMIT_PER_IP`      | `300`                                   | Refresh requests                                       |
-| `AUTH_EMAIL_LIMIT_PER_IP`        | `20`                                    | Requests for a verification or reset email             |
-| `AUTH_EMAIL_LIMIT_PER_ACCOUNT`   | `5`                                     | Requests for a verification or reset email             |
-| `AUTH_TOKEN_LIMIT_PER_IP`        | `30`                                    | Attempts to use a token from an email                  |
-| `AUTH_PASSWORD_CHANGE_LIMIT`     | `10`                                    | Password changes per account                           |
+| Variable                         | Default                                 | Purpose                                                     |
+| -------------------------------- | --------------------------------------- | ----------------------------------------------------------- |
+| `AUTH_JWT_SECRET`                | None, required                          | Signs access tokens. At least 32 random characters          |
+| `AUTH_JWT_ISSUER`                | `nodewatch-api`                         | `iss` claim. Use a different value in each environment      |
+| `AUTH_JWT_AUDIENCE`              | `nodewatch`                             | `aud` claim                                                 |
+| `AUTH_ACCESS_TOKEN_TTL_SECONDS`  | `900`                                   | Lifetime of access tokens, 60 to 3600                       |
+| `AUTH_SESSION_TTL_DAYS`          | `30`                                    | Absolute lifetime of new sessions, 1 to 365                 |
+| `AUTH_COOKIE_SECURE`             | `true` in production, otherwise `false` | `Secure` attribute. `false` is rejected in production       |
+| `AUTH_RATE_LIMIT_WINDOW_SECONDS` | `900`                                   | Window for all limits                                       |
+| `AUTH_REGISTER_LIMIT_PER_IP`     | `10`                                    | Registrations                                               |
+| `AUTH_LOGIN_LIMIT_PER_IP`        | `50`                                    | Sign-in attempts                                            |
+| `AUTH_LOGIN_LIMIT_PER_ACCOUNT`   | `10`                                    | Sign-in attempts                                            |
+| `AUTH_REFRESH_LIMIT_PER_IP`      | `300`                                   | Refresh requests                                            |
+| `AUTH_EMAIL_LIMIT_PER_IP`        | `20`                                    | Requests for a verification or reset email                  |
+| `AUTH_EMAIL_LIMIT_PER_ACCOUNT`   | `5`                                     | Requests for a verification or reset email                  |
+| `AUTH_TOKEN_LIMIT_PER_IP`        | `30`                                    | Attempts to use a token from an email                       |
+| `AUTH_PASSWORD_CHANGE_LIMIT`     | `10`                                    | Password changes per account                                |
+| `AUTH_REAUTHENTICATION_LIMIT`    | `10`                                    | Passwords entered again before serious changes, per account |
 
 To create a secret for a deployment, run:
 

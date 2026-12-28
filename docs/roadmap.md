@@ -160,12 +160,47 @@ Each phase must leave the repository in a working state, with tests and document
 - Sessions that survive reloading a page several times on a slow connection
 - Tabs that notice when another tab finds the session ended
 
+### Phase 09.1 — Workspaces, architecture
+
+- Approved [plan](workspace-architecture.md) for workspaces, roles, invitations and their pages
+
+### Phase 09.2 — Workspaces, foundation
+
+- Owner above the three existing roles. The database guarantees exactly one for each workspace
+- Timestamps, preparation for recoverable deletion, and an append-only history of each workspace
+- Permissions of all roles as the first rules in `packages/domain`
+- Access check for all endpoints of a workspace. The API does not start when one has no permission
+- Endpoints that create, list and read workspaces
+
+### Phase 09.3 — Workspaces, management
+
+- Member list with search, filter and pages, in which only owners and admins see email addresses
+- Role changes, removal and leaving, which unassign work and keep the history of finished tasks
+- Ownership transfer and deletion, which need the password and the name of the workspace
+- Recovery of deleted workspaces by their owner, for 30 days
+- History of all these changes, and a database that refuses work for viewers
+
+### Phase 09.4 — Workspaces, invitations
+
+- Invitations by email that expire, can be sent again, revoked, accepted and declined, and work with or without the link
+- Joining only with the invited and verified address, in one transaction, once
+- Invitations that end when the inviter loses the permission or the workspace is deleted
+- Limits for senders and recipients, and a visible result of the delivery
+- Password for restoring a workspace, and transactions that are repeated after a deadlock
+
+### Phase 09.4.1 — Workspaces, audit of the API
+
+- Fresh proof of the address before somebody becomes an admin without the link
+- Configurable limit of people, and limits per address that also hold for simultaneous requests and do not reveal other workspaces
+- Invitation emails that another process finishes after a crash or an outage, without sending any twice
+- Tests of every workspace endpoint for every kind of user, of whole journeys, of a killed API and of an update from before workspaces had owners
+
 ## Planned
 
-1. **Access control.** Add workspace creation, invitations and membership checks to the API. Test cross-workspace reads and writes.
-2. **Web application.** Add account settings, then the workspace switcher, dashboard, equipment registry and Kanban board. The [design references](design-references.md) describe the approved direction.
+1. **Workspaces.** Add the pages for workspaces and members (09.5 to 09.8).
+2. **Web application.** Add the dashboard, equipment registry and Kanban board. The [design references](design-references.md) describe the approved direction.
 3. **Monitoring worker.** Run scheduled HTTP checks against a controlled test service.
-4. **Incident response.** Automate incident creation, task ownership, notifications and confirmed recovery.
+4. **Incident response.** Automate incident creation, task ownership, notifications and confirmed recovery. The notifications include messages about a removal from a workspace, a transfer and a deletion, which were deferred in 09.4.
 5. **Live overview.** Add WebSocket updates and demonstrate an outage with two users.
 
 ## Later, when justified

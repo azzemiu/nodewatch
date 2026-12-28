@@ -1,6 +1,6 @@
 # Database model
 
-The first migration defines eight models. The second adds sign-in data to accounts, and the third adds tokens for email verification and password resets. Each account has a global ID. Operational records belong to a workspace. A composite foreign key includes the workspace identifier to prevent accidental links across tenants.
+The first migration defines eight models. The second adds sign-in data to accounts, and the third adds tokens for email verification and password resets. The fourth and fifth add the owner, timestamps and history of workspaces, the sixth prepares the management of members, the seventh adds invitations, and the eighth and ninth make their emails recoverable. Each account has a global ID. Operational records belong to a workspace. A composite foreign key includes the workspace identifier to prevent accidental links across tenants.
 
 ```mermaid
 erDiagram
@@ -12,10 +12,15 @@ erDiagram
     User ||--o{ PasswordResetToken : "recovers with"
     User ||--o{ Membership : joins
     Workspace ||--o{ Membership : includes
+    Workspace ||--o{ WorkspaceEvent : records
+    User ||--o{ WorkspaceEvent : "acted in"
+    Workspace ||--o{ WorkspaceInvitation : sends
+    User ||--o{ WorkspaceInvitation : invites
     Workspace ||--o{ Asset : owns
     Workspace ||--o{ Task : tracks
     Membership o|--o{ Asset : manages
     Membership o|--o{ Task : handles
+    User |o--o{ Task : completed
     Asset ||--o| Monitor : has
     Monitor ||--o{ CheckResult : records
     Monitor ||--o{ Incident : triggers
@@ -32,6 +37,23 @@ erDiagram
 - The primary task holds the response owner. A null assignee means Unassigned. Workspace membership alone does not prove write access. The API must verify role and scope on each access.
 - Resolution requires acknowledgement, recovery and resolution timestamps plus a nonblank outcome. Verifying consecutive successful checks and updating the primary task are responsibilities of the domain service.
 
+## Workspaces
+
+- **Owner.** `Membership.role` is the only record of who owns a workspace. The partial unique index `one_workspace_owner` allows one owner at most. Two triggers with the function `require_workspace_owner` need at least one when a transaction ends, so a workspace and its owner must be created in the same transaction, and ownership can move within one. To transfer it, demote the old owner before promoting the new one. The [workspace architecture](workspace-architecture.md#ownership) explains why this also holds for parallel transactions.
+- **Do not use the unique key `workspaceId`** that the generated client offers for memberships. It ignores that the index covers owners only. Use `workspaceId_userId`, or `findFirst` with the role.
+- **Name.** `workspace_name_valid` requires a trimmed name of 1 to 60 characters. Names are not unique.
+- **Deletion.** `deletedAt` marks a deleted workspace. Its rows still exist, so every query outside of `WorkspaceAccessService` that starts from a user must filter it.
+- **`WorkspaceEvent`** is the history of a workspace. The trigger `workspace_event_append_only` rejects changes and deletions. `actorId` refers to the account, so events survive the membership, and an account with events cannot be deleted. `workspace_event_metadata_object` requires an object as metadata. Never store secrets, email addresses or names of people there.
+- **Viewers receive no work.** The triggers `task_assignee_can_work` and `asset_owner_can_work` reject a viewer as assignee or owner. They lock the membership with `FOR SHARE`, so a role change at the same time cannot slip through. They check new values only: a viewer keeps finished tasks, and a reopened task must lose its assignee. Rows from before the sixth migration are not checked.
+- **`Task.completedById`** is the account that finished a task. Unlike the assignee, it stays when the person leaves the workspace. Empty on a finished task means that nobody recorded it. Never fill it from the assignee, who may be somebody else.
+- **`WorkspaceInvitation`** offers a role to an address. It stores a digest of the token, and the status follows from `acceptedAt`, `declinedAt`, `revokedAt` and `expiresAt`. At most one of the first three is set (`invitation_one_outcome`). `invitation_never_owner`, `invitation_email_normalized` and `invitation_expires_later` check the rest.
+- **One open invitation.** The partial unique index `one_open_invitation` allows one per workspace and address without an outcome. An expired one still counts, because an index cannot depend on the time, so the API replaces it. Do not use the unique key `workspaceId_email` of the generated client, which ignores this condition.
+- **`delivery` and `deliveryChangedAt`** show what happened to the latest email and when. `PENDING` promises that it was certainly not sent, because the API sends such emails later. Change them only in `InvitationDeliveryService`, and see [email](email.md#recovery-of-invitations).
+- **`invitedById`** refers to the account and not to the membership, so an invitation does not prevent a removal. Deleting rows is allowed here, unlike events. The API does it 30 days after the end of the period.
+- Memberships are deleted, not marked. The composite keys of `Task.assigneeId` and `Asset.ownerId` use `RESTRICT`, so all work must be unassigned first. `ON DELETE SET NULL` would also empty `workspaceId`.
+
+The fifth migration does not choose an owner for existing workspaces. It [stops without changes](database-operations.md#existing-workspaces) until each has one.
+
 ## Accounts and sessions
 
 These tables have no `workspaceId`, because one account can belong to several workspaces. The [authentication guide](authentication.md) explains how they are used.
@@ -40,6 +62,7 @@ These tables have no `workspaceId`, because one account can belong to several wo
 - `PasswordCredential` is optional. Accounts without one cannot sign in with a password.
 - `RefreshToken` stores a digest, never the token. `rotatedFromId` is unique, so a token has one successor at most.
 - `EmailVerificationToken` and `PasswordResetToken` also store digests only. They are separate tables, so that a token cannot be used for the wrong purpose. `consumedAt` marks a used token and `revokedAt` one that was replaced.
+- `User.emailConfirmedAt` is the latest proof of the address. Empty means that only `emailVerifiedAt` is known.
 - `User.emailVerifiedAt` is set only by a verification. The third migration does not change existing accounts.
 - Deleting an account deletes its credential, sessions and email tokens, and deleting a session deletes its tokens. Memberships still prevent the deletion of an account.
 
@@ -47,4 +70,4 @@ The second migration keeps existing accounts. It normalizes their addresses, lea
 
 ## Next migrations
 
-Add invitations, notification delivery and an append-only incident timeline before shipping the response workflow. Include workspace references in each new operational table. Review the generated SQL for preservation of custom checks and indexes. Prisma does not track CHECK constraints: `task_incident_reference`, `monitor_settings`, `resolution_evidence` and `user_email_normalized` exist only in the migration SQL. `npm run db:verify` checks them, as described in [database operations](database-operations.md#integrity-verification).
+Add notification delivery and an append-only incident timeline before shipping the response workflow. Include workspace references in each new operational table. Review the generated SQL for preservation of custom checks and indexes. Prisma tracks neither CHECK constraints nor triggers: `task_incident_reference`, `monitor_settings`, `resolution_evidence`, `user_email_normalized`, `workspace_name_valid`, `workspace_event_metadata_object`, `workspace_requires_owner`, `membership_keeps_owner`, `workspace_event_append_only`, `task_assignee_can_work`, `asset_owner_can_work` and the four rules of `WorkspaceInvitation` exist only in the migration SQL. `npm run db:verify` checks them, as described in [database operations](database-operations.md#integrity-verification).

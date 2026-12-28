@@ -9,9 +9,9 @@ A modular monolith in an npm workspaces monorepo. The API and worker are two ent
 | Workspace         | Responsibility                                                                                                                                                      |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `apps/web`        | React UI. Landing page, status page, registration, email verification, sign-in, password recovery and a temporary page at `/app`. Reaches data only through the API |
-| `apps/api`        | NestJS REST API. Foundation, authentication and account email. No workspace endpoints yet                                                                           |
+| `apps/api`        | NestJS REST API. Foundation, authentication, account email, and workspaces with access control, members, invitations, ownership transfer, deletion and recovery     |
 | `apps/worker`     | Scheduled checks and stale-result detection                                                                                                                         |
-| `packages/domain` | Business rules, independent of frameworks and persistence                                                                                                           |
+| `packages/domain` | Business rules, independent of frameworks and persistence. Contains the permissions of roles and the rules for members                                              |
 | `packages/shared` | Contracts used by web, API and worker. Depends on no other workspace                                                                                                |
 | `packages/db`     | Prisma schema, SQL migrations, database client, integrity checks and tests                                                                                          |
 | `packages/config` | TypeScript presets, ESLint rules and import boundaries                                                                                                              |
@@ -19,7 +19,7 @@ A modular monolith in an npm workspaces monorepo. The API and worker are two ent
 | `agents/python`   | Future host agents. Not an npm workspace                                                                                                                            |
 | `infra/docker`    | Future supporting files. PostgreSQL and Mailpit are in `compose.yaml`                                                                                               |
 
-Details: `docs/architecture.md`, `docs/workspaces.md` (roles and tenancy), `docs/database.md`, `docs/database-operations.md`, `docs/backend.md`, `docs/frontend.md`, `docs/frontend-authentication.md`, `docs/design-system.md`, `docs/branding.md`, `docs/design-references.md`, `docs/landing-page.md`, `docs/authentication.md`, `docs/email.md`, `docs/browser-tests.md`, `docs/development.md` (setup and conventions).
+Details: `docs/architecture.md`, `docs/workspaces.md` (roles and tenancy), `docs/workspace-architecture.md` (approved design and phases), `docs/database.md`, `docs/database-operations.md`, `docs/backend.md`, `docs/frontend.md`, `docs/frontend-authentication.md`, `docs/design-system.md`, `docs/branding.md`, `docs/design-references.md`, `docs/landing-page.md`, `docs/authentication.md`, `docs/email.md`, `docs/browser-tests.md`, `docs/development.md` (setup and conventions).
 
 ## Commands
 
@@ -31,7 +31,7 @@ Run from the repository root.
 - `npm run dev:web` starts the web app at `http://localhost:5173`. `build:web`, `preview:web`, `test:web` and `typecheck:web` also exist.
 - `npm run test:web:e2e` tests the production build with the real API in Chromium. It needs Docker and `npm run test:web:e2e:setup` once. Run it after changes to authentication, routes or emails.
 - `npm run api:setup` generates the signing secret in `apps/api/.env`. `dev:api` runs it.
-- `npm run build:packages` compiles the shared contracts and the database client. Lint and type checks need both after a clean install.
+- `npm run build:packages` compiles the shared contracts, the domain rules and the database client. Lint and type checks need them after a clean install.
 - `npm run db:up` starts the local PostgreSQL container and `npm run db:deploy` applies migrations. See `docs/database-operations.md`.
 - `npm run mail:up` starts Mailpit, which receives all development email at `http://localhost:8025`. Tests use their own SMTP server.
 - `npm run db:verify` checks drift and the custom rules. `npm run db:test:integration` runs tests in a disposable container. Run both after database changes.
@@ -65,6 +65,19 @@ Run from the repository root.
 - Run everything that depends on the password or on email tokens inside `UsersService.withLock`. A password change must end all sessions in the same transaction.
 - Build email links from `AppConfig.appUrl` only, and markup with the `html` tag, which escapes values. Emails contain no images except the attached logo. Never log addresses or tokens.
 - Use `@RequireVerifiedEmail()` for workspace creation and invitation acceptance.
+- Put endpoints of a workspace below `workspaces/:workspaceId` with `@RequirePermission()`, or the API does not start. Take the ID and role from `@CurrentWorkspace()` only. Other entry points call `WorkspaceAccessService.require`.
+- Run changes of members, roles, ownership, invitations and the workspace inside `WorkspaceAccessService.withLock`, which checks the role again. Record them with `WorkspaceEventsService` in the same transaction, without secrets or personal data.
+- Define what a role may do only in `packages/domain/src/workspace-permissions.ts`. Check the current and the new role of a member with `canManageRole`, after locking the member.
+- Run serious changes inside `ReauthenticationService.withPassword` with `@RateLimit(['reauthenticationPerUser'])`, and lock the workspace with `WorkspaceAccessService.lock` in the same transaction.
+- Run transactions with `DatabaseService.transaction`, which repeats them after a deadlock. They must have no effects outside of the database.
+- An invitation gives access only to the account with its verified address, never through the token alone. Answer it with the lock of `WorkspaceAccessService.lockForInvited`. Never return tokens or digests, and never claim that an email was delivered.
+- Call `InvitationsService.revokeUnauthorized` wherever a member loses a role, and `revokeAll` where a workspace ends.
+- Only `InvitationDeliveryService` changes the delivery of an invitation. `PENDING` means certainly not sent. Never repeat an email automatically that may have been sent.
+- Answer with `RateLimitedException` when a limit depends on other workspaces, so that nobody learns about them.
+- Convert IDs from clients with `parseUuid` before comparing them, because upper case is the same ID.
+- Only `WorkspaceRecoveryService` may find deleted workspaces. Never add an exception to the workspace guard.
+- Select email addresses of members only for roles with `members:view-emails`, and also limit searches by them.
+- Return lists that can grow as `{ items, nextCursor }`.
 - Document endpoints, responses and errors with the Swagger decorators.
 - Add tests for important business logic. Follow `docs/browser-tests.md` for browser tests: no fixed waiting times, no retries, no traces, and secrets only from `inventPassword` or `keepSecret`.
 - Scripts must work on both Windows and Linux.
@@ -101,12 +114,15 @@ Run from the repository root.
 
 - Preserve workspace-level tenant isolation. Scope every operational query by `workspaceId` and verify membership and role on the server. Never trust a role or workspace sent by a client without checking it.
 - New operational tables include `workspaceId` and use composite foreign keys. Accounts and sessions are global.
+- `Membership.role = 'OWNER'` is the only record of ownership. The database requires exactly one owner for each workspace at the end of a transaction. Create both together, and demote the old owner before promoting the new one. Never choose an owner automatically.
+- Viewers cannot receive work, which triggers enforce. Set `Task.completedById` when a task is finished, and never guess it, because empty means unknown. A reopened task of a viewer must lose its assignee.
+- `deletedAt` hides a workspace. Filter it in queries that start from a user. Never delete workspaces or `WorkspaceEvent` rows.
 - Preserve existing database migrations. Never modify applied migrations without explicit approval; add a new one.
 - Preserve the custom SQL checks, which are not visible in the Prisma schema. Keep the partial index declarations in `schema.prisma` identical to the migration, or Prisma will generate `DROP INDEX`.
 - Stay on Prisma 7 unless an upgrade is requested. The dependency overrides in `package.json` are explained in `docs/development.md`.
 - Keep Prisma inside `packages/db`. Applications inject `DatabaseService` and never create clients or run migrations.
 - Use `NODEWATCH_DATABASE_URL` to select another server. `DATABASE_URL` in the shell is ignored on purpose.
-- Register new CHECK constraints and partial indexes in `packages/db/scripts/constraints.mjs`.
+- Register new CHECK constraints, partial indexes and triggers in `packages/db/scripts/constraints.mjs`.
 - Create migrations with `npm run db:migrate`, review the SQL, then run `npm run db:deploy`. Never use `prisma db push`.
 - Avoid destructive database operations. Never remove the `nodewatch-postgres-data` volume or reset the development database. Tests must use their own databases.
 - Other projects run in Docker on developer machines. Touch only `nodewatch` resources.
