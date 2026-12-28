@@ -5,7 +5,7 @@ import {
   PASSWORD_MAX_LENGTH,
   type Problems,
 } from './account-rules';
-import { useFailure } from './use-failure';
+import { useFailure } from '@/lib/use-failure';
 
 interface NewPasswordFormOptions<Entries> {
   /** The names of the fields, in the order of the form. */

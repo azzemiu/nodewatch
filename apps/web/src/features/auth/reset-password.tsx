@@ -8,7 +8,7 @@ import { AuthResult } from './auth-result';
 import { LockSymbol } from './auth-symbol';
 import { NewPasswordFields } from './new-password-fields';
 import { NoLinkHeading } from './no-link-heading';
-import { SubmitButton } from './submit-button';
+import { SubmitButton } from '@/components/form/submit-button';
 import type { LinkStatus } from './use-email-link';
 import { useNewPasswordForm } from './use-new-password-form';
 

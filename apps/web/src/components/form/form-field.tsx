@@ -1,3 +1,4 @@
+import './form.css';
 import type { ComponentProps, ReactNode } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -59,7 +60,7 @@ export function FormField({
           aria-describedby={description}
           className={cn(
             // Scrolls the messages and the button into view too, above the keyboard of a phone.
-            'auth-input h-11 scroll-mb-28 bg-card px-3.5 hover:border-foreground/50 focus-visible:border-ring aria-invalid:hover:border-destructive md:text-base',
+            'form-input h-11 scroll-mb-28 bg-card px-3.5 hover:border-foreground/50 focus-visible:border-ring aria-invalid:hover:border-destructive md:text-base',
             className,
           )}
           {...props}
@@ -69,7 +70,7 @@ export function FormField({
       <div className={cn('grid', isLast ? 'min-h-14' : 'min-h-10')}>
         {requirement !== undefined && (
           <div id={`${name}-requirement`} className="[grid-area:1/1]">
-            <div className="auth-message" data-open={isQuiet && hint === undefined}>
+            <div className="form-message" data-open={isQuiet && hint === undefined}>
               <div>{requirement}</div>
             </div>
           </div>

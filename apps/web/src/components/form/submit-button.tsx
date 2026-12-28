@@ -1,3 +1,4 @@
+import './form.css';
 import type { ComponentProps } from 'react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -37,7 +38,7 @@ export function SubmitButton({
         isBusy && variant === 'default' && 'hover:bg-primary',
       )}
     >
-      <span className="auth-label" aria-hidden={isBusy || isWaiting}>
+      <span className="form-label" aria-hidden={isBusy || isWaiting}>
         {ready}
       </span>
       {isWaiting && (
@@ -49,12 +50,12 @@ export function SubmitButton({
           </span>
         </>
       )}
-      <span className="auth-label" aria-hidden={state !== 'pending'}>
+      <span className="form-label" aria-hidden={state !== 'pending'}>
         {/* Only while it is needed, so that nothing turns unseen. */}
         {state === 'pending' && <Spinner />}
         {pending}
       </span>
-      <span className="auth-label" aria-hidden={state !== 'done'}>
+      <span className="form-label" aria-hidden={state !== 'done'}>
         <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="stroke-current">
           <path
             d="m3 8.5 3.25 3.25L13 5"
@@ -62,7 +63,7 @@ export function SubmitButton({
             strokeWidth={2}
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="auth-draw"
+            className="form-draw"
             style={{ strokeDashoffset: state === 'done' ? 0 : 1 }}
           />
         </svg>

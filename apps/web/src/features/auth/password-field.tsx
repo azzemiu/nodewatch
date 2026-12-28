@@ -1,5 +1,5 @@
 import { type KeyboardEvent as ReactKeyboardEvent, useState } from 'react';
-import { FormField, type FormFieldProps } from './form-field';
+import { FormField, type FormFieldProps } from '@/components/form/form-field';
 
 type PasswordFieldProps = Omit<FormFieldProps, 'type' | 'control'> & {
   autoComplete: 'current-password' | 'new-password';
@@ -74,10 +74,10 @@ function Eye({ isCrossed }: { isCrossed: boolean }) {
         d="M4 4 20 20"
         pathLength={1}
         strokeWidth={6}
-        className="auth-draw stroke-card"
+        className="form-draw stroke-card"
         style={offset}
       />
-      <path d="M4 4 20 20" pathLength={1} className="auth-draw" style={offset} />
+      <path d="M4 4 20 20" pathLength={1} className="form-draw" style={offset} />
     </svg>
   );
 }

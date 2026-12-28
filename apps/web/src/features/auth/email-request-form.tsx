@@ -2,11 +2,11 @@ import { type ComponentProps, useRef, useState } from 'react';
 import { getFieldErrors } from '@/lib/describe-error';
 import { cn } from '@/lib/utils';
 import { checkEmail, INVALID_EMAIL } from './account-rules';
-import { FormField } from './form-field';
-import { FormMessage } from './form-message';
-import { SubmitButton } from './submit-button';
-import { useCountdown } from './use-countdown';
-import { useFailure } from './use-failure';
+import { FormField } from '@/components/form/form-field';
+import { FormMessage } from '@/components/form/form-message';
+import { SubmitButton } from '@/components/form/submit-button';
+import { useCountdown } from '@/lib/use-countdown';
+import { useFailure } from '@/lib/use-failure';
 
 export interface EmailRequestFormProps {
   onSend: (email: string) => void;

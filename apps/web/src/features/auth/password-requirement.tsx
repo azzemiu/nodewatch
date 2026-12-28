@@ -28,7 +28,7 @@ export function PasswordRequirement({ length }: { length: number }) {
           strokeWidth={1.5}
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="auth-draw stroke-status-operational-foreground"
+          className="form-draw stroke-status-operational-foreground"
           style={{ strokeDashoffset: isMet ? 0 : 1 }}
         />
       </svg>

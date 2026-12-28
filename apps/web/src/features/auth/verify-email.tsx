@@ -4,13 +4,13 @@ import { AuthHeading } from './auth-heading';
 import { AuthLink } from './auth-link';
 import { AuthResult } from './auth-result';
 import { MailSymbol } from './auth-symbol';
-import { FormMessage } from './form-message';
+import { FormMessage } from '@/components/form/form-message';
 import { EmailRequestForm } from './email-request-form';
 import { NoLinkHeading } from './no-link-heading';
-import { SubmitButton } from './submit-button';
+import { SubmitButton } from '@/components/form/submit-button';
 import type { LinkStatus } from './use-email-link';
 import type { EmailRequestState } from './use-email-request';
-import { useFailure } from './use-failure';
+import { useFailure } from '@/lib/use-failure';
 
 export interface VerifyEmailProps {
   status: LinkStatus;

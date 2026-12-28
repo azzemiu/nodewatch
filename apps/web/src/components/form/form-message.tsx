@@ -1,3 +1,4 @@
+import './form.css';
 import { CircleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
@@ -18,7 +19,7 @@ export function FormMessage({ id, text, isError = false, role }: FormMessageProp
   if (text !== undefined && text !== last) setLast(text);
   return (
     <div id={id} role={role} className="[grid-area:1/1]">
-      <div className="auth-message" data-open={text !== undefined}>
+      <div className="form-message" data-open={text !== undefined}>
         <div>
           {last !== undefined && (
             <p

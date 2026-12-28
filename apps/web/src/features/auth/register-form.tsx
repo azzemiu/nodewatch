@@ -3,9 +3,9 @@ import { getFieldErrors } from '@/lib/describe-error';
 import { checkRegistration, INVALID_EMAIL, type RegistrationEntries } from './account-rules';
 import { AuthHeading } from './auth-heading';
 import { AuthLink } from './auth-link';
-import { FormField } from './form-field';
+import { FormField } from '@/components/form/form-field';
 import { NewPasswordFields } from './new-password-fields';
-import { SubmitButton } from './submit-button';
+import { SubmitButton } from '@/components/form/submit-button';
 import { useNewPasswordForm } from './use-new-password-form';
 
 interface RegisterFormProps {

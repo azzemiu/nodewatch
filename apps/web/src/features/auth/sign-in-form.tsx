@@ -6,10 +6,10 @@ import { getFieldErrors } from '@/lib/describe-error';
 import { checkEmail, INVALID_EMAIL } from './account-rules';
 import { AuthHeading } from './auth-heading';
 import { AuthLink } from './auth-link';
-import { FormField } from './form-field';
+import { FormField } from '@/components/form/form-field';
 import { PasswordField } from './password-field';
-import { SubmitButton } from './submit-button';
-import { useFailure } from './use-failure';
+import { SubmitButton } from '@/components/form/submit-button';
+import { useFailure } from '@/lib/use-failure';
 
 interface SignInFormProps {
   onSubmit: (credentials: LoginRequest) => void;
