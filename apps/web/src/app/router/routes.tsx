@@ -13,6 +13,18 @@ const developmentRoutes: RouteObject[] = import.meta.env.DEV
         lazy: async () => ({ Component: (await import('@/dev/ui-showcase')).UiShowcase }),
       },
       {
+        path: 'dev/concepts',
+        lazy: async () => ({
+          Component: (await import('@/dev/concepts/concepts-page')).ConceptsPage,
+        }),
+      },
+      {
+        path: 'dev/concepts/:concept/:screen?',
+        lazy: async () => ({
+          Component: (await import('@/dev/concepts/concept-page')).ConceptPage,
+        }),
+      },
+      {
         // Without the guard of the real page, because it never asks for a session.
         lazy: async () => ({ Component: (await import('@/layouts/auth-layout')).AuthLayout }),
         children: [
