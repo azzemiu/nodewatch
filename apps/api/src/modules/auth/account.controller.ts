@@ -66,6 +66,22 @@ export class AccountController {
     };
   }
 
+  @Post('confirm-email')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @RateLimit(['emailPerIp'])
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Request an email to confirm the address of the current user again',
+    description:
+      'Needed when the latest confirmation is too old to accept an invitation without its link. The token of the email belongs to `POST /auth/verify-email`. Requests within the cooldown send nothing.',
+  })
+  @ApiAcceptedResponse({ type: MessageDto })
+  @ApiErrors({ 401: 'No valid access token' })
+  async confirmEmail(@CurrentUser() { id }: AuthenticatedUser): Promise<MessageDto> {
+    await this.verification.reconfirm(id);
+    return { message: 'You will receive an email, unless one was sent a moment ago.' };
+  }
+
   @Public()
   @Post('forgot-password')
   @HttpCode(HttpStatus.ACCEPTED)

@@ -248,6 +248,7 @@ test('the documentation describes authentication', async () => {
       'get me',
       'get sessions',
       'post change-password',
+      'post confirm-email',
       'post forgot-password',
       'post login',
       'post logout',

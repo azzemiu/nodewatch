@@ -11,7 +11,14 @@ export interface ReceivedEmail {
   attachments: { headers: string; content: Buffer }[];
 }
 
-type Reply = 'accept' | 'temporary failure' | 'permanent failure';
+type Reply =
+  | 'accept'
+  | 'temporary failure'
+  | 'permanent failure'
+  /** Stores the message, but never says so. */
+  | 'silence'
+  /** Stores the message and closes the connection instead of an answer. */
+  | 'disconnect';
 
 function decode(headers: string, body: string): Buffer {
   const encoding = /^content-transfer-encoding: *(\S+)/im.exec(headers)?.[1]?.toLowerCase();
@@ -110,12 +117,14 @@ export class SmtpSink {
         if (isData) {
           isData = false;
           this.emails.push(parse(recipient, content.replace(/^\.\./gm, '.')));
-          send('250 stored');
+          if (this.reply === 'disconnect') socket.destroy();
+          else if (this.reply !== 'silence') send('250 stored');
         } else if (/^RCPT/i.test(content)) {
           this.attempts++;
           recipient = /<(.*?)>/.exec(content)?.[1] ?? '';
-          if (this.reply === 'accept') send('250 ok');
-          else send(this.reply === 'temporary failure' ? '451 try later' : `550 no ${recipient}`);
+          if (this.reply === 'temporary failure') send('451 try later');
+          else if (this.reply === 'permanent failure') send(`550 no ${recipient}`);
+          else send('250 ok');
         } else if (/^DATA/i.test(content)) {
           isData = true;
           send('354 go ahead');

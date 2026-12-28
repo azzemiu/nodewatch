@@ -1,15 +1,11 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { type AddressInfo, connect, createServer, type Socket } from 'node:net';
 import { after, before, test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-import { fileURLToPath } from 'node:url';
 import { TestServer } from '@nodewatch/db/testing';
 import { DatabaseService } from '../../src/database/database.service.js';
-import { readJson, startApp, TEST_JWT_SECRET, testConfig } from '../support.js';
-
-const MAIN = fileURLToPath(new URL('../../src/main.js', import.meta.url));
+import { readJson, spawnApi, startApp, testConfig } from '../support.js';
 
 let server: TestServer;
 let databaseUrl: string;
@@ -157,31 +153,6 @@ test('an outage changes readiness only, and the API recovers by itself', async (
     await proxy.stop();
   }
 });
-
-/** Runs the real entry point in its own process. */
-function spawnApi(env: Record<string, string>) {
-  const child = spawn(process.execPath, [MAIN], {
-    env: {
-      ...process.env,
-      NODE_ENV: 'production',
-      LOG_LEVEL: 'info',
-      AUTH_JWT_SECRET: TEST_JWT_SECRET,
-      APP_URL: 'https://app.example.com',
-      MAIL_HOST: '127.0.0.1',
-      MAIL_FROM: 'noreply@example.test',
-      ...env,
-    },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  let output = '';
-  const collect = (chunk: Buffer) => {
-    output += chunk.toString();
-  };
-  child.stdout.on('data', collect);
-  child.stderr.on('data', collect);
-  const exited = once(child, 'close') as Promise<[number | null, string | null]>;
-  return { child, exited, output: () => output };
-}
 
 test('the process stops with a clear message when the configuration is invalid', async () => {
   const { exited, output } = spawnApi({

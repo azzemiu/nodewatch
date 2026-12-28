@@ -40,6 +40,7 @@ test('development defaults need only a signing secret', () => {
   assert.equal(config.auth.accessTokenTtlSeconds, 900);
   assert.equal(config.auth.sessionTtlDays, 30);
   assert.equal(config.auth.cookieSecure, false);
+  assert.equal(config.invitations.maxWorkspacePeople, 200);
 });
 
 test('production requires CORS origins and turns the documentation off', () => {
@@ -78,6 +79,12 @@ for (const [name, value] of [
   ['AUTH_COOKIE_SECURE', 'maybe'],
   ['AUTH_LOGIN_LIMIT_PER_ACCOUNT', '0'],
   ['AUTH_EMAIL_LIMIT_PER_ACCOUNT', '0'],
+  ['INVITATION_LIMIT_PER_USER', '0'],
+  ['WORKSPACE_MAX_PEOPLE', '0'],
+  ['INVITATION_TTL_DAYS', '31'],
+  ['INVITATION_RESEND_COOLDOWN', '59'],
+  ['INVITATION_RECIPIENT_LIMIT', '0'],
+  ['INVITATION_CONFIRMATION_MAX_AGE_DAYS', '366'],
   ['API_TRUSTED_PROXY_HOPS', '-1'],
   ['APP_URL', 'localhost:5173'],
   ['APP_URL', 'https://a.example.com/app'],

@@ -7,10 +7,15 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { isDatabaseUnavailable, isUniqueViolation } from '@nodewatch/db';
+import { isDatabaseUnavailable, isTransactionConflict, isUniqueViolation } from '@nodewatch/db';
 import type { ErrorRequestHandler, Request, RequestHandler, Response } from 'express';
 import { getRequestId, getRequestPath } from '../logging/request-logging.js';
-import { ApiException, DatabaseUnavailableException, type FieldError } from './api-exception.js';
+import {
+  ApiException,
+  DatabaseConflictException,
+  DatabaseUnavailableException,
+  type FieldError,
+} from './api-exception.js';
 import type { ErrorResponseDto } from './error-response.dto.js';
 
 interface ErrorDescription {
@@ -18,6 +23,7 @@ interface ErrorDescription {
   code: string;
   message: string;
   errors?: FieldError[] | undefined;
+  retryAfterSeconds?: number | undefined;
 }
 
 const DEFAULT_MESSAGES: Record<number, string> = {
@@ -51,10 +57,11 @@ function middlewareStatus(exception: unknown): number | undefined {
 
 function describe(exception: unknown): ErrorDescription {
   if (exception instanceof ApiException) {
-    const { code, message, errors } = exception;
-    return { status: exception.getStatus(), code, message, errors };
+    const { code, message, errors, retryAfterSeconds } = exception;
+    return { status: exception.getStatus(), code, message, errors, retryAfterSeconds };
   }
   if (isDatabaseUnavailable(exception)) return describe(new DatabaseUnavailableException());
+  if (isTransactionConflict(exception)) return describe(new DatabaseConflictException());
   if (isUniqueViolation(exception)) return describeStatus(HttpStatus.CONFLICT);
   if (exception instanceof HttpException) return describeStatus(exception.getStatus());
   return describeStatus(middlewareStatus(exception) ?? HttpStatus.INTERNAL_SERVER_ERROR);
@@ -87,7 +94,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
   }
 
   private respond(exception: unknown, request: Request, response: Response): void {
-    const { status, code, message, errors } = describe(exception);
+    const { status, code, message, errors, retryAfterSeconds } = describe(exception);
     const requestId = getRequestId(response);
 
     if (status >= 500) {
@@ -99,6 +106,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
       response.destroy();
       return;
     }
+    if (retryAfterSeconds !== undefined) response.setHeader('Retry-After', retryAfterSeconds);
     const body: ErrorResponseDto = {
       statusCode: status,
       code,

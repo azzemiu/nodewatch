@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { AppConfig } from '../../../config/app-config.js';
+import { appLink } from '../../mail/app-link.js';
 import { MailService } from '../../mail/mail.service.js';
+import { confirmEmail } from '../../mail/templates/confirm-email.js';
 import { passwordChanged } from '../../mail/templates/password-changed.js';
 import { resetPassword } from '../../mail/templates/reset-password.js';
 import { verifyEmail } from '../../mail/templates/verify-email.js';
@@ -26,25 +28,22 @@ export class AccountEmailService {
     this.resetTtl = auth.passwordResetTtlSeconds;
   }
 
-  async sendVerification({ email, firstName }: Recipient, token: string): Promise<void> {
-    const url = this.link('/verify-email', token);
-    await this.mail.send(email, verifyEmail({ firstName, url, ttlSeconds: this.verificationTtl }));
+  async sendVerification(
+    { email, firstName, emailVerifiedAt }: Recipient & { emailVerifiedAt: Date | null },
+    token: string,
+  ): Promise<void> {
+    const url = appLink(this.appUrl, '/verify-email', token);
+    const template = emailVerifiedAt ? confirmEmail : verifyEmail;
+    await this.mail.send(email, template({ firstName, url, ttlSeconds: this.verificationTtl }));
   }
 
   async sendPasswordReset({ email, firstName }: Recipient, token: string): Promise<void> {
-    const url = this.link('/reset-password', token);
+    const url = appLink(this.appUrl, '/reset-password', token);
     await this.mail.send(email, resetPassword({ firstName, url, ttlSeconds: this.resetTtl }));
   }
 
   async sendPasswordChanged({ email, firstName }: Recipient, changedAt: Date): Promise<void> {
-    const url = this.link('/forgot-password');
+    const url = appLink(this.appUrl, '/forgot-password');
     await this.mail.send(email, passwordChanged({ firstName, url, changedAt }));
-  }
-
-  /** Uses the configured address only. Request headers could point to another site. */
-  private link(path: string, token?: string): string {
-    const url = new URL(path, this.appUrl);
-    if (token) url.searchParams.set('token', token);
-    return url.href;
   }
 }

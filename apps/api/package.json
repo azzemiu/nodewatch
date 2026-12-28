@@ -22,6 +22,7 @@
     "@nestjs/swagger": "12.2.0",
     "@nestjs/throttler": "6.8.0",
     "@nodewatch/db": "*",
+    "@nodewatch/domain": "*",
     "@nodewatch/shared": "*",
     "argon2": "0.45.3",
     "class-transformer": "0.5.1",

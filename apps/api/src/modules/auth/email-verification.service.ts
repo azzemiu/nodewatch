@@ -18,13 +18,21 @@ export class EmailVerificationService {
   ) {}
 
   /** Returns at once. The response time must not show whether a message is sent. */
-  sendTo(user: Recipient & { id: string }): void {
+  sendTo(user: Recipient & { id: string; emailVerifiedAt: Date | null }): void {
     this.background.run('verification email', async () => {
       const token = await this.users.withLock(user.id, (tx) =>
         this.tokens.issue(PURPOSE, user.id, tx),
       );
       if (token) await this.emails.sendVerification(user, token);
     });
+  }
+
+  /**
+   * Sends a signed-in user another link, also after the address was verified. Using it renews the
+   * proof that the mailbox still belongs to them. The verification itself never ends.
+   */
+  async reconfirm(userId: string): Promise<void> {
+    this.sendTo(await this.users.getProfile(userId));
   }
 
   async resend(email: string): Promise<void> {

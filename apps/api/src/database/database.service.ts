@@ -1,13 +1,21 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import {
   Injectable,
   Logger,
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from '@nestjs/common';
-import { createDatabaseClient, type DatabaseClient } from '@nodewatch/db';
+import {
+  createDatabaseClient,
+  type DatabaseClient,
+  type DatabaseTransaction,
+  isTransactionConflict,
+} from '@nodewatch/db';
 import { AppConfig } from '../config/app-config.js';
 
 const PING_TIMEOUT_MS = 2000;
+const MAX_TRANSACTION_ATTEMPTS = 3;
+const MAX_RETRY_DELAY_MS = 50;
 
 /** Owns the single database client of the process and its connection pool. */
 @Injectable()
@@ -30,6 +38,26 @@ export class DatabaseService implements OnApplicationBootstrap, OnApplicationShu
         this.logger.warn('Database connection lost', { reason: error.message });
       },
     });
+  }
+
+  /**
+   * Runs a transaction, and repeats it when PostgreSQL ended it because of a deadlock or another
+   * conflict. Nothing was saved then, so repeating is safe, as long as the work changes only the
+   * database. Send emails and write logs after it. No other error is repeated, because the
+   * outcome could be unknown.
+   */
+  async transaction<Result>(work: (tx: DatabaseTransaction) => Promise<Result>): Promise<Result> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.client.$transaction(work);
+      } catch (error) {
+        if (!isTransactionConflict(error)) throw error;
+        this.logger.warn('Transaction conflict', { attempt });
+        if (attempt === MAX_TRANSACTION_ATTEMPTS) throw error;
+        // Different pauses, so that the same transactions do not collide again.
+        await delay(Math.random() * MAX_RETRY_DELAY_MS * attempt);
+      }
+    }
   }
 
   /** Reports the state at startup. The API starts without a database and is then not ready. */

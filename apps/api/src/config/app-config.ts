@@ -27,6 +27,28 @@ export interface RateLimitConfig {
   /** Attempts to use a token from an email. */
   tokenPerIp: number;
   passwordChangePerUser: number;
+  /** Passwords entered again before serious changes, counted together for all endpoints. */
+  reauthenticationPerUser: number;
+  /** New workspaces. */
+  workspacePerUser: number;
+  /** Changes of members and settings, for each endpoint. */
+  workspaceChangePerUser: number;
+  /** Invitation emails, counted together for new and repeated ones. */
+  invitationPerUser: number;
+  invitationPerWorkspace: number;
+}
+
+export interface InvitationConfig {
+  /** Members and pending invitations of one workspace together. */
+  maxWorkspacePeople: number;
+  ttlDays: number;
+  /** Shortest time between two emails of one workspace to one address. */
+  resendCooldownSeconds: number;
+  /** Emails to one address within 24 hours. The database counts them, not the process. */
+  recipientLimitPerWorkspace: number;
+  recipientLimit: number;
+  /** Longest time since the latest proof of the address to answer an invitation without its link. */
+  confirmationMaxAgeDays: number;
 }
 
 export interface AuthConfig {
@@ -70,6 +92,7 @@ export class AppConfig {
   readonly database!: DatabaseConfig;
   readonly auth!: AuthConfig;
   readonly mail!: MailConfig;
+  readonly invitations!: InvitationConfig;
   /** Origin of the web application. Links in emails point to it. */
   readonly appUrl!: string;
 
@@ -164,7 +187,28 @@ function readAuthConfig(
       emailPerAccount: reader.integer('AUTH_EMAIL_LIMIT_PER_ACCOUNT', 5, 1, 100_000),
       tokenPerIp: reader.integer('AUTH_TOKEN_LIMIT_PER_IP', 30, 1, 100_000),
       passwordChangePerUser: reader.integer('AUTH_PASSWORD_CHANGE_LIMIT', 10, 1, 100_000),
+      reauthenticationPerUser: reader.integer('AUTH_REAUTHENTICATION_LIMIT', 10, 1, 100_000),
+      workspacePerUser: reader.integer('WORKSPACE_LIMIT_PER_USER', 20, 1, 100_000),
+      workspaceChangePerUser: reader.integer('WORKSPACE_CHANGE_LIMIT_PER_USER', 200, 1, 100_000),
+      invitationPerUser: reader.integer('INVITATION_LIMIT_PER_USER', 20, 1, 100_000),
+      invitationPerWorkspace: reader.integer('INVITATION_LIMIT_PER_WORKSPACE', 50, 1, 100_000),
     },
+  };
+}
+
+function readInvitationConfig(reader: EnvReader): InvitationConfig {
+  return {
+    maxWorkspacePeople: reader.integer('WORKSPACE_MAX_PEOPLE', 200, 1, 10_000),
+    ttlDays: reader.integer('INVITATION_TTL_DAYS', 7, 1, 30),
+    resendCooldownSeconds: reader.integer('INVITATION_RESEND_COOLDOWN', 60, 60, 3600),
+    recipientLimitPerWorkspace: reader.integer(
+      'INVITATION_RECIPIENT_LIMIT_PER_WORKSPACE',
+      5,
+      1,
+      1000,
+    ),
+    recipientLimit: reader.integer('INVITATION_RECIPIENT_LIMIT', 20, 1, 1000),
+    confirmationMaxAgeDays: reader.integer('INVITATION_CONFIRMATION_MAX_AGE_DAYS', 90, 1, 365),
   };
 }
 
@@ -279,6 +323,7 @@ export function loadConfig(env: Env, readDatabaseUrl: () => string = loadDatabas
     swaggerEnabled,
     auth: readAuthConfig(reader, isProduction, [...corsOrigins, ...documentationOrigins]),
     mail: readMailConfig(reader, isProduction),
+    invitations: readInvitationConfig(reader),
     appUrl: readAppUrl(reader, isProduction),
     database: {
       url: databaseUrl,

@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { DatabaseTransaction } from '@nodewatch/db';
 import { AppConfig } from '../../../config/app-config.js';
 import { DatabaseService } from '../../../database/database.service.js';
-import { digest, generateToken } from './token.js';
+import { digest, generateToken } from '../../../common/security/token.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const USER_AGENT_MAX_LENGTH = 256;
@@ -85,7 +85,7 @@ export class SessionService {
 
   private exchange(tokenDigest: string): Promise<IssuedSession | undefined> {
     const now = new Date();
-    return this.database.client.$transaction(async (tx) => {
+    return this.database.transaction(async (tx) => {
       // The row lock lets only one of several simultaneous requests consume the token.
       const consumed = await tx.refreshToken.updateMany({
         where: { tokenDigest, consumedAt: null, expiresAt: { gt: now } },

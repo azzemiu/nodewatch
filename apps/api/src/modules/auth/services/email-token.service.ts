@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { DatabaseTransaction } from '@nodewatch/db';
 import { AppConfig } from '../../../config/app-config.js';
 import { DatabaseService } from '../../../database/database.service.js';
-import { digest, generateToken } from './token.js';
+import { digest, generateToken } from '../../../common/security/token.js';
 
 /** Each purpose has its own table, so a token never works for the other one. */
 export type TokenPurpose = 'verifyEmail' | 'resetPassword';

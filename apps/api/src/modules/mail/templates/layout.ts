@@ -8,7 +8,8 @@ export interface EmailContent {
   /** Shown by email clients next to the subject. */
   preview: string;
   heading: string;
-  firstName: string;
+  /** Left out when the recipient may have no account. */
+  firstName?: string;
   paragraphs: string[];
   action: { label: string; url: string };
   securityNotice: string;
@@ -35,7 +36,7 @@ const BORDER = '#e4e4e7';
  * Anyone can register someone else's address with any name. Only plain names are used, so
  * that nobody can send links or advertising through these messages.
  */
-function greeting(firstName: string): string {
+function greeting(firstName = ''): string {
   const isPlainName = /^\p{L}[\p{L}\p{M}'’ -]{0,49}$/u.test(firstName);
   return isPlainName ? `Hello ${firstName},` : 'Hello,';
 }
@@ -53,8 +54,13 @@ function renderText({ firstName, paragraphs, action, securityNotice }: EmailCont
 /** Tables and inline styles, because many email clients support nothing else reliably. */
 function renderHtml(content: EmailContent): string {
   const { subject, preview, heading, firstName, paragraphs, action, securityNotice } = content;
+  // Long names and addresses must not make the message wider than a phone.
   const paragraph = (text: string) =>
-    html`<p style="margin:0 0 16px;font-size:16px;line-height:24px;color:${INK}">${text}</p>`;
+    html`<p
+      style="margin:0 0 16px;font-size:16px;line-height:24px;word-break:break-word;color:${INK}"
+    >
+      ${text}
+    </p>`;
 
   return html`<!doctype html>
     <html lang="en">

@@ -11,7 +11,7 @@ import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 import { EmailField, ExistingPasswordField, NewPasswordField } from './account.dto.js';
 
 /** The format is not checked, so that every wrong token gets the same answer. */
-function TokenField() {
+export function TokenField() {
   return applyDecorators(
     ApiProperty({
       example: 'token-from-the-email',

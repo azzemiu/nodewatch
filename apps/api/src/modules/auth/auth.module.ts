@@ -17,6 +17,7 @@ import { AccountEmailService } from './services/account-email.service.js';
 import { AuthCleanupService } from './services/auth-cleanup.service.js';
 import { EmailTokenService } from './services/email-token.service.js';
 import { PasswordService } from './services/password.service.js';
+import { ReauthenticationService } from './services/reauthentication.service.js';
 import { RefreshCookieService } from './services/refresh-cookie.service.js';
 import { SessionService } from './services/session.service.js';
 
@@ -59,10 +60,12 @@ const ALGORITHM = 'HS256';
     AuthCleanupService,
     EmailTokenService,
     PasswordService,
+    ReauthenticationService,
     RefreshCookieService,
     SessionService,
     // Applies to the whole application, so new endpoints are protected by default.
     { provide: APP_GUARD, useClass: AccessTokenGuard },
   ],
+  exports: [ReauthenticationService],
 })
 export class AuthModule {}

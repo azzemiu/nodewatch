@@ -86,16 +86,23 @@ export class UsersService {
     userId: string,
     work: (tx: DatabaseTransaction) => Promise<Result>,
   ): Promise<Result> {
-    return this.database.client.$transaction(async (tx) => {
+    return this.database.transaction(async (tx) => {
       await tx.$queryRaw`SELECT 1 FROM "User" WHERE id = ${userId}::uuid FOR NO KEY UPDATE`;
       return work(tx);
     });
   }
 
+  /** The first proof is kept. Each further one shows that the mailbox still belongs to the user. */
   async markEmailVerified(userId: string, tx: DatabaseTransaction): Promise<void> {
+    const now = new Date();
+    await tx.user.update({
+      where: { id: userId },
+      data: { emailConfirmedAt: now },
+      select: { id: true },
+    });
     await tx.user.updateMany({
       where: { id: userId, emailVerifiedAt: null },
-      data: { emailVerifiedAt: new Date() },
+      data: { emailVerifiedAt: now },
     });
   }
 
