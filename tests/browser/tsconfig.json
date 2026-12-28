@@ -5,5 +5,5 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "noEmit": true
   },
-  "include": ["*.ts", "environment", "support", "tests"]
+  "include": ["*.ts", "environment", "support", "tests", "prototype"]
 }

@@ -7,6 +7,7 @@
   "scripts": {
     "setup": "playwright install",
     "test:e2e": "playwright test",
+    "test:prototype": "playwright test --config playwright.prototype.config.ts",
     "typecheck": "tsc --project tsconfig.json"
   },
   "devDependencies": {
