@@ -119,7 +119,7 @@ Each phase must leave the repository in a working state, with tests and document
 ### Phase 08.2 — Authentication, sign-in
 
 - Sign-in page at `/login`, connected to the API, with errors by code and a safe way back to the wanted page
-- Temporary page at `/app` with the profile, the email status and signing out
+- Temporary page at `/app`, replaced in 09.5.2, with the profile, the email status and signing out
 - Guards in the route table, and tests of the real pages with a fake API
 - Link to the account on the start page, which sends no request
 
@@ -202,13 +202,32 @@ Each phase must leave the repository in a working state, with tests and document
 - Navigation that works with both widths of the sidebar, with browser tests for the prototype
 - Approval of the fourth prototype, Watchroom, as the foundation for the application. It is not connected to the API
 
+### Phase 09.5.2 — Application, frame and workspaces
+
+- [Frame](application.md) for signed-in users with a sidebar, a menu on phones and planned pages that say so
+- Start page for people without a workspace, creation of workspaces, a list and a switcher
+- Overview of a workspace with the role of the user, and the account page at its own address
+- Data of accounts and workspaces that stays apart, also with late answers and in several tabs
+- Two densities, and a sidebar that remembers its width
+- Browser tests with the real API for all of this, in three browsers
+
 ## Planned
 
-1. **Workspaces.** Add the pages for workspaces and members (09.5 to 09.8).
+1. **Workspaces.** Add the pages for members, invitations and settings (09.6 to 09.8).
 2. **Web application.** Add the dashboard, equipment registry and Kanban board. The [design references](design-references.md) describe the approved direction.
 3. **Monitoring worker.** Run scheduled HTTP checks against a controlled test service.
 4. **Incident response.** Automate incident creation, task ownership, notifications and confirmed recovery. The notifications include messages about a removal from a workspace, a transfer and a deletion, which were deferred in 09.4.
 5. **Live overview.** Add WebSocket updates and demonstrate an outage with two users.
+
+## Improvements of the application
+
+These were agreed in the review of 09.5.2. None of them exists yet.
+
+- **Command palette and quick actions**, when there are enough pages and actions to find
+- **Full overview of monitoring** at `/w/:workspaceId`, with measured data only
+- **Role permissions in the settings of a workspace**, moved there from the overview
+- **Creating further workspaces in a dialog.** The page stays for the first one and for direct links
+- **Navigation on phones**, for example a bar with tabs when several pages exist
 
 ## Later, when justified
 

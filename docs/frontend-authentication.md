@@ -1,6 +1,6 @@
 # Frontend authentication
 
-This guide describes how the web application signs users in and keeps them signed in. The [authentication guide](authentication.md) describes the API side. Users can register at `/register`, verify their address at `/verify-email`, sign in at `/login`, recover a forgotten password at `/forgot-password` and sign out at `/app`. Changing a known password has no page yet, only an action.
+This guide describes how the web application signs users in and keeps them signed in. The [authentication guide](authentication.md) describes the API side. Users can register at `/register`, verify their address at `/verify-email`, sign in at `/login`, recover a forgotten password at `/forgot-password` and sign out in the menu of the account. Changing a known password has no page yet, only an action.
 
 ## Architecture
 
@@ -12,6 +12,7 @@ This guide describes how the web application signs users in and keeps them signe
 | `lib/auth/auth.ts`            | The one session of the application, and `protectedApi`              |
 | `lib/auth/use-auth.ts`        | `useAuth`, `useIsKnownUser`, `useCurrentUser`, `useIsEmailVerified` |
 | `features/auth/`              | Provider, account actions, route guards and forms                   |
+| `components/form/`            | Field, message and button that all forms share                      |
 | `lib/describe-error.ts`       | Texts for users                                                     |
 
 The access token exists only in a private field of `AuthSession`. Hooks and components cannot read it, and no browser storage contains it. The browser manages the refresh token in an HttpOnly cookie, which scripts cannot read.
@@ -42,7 +43,7 @@ const succeeded = await signIn.run({ email, password });
 - **Secrets.** Do not use `useMutation` for passwords or email tokens, because its cache keeps the values. Pass passwords on unchanged, without trimming them.
 - **Registration** does not sign in. See [below](#registration).
 - **Email links.** `lib/link-token.ts` takes the token out of the address. See [below](#email-verification).
-- **Signing out** can fail. The user is then still signed in, because only the API can remove the cookie. Show the error, as `AccountCard` does, and never say that it worked.
+- **Signing out** can fail. The user is then still signed in, because only the API can remove the cookie. Show the error, as `AccountCard` and `AppLayout` do, and never say that it worked.
 
 ### Forms
 
@@ -100,11 +101,11 @@ The API gives one answer for unknown, used, replaced and expired links, so there
 **Profile.** The API is asked again, and nothing is assumed:
 
 - In the same tab, `useVerifyEmail` makes the profile out of date after every attempt.
-- Other tabs load it when they become visible. While the address is not verified, `AccountCard` also does so when its window gets the focus, for two windows next to each other. There is no polling and no message between tabs.
+- Other tabs load it when they become visible. While the address is not verified, `UnverifiedEmail` also does so when its window gets the focus, for two windows next to each other. There is no polling and no message between tabs.
 
 ### Requesting another email
 
-`EmailRequestForm` is on the result of the registration, at `/app` while the address is not verified, on `/verify-email` without a working link, and on both pages of `/forgot-password`. It asks for an address only if none is known. `useVerificationRequest` and `useRecoveryRequest` connect it to `POST /auth/resend-verification` and `POST /auth/forgot-password`.
+`EmailRequestForm` is on the result of the registration, at `/app/account` and in place of the form for a workspace while the address is not verified, on `/verify-email` without a working link, and on both pages of `/forgot-password`. It asks for an address only if none is known. `useVerificationRequest` and `useRecoveryRequest` connect it to `POST /auth/resend-verification` and `POST /auth/forgot-password`.
 
 - **Same answer for everybody.** A 202 does not say whether there is an account, whether it is verified, or whether an email was sent. Neither does the text.
 - **Pause.** The API silently ignores a second request of the same kind for an account within 60 seconds. It counts verification and recovery separately. The button therefore waits that long after each accepted request and after the registration. `EMAIL_PAUSE_SECONDS` in `account-rules.ts` must fit `EMAIL_RESEND_COOLDOWN` of the API. The pause only prevents useless requests. The limits of the API apply anyway.
@@ -140,18 +141,18 @@ If an answer gets lost, the password may already be changed. The next attempt is
 
 ### Private data
 
-When a user signs out or changes, all queries and mutations are removed from the cache. Public queries need `meta: { isPublic: true }` to stay. `RequireSession` also rebuilds its pages when the user changes.
+When a user signs out or changes, all queries and mutations are removed from the cache, and the [last workspace](application.md#the-open-workspace) from the storage. Public queries need `meta: { isPublic: true }` to stay. `RequireSession` also rebuilds its pages when the user changes.
 
 ## Route protection
 
 Guards are layout routes. They only guide the user, because the API checks every request.
 
-| Opened                                                 | Signed in                             | Not signed in                     | No answer from the API             |
-| ------------------------------------------------------ | ------------------------------------- | --------------------------------- | ---------------------------------- |
-| `/login`, `/register`                                  | Leads to `returnTo`, otherwise `/app` | Form                              | Form                               |
-| `/app`                                                 | Page                                  | Leads to `/login?returnTo=%2Fapp` | Message with a button to try again |
-| `/verify-email`, `/forgot-password`, `/reset-password` | Page                                  | Page                              | Page                               |
-| Public                                                 | Page                                  | Page                              | Page                               |
+| Opened                                                 | Signed in                             | Not signed in                | No answer from the API             |
+| ------------------------------------------------------ | ------------------------------------- | ---------------------------- | ---------------------------------- |
+| `/login`, `/register`                                  | Leads to `returnTo`, otherwise `/app` | Form                         | Form                               |
+| `/app/…`, `/w/…`                                       | Page                                  | Leads to `/login?returnTo=…` | Message with a button to try again |
+| `/verify-email`, `/forgot-password`, `/reset-password` | Page                                  | Page                         | Page                               |
+| Public                                                 | Page                                  | Page                         | Page                               |
 
 This is how the guards are used, with an example for verified addresses, which no page needs yet:
 
@@ -226,8 +227,8 @@ The [browser tests](browser-tests.md) cover the most important journeys with the
 1. Run `npm run db:up`, `npm run db:deploy`, `npm run mail:up`, `npm run dev:api` and, in another terminal, `npm run dev:web`.
 2. Open `http://localhost:5173`, choose **Get started** and register an invented address, for example `sam@example.com`. This writes to the development database. The result asks you to check your email, and `http://localhost:8025` shows the message. Do not open its link yet.
 3. Register the same address again with another password. The result is the same, no second message arrives, and the first password stays.
-4. Choose **Go to sign in** and enter a wrong password first, then the right one. `/app` shows the profile. "Not verified" is correct.
-5. Open the link from the message in another tab. The address bar shows no token. Choose **Verify email address**, then go back to the first tab, which now says "Verified". Open the link again. It does not work any more.
+4. Choose **Go to sign in** and enter a wrong password first, then the right one. The start page asks you to verify the address first, which is correct.
+5. Open the link from the message in another tab. The address bar shows no token. Choose **Verify email address**, then go back to the first tab, which now offers the form for a workspace. Open the link again. It does not work any more.
 6. Register a second address. After a minute, choose **Resend verification email**. Only the link in the newer message works.
 7. Stay signed in, open `/forgot-password` in another tab and enter your invented address. Open the link from the message, try a short password and two different ones, then choose a new one. The first tab leads to signing in, and only the new password works. A notice arrives. The link does not work again.
 8. Reload the page. The account stays. Open `/login` in a second tab, which leads to `/app`.

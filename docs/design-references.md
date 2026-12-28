@@ -1,6 +1,6 @@
 # Design references
 
-This document records the approved design direction for future pages. Of the pages below, the landing page and the pages for signing in and registering exist. The page at `/app` is temporary and follows no reference. The [roadmap](roadmap.md) shows what is implemented.
+This document records the approved design direction for future pages. Of the pages below, the landing page, the pages for signing in and registering, and the frame of the application exist. The [roadmap](roadmap.md) shows what is implemented.
 
 The references show a direction, not a source. Build original pages with the [design system](design-system.md) and the [logo](branding.md). Do not install complete templates, and do not assume access to the source code of paid ones. The descriptions here apply if a reference changes or disappears.
 
@@ -8,7 +8,7 @@ The references show a direction, not a source. Build original pages with the [de
 | ----------------- | ---------------------------------------------------------------------------- | --------------------- |
 | Landing page      | Own direction, see below                                                     | Exists                |
 | Authentication    | [21st.dev, sign-in-3](https://dev.21st.dev/@diarmuradi/components/sign-in-3) | Sign-in, registration |
-| Application frame | [shadcn/ui blocks](https://ui.shadcn.com/blocks), `sidebar-07`               | Planned               |
+| Application frame | Watchroom, the fourth [prototype](design-system.md#application-concepts)     | Exists                |
 | Dashboard         | [shadcn/ui blocks](https://ui.shadcn.com/blocks), `dashboard-01`             | Planned               |
 
 ## General direction
@@ -58,11 +58,19 @@ Show only what the API supports. It has no social login and no choice of how lon
 
 ## Application frame
 
-- Sidebar that collapses to icons, with the mark in place of the logo
-- Workspace switcher at the top and user profile at the bottom
-- Grouped navigation with sections that expand
-- Breadcrumb navigation above the page
-- Navigation for mobile devices
+Watchroom replaced the earlier reference, the block `sidebar-07` of shadcn/ui. The [application guide](application.md) describes what exists.
+
+- **The page is a sheet on a quiet frame.** The sidebar has no border. The page lies on it with rounded corners, and only the page scrolls.
+- **One mark for the place.** The active entry has a background and a blue icon. With icons only, a blue line stands beside it.
+- **The role is visible** below the name of the workspace, because it differs between workspaces.
+- **Planned pages are named and say so.** They cannot be pressed.
+
+These parts differ from the prototype on purpose:
+
+- Phones have one bar with a menu. The bar with tabs needs several pages that exist.
+- Ctrl+B changes the sidebar. The prototype used a single character, which disturbs speech input. There is no command palette yet, because there is little to find.
+- Creating a workspace is a page with an address, and not a dialog.
+- The overview shows facts about the workspace, and no measurements.
 
 ## Dashboard
 

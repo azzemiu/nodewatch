@@ -1,6 +1,6 @@
 # Frontend
 
-The web application in `apps/web` is built with React 19, Vite 8 and Tailwind CSS 4. It currently contains the technical foundation, session management, the landing page, a page that shows whether the API and its database can be reached, pages for registration, email verification, sign-in and password recovery, and a temporary page for signed-in users. There are no product features yet. The [frontend authentication guide](frontend-authentication.md) describes sessions, protected requests and route guards.
+The web application in `apps/web` is built with React 19, Vite 8 and Tailwind CSS 4. It currently contains the technical foundation, session management, the landing page, a page that shows whether the API and its database can be reached, pages for registration, email verification, sign-in and password recovery, and the frame of the application with its workspaces. Monitoring, incidents, assets and tasks have no pages yet. The [application guide](application.md) describes everything behind the sign-in. The [frontend authentication guide](frontend-authentication.md) describes sessions, protected requests and route guards.
 
 ## Quick start
 
@@ -43,7 +43,8 @@ The development and preview servers always use `http://localhost:5173` and stop 
 | `/verify-email`    | [Verify an address](frontend-authentication.md#email-verification) with the link from the email. For everybody |
 | `/forgot-password` | [Ask for a link](frontend-authentication.md#password-recovery) to choose a new password. For everybody         |
 | `/reset-password`  | Choose a new password with the link from the email. For everybody                                              |
-| `/app`             | Account of the signed-in user, until the dashboard exists. Needs a session                                     |
+| `/app/…`           | [Start page, list of workspaces, creation and account](application.md#addresses). Need a session               |
+| `/w/:workspaceId`  | [Overview of a workspace](application.md#the-open-workspace). Needs a session and a membership                 |
 | `/dev/ui`          | [Showcase](design-system.md#showcase) of the components. Only in development                                   |
 | `/dev/auth`        | [Preview](design-references.md#authentication) of the forms and their results. Only in development             |
 | `/dev/concepts`    | [Prototypes](design-system.md#application-concepts) for the design of the application. Only in development     |
@@ -64,13 +65,15 @@ apps/web/
     pages/             One component per route. Sets the title and arranges features
     features/          Everything that belongs to one topic: components, requests, texts
       auth/            Provider, account actions, route guards and forms
+      workspaces/      Form, switcher, list and facts of a workspace
       landing/         Sections of the start page, one folder each, and the shared scenario
       system-status/
       theme/
     components/
+      form/            Field, message and button of the forms
       ui/              Basic elements without knowledge of the product, from shadcn/ui
       shared/          Composed elements that several pages use
-    lib/               Configuration, API client, session and helpers
+    lib/               Configuration, API client, session, workspaces and helpers
     styles/            Tailwind CSS and design tokens
     dev/               Showcase and previews, not part of builds
     test/              Test setup and mocks
@@ -84,7 +87,7 @@ apps/web/
 
 ## Routing
 
-`src/app/router/routes.tsx` contains the route table for React Router. Each area is a layout route with its pages as children. `PublicLayout` is the frame for public pages, `AuthLayout` for the pages around an account and `AppLayout` for signed-in users. The last two contain [guards](frontend-authentication.md#route-protection). Areas for workspaces and settings will be added next to them. `AppLayout` will then get the navigation of the application.
+`src/app/router/routes.tsx` contains the route table for React Router. Each area is a layout route with its pages as children. `PublicLayout` is the frame for public pages, `AuthLayout` for the pages around an account and `AppLayout` for signed-in users. The last two contain [guards](frontend-authentication.md#route-protection). `WorkspaceLayout` is inside `AppLayout` and loads the workspace of its pages.
 
 - **Errors.** An error in a page replaces only the page, and the header stays. An error in the layout replaces the layout. The error boundary in `AppProviders` covers everything else. Users see a general message, and the details go to the browser console.
 - **Code splitting.** Pages load on demand with `lazy`. Only the not-found page is part of the first file. For `/`, the build adds `start.js`, which loads the start page at the same time as the application (`config/preload-start-page.ts`).
@@ -133,8 +136,9 @@ Use `code` for decisions, because messages can change. `requestId` finds the req
 | State of one component                           | `useState`                               |
 | State that many components need, seldom changing | React context, as for the theme          |
 | Filters and selections worth sharing             | The URL                                  |
+| The open workspace                               | The URL, and nowhere else                |
 
-`localStorage` contains the theme and nothing else. Never store tokens or personal data there.
+`localStorage` contains the theme, the density, the width of the sidebar, the IDs of the last workspace and its user, and the [time of a running refresh](frontend-authentication.md). Never store tokens, names, roles or other personal data there.
 
 ## Configuration
 

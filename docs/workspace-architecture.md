@@ -1,6 +1,6 @@
 # Workspace architecture
 
-**Status: approved plan. Phases 09.2 to 09.4.1 are implemented, all later phases are not.** This document explains the design of workspaces, membership, invitations and access control. [Workspaces and permissions](workspaces.md) describes the rules and what the API offers today, and the [roadmap](roadmap.md) shows what exists.
+**Status: approved plan. Phases 09.2 to 09.5 are implemented, all later phases are not.** This document explains the design of workspaces, membership, invitations and access control. [Workspaces and permissions](workspaces.md) describes the rules and what the API offers today, and the [roadmap](roadmap.md) shows what exists.
 
 Sections are marked **Implemented** or **Planned** where both occur. The [decisions](#decisions-of-the-review) of the review replaced some parts of the first proposal, most of all with a dedicated owner.
 
@@ -8,20 +8,20 @@ Sections are marked **Implemented** or **Planned** where both occur. The [decisi
 
 ### What exists
 
-| Area           | State                                                                                                                                                             |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Database       | `Workspace` and `Membership` with timestamps, soft deletion, exactly one owner, `WorkspaceEvent`, and operational tables with composite keys                      |
-| Domain package | The permissions of all four roles, who may manage whom, and the period of recovery, with tests                                                                    |
-| API            | Global `WorkspaceAccessGuard`, `@RequirePermission()`, a check of all routes at the start, and endpoints for workspaces, members, transfer, deletion and recovery |
-| Access tokens  | Contain the user and the session, no roles and no workspaces. The session is checked in the database on every request                                             |
-| Email          | Templates, SMTP delivery after the response, Mailpit, and single-use tokens stored as digests                                                                     |
-| Web sessions   | One session for all tabs. All private queries are removed when the user signs out or changes                                                                      |
-| Web parts      | `RequireVerifiedEmail` guard (unused), link tokens that leave the address, all needed basic components, and states for loading, empty and errors                  |
-| Tests          | Disposable databases, an SMTP server for tests, and browser tests with several people                                                                             |
+| Area           | State                                                                                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Database       | `Workspace` and `Membership` with timestamps, soft deletion, exactly one owner, `WorkspaceEvent`, and operational tables with composite keys                                                           |
+| Domain package | The permissions of all four roles, who may manage whom, and the period of recovery, with tests                                                                                                         |
+| API            | Global `WorkspaceAccessGuard`, `@RequirePermission()`, a check of all routes at the start, and endpoints for workspaces, members, transfer, deletion and recovery                                      |
+| Access tokens  | Contain the user and the session, no roles and no workspaces. The session is checked in the database on every request                                                                                  |
+| Email          | Templates, SMTP delivery after the response, Mailpit, and single-use tokens stored as digests                                                                                                          |
+| Web sessions   | One session for all tabs. All private queries are removed when the user signs out or changes                                                                                                           |
+| Web parts      | Frame, start page, creation, list and switcher, see the [application guide](application.md). Link tokens that leave the address, all needed basic components, and states for loading, empty and errors |
+| Tests          | Disposable databases, an SMTP server for tests, and browser tests with several people                                                                                                                  |
 
 ### What is missing
 
-- Every page for workspaces. `/app` is temporary.
+- Pages for members, invitations and settings.
 
 ### Conflicts and risks
 
@@ -463,14 +463,16 @@ interface UnassignedWork {
 | `/app/start`                                     | Without a workspace: received invitations, or create one |
 | `/app/workspaces`                                | All workspaces of the user                               |
 | `/app/workspaces/new`                            | Create a workspace                                       |
-| `/app/account`                                   | Account, today at `/app`                                 |
-| `/w/:workspaceId`                                | Leads to the members until the dashboard exists          |
+| `/app/account`                                   | Account                                                  |
+| `/w/:workspaceId`                                | Overview                                                 |
 | `/w/:workspaceId/members`                        | Members, and open invitations for admins                 |
 | `/w/:workspaceId/settings`                       | Name, leaving and deleting                               |
 | `/w/:workspaceId/assets`, `/incidents`, `/tasks` | Later phases                                             |
 | `/invite`                                        | Link from the email. Public, in `AuthLayout`             |
 
 Invitations are a section of the members page, not a page of their own. Both answer the same question: who has access?
+
+**Implemented** are all addresses up to `/w/:workspaceId`. The start page does not show received invitations yet.
 
 ### After signing in
 
@@ -487,7 +489,7 @@ flowchart TD
 ```
 
 - **The start page** shows received invitations first and creating a workspace second. Somebody who was invited must not create an empty workspace by mistake. Without a verified address, it explains what is missing and offers another email, and it notices a verification in another tab, as today.
-- **The last workspace** is one UUID in `localStorage`. It is checked against the list of the API and removed on signing out. This needs a change of the rule that only the theme and the refresh time are stored there. The entry also names the user, and is ignored for another account. It contains no role and no permission. An unknown, deleted or lost workspace leads to the list. The alternative is a column and a write request at each switch, which is worth it only if the choice should follow the user to other devices.
+- **The last workspace** is one UUID in `localStorage`. It is checked against the list of the API and removed on signing out. The entry also names the user, and is ignored for another account. It contains no role and no permission. An unknown, deleted or lost workspace leads to the list. The alternative is a column and a write request at each switch, which is worth it only if the choice should follow the user to other devices.
 - **Direct links** work through the existing `returnTo`.
 
 ### Switching and isolation
@@ -518,7 +520,7 @@ The address is the only place that says which workspace is open.
 
 The existing identity stays: tokens, Geist, Lucide icons, blue only for the main action and the focus, compact and calm surfaces. The Signal dot is never a status.
 
-- **Frame.** Sidebar on large screens and a sheet on small ones, as planned in the [design references](design-references.md#application-frame). It shows only pages that exist, so it starts with Members and Settings.
+- **Frame.** Sidebar on large screens and a sheet on small ones, as planned in the [design references](design-references.md#application-frame). It also names planned pages, which cannot be pressed. The first proposal left them out.
 - **Switcher.** At the top of the sidebar: name, own role, and a menu with all workspaces, a check at the open one, and "Create workspace". The role is visible because it differs between workspaces. A search field appears only with more than eight. Switching has no animation, because it happens often.
 - **Start page.** One column like the pages around an account. One field, one button. No steps, no questions about company size, no pictures.
 - **Members.** A table on large screens and a list on small ones. Avatars show initials. No "online" status, because it is not measured. The role is a select field for those who may change it and text for everybody else. Each role is explained in one sentence where it is chosen.
@@ -594,7 +596,7 @@ Access control moves into the first backend phase, because no workspace endpoint
 | 09.2  | Database, access control, create, list and read. **Done**                    | Approval   |
 | 09.3  | API for members, roles, ownership, settings, deletion and recovery. **Done** | 09.2       |
 | 09.4  | API and email for invitations. **Done**                                      | 09.3       |
-| 09.5  | Web: routes, start page, creation, switcher                                  | 09.2       |
+| 09.5  | Web: routes, start page, creation, switcher. **Done**                        | 09.2       |
 | 09.6  | Web: members and invitations                                                 | 09.4, 09.5 |
 | 09.7  | Web: settings and account                                                    | 09.3, 09.5 |
 | 09.8  | Integration, security and final checks                                       | All        |
@@ -626,11 +628,13 @@ Access control moves into the first backend phase, because no workspace endpoint
 - **Tests:** lifecycle, parallel requests, same answers for known and unknown addresses, email content, logs without addresses.
 - **By hand:** invite an invented address and follow the message in Mailpit.
 
-### 09.5 — Onboarding and switcher
+### 09.5 — Onboarding and switcher (done)
+
+The phase was split. 09.5.1 explored the design, and 09.5.2 built the application. Three things differ from this plan: `/w/:workspaceId` is an overview and does not lead to the members, `WorkspaceLayout` loads the workspace again when somebody returns to the tab, and planned pages are visible.
 
 - **Objective:** a signed-in user always arrives at the right place.
 - **Scope:** routes, frame with sidebar, choice after signing in, start page, creation, list, switcher, move of the account page, isolation of queries.
-- **Files:** `apps/web/src/app/router`, `layouts/workspace-layout.tsx`, `features/workspaces`, `lib/workspace`, `pages`.
+- **Files:** `apps/web/src/app/router`, `layouts/workspace-layout.tsx`, `features/workspaces`, `lib/workspaces`, `pages`.
 - **Accepted when:** switching never shows data of the previous workspace, also with late answers, and public pages still send no authentication request.
 - **Tests:** choice after signing in, cache, browser journeys 1 and 4, layouts and axe. Received invitations follow in 09.6.
 - **By hand:** create two workspaces, switch, reload, use the back button and two tabs.

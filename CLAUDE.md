@@ -6,20 +6,20 @@ Unified IT infrastructure monitoring, incident, asset and task management. Devel
 
 A modular monolith in an npm workspaces monorepo. The API and worker are two entry points that share domain rules and one PostgreSQL database. A workspace is the tenant boundary.
 
-| Workspace         | Responsibility                                                                                                                                                      |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/web`        | React UI. Landing page, status page, registration, email verification, sign-in, password recovery and a temporary page at `/app`. Reaches data only through the API |
-| `apps/api`        | NestJS REST API. Foundation, authentication, account email, and workspaces with access control, members, invitations, ownership transfer, deletion and recovery     |
-| `apps/worker`     | Scheduled checks and stale-result detection                                                                                                                         |
-| `packages/domain` | Business rules, independent of frameworks and persistence. Contains the permissions of roles and the rules for members                                              |
-| `packages/shared` | Contracts used by web, API and worker. Depends on no other workspace                                                                                                |
-| `packages/db`     | Prisma schema, SQL migrations, database client, integrity checks and tests                                                                                          |
-| `packages/config` | TypeScript presets, ESLint rules and import boundaries                                                                                                              |
-| `tests/browser`   | End-to-end tests in real browsers with their own database, mail server and API                                                                                      |
-| `agents/python`   | Future host agents. Not an npm workspace                                                                                                                            |
-| `infra/docker`    | Future supporting files. PostgreSQL and Mailpit are in `compose.yaml`                                                                                               |
+| Workspace         | Responsibility                                                                                                                                                                  |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/web`        | React UI. Landing page, status page, registration, email verification, sign-in, password recovery, and the application frame with workspaces. Reaches data only through the API |
+| `apps/api`        | NestJS REST API. Foundation, authentication, account email, and workspaces with access control, members, invitations, ownership transfer, deletion and recovery                 |
+| `apps/worker`     | Scheduled checks and stale-result detection                                                                                                                                     |
+| `packages/domain` | Business rules, independent of frameworks and persistence. Contains the permissions of roles and the rules for members                                                          |
+| `packages/shared` | Contracts used by web, API and worker. Depends on no other workspace                                                                                                            |
+| `packages/db`     | Prisma schema, SQL migrations, database client, integrity checks and tests                                                                                                      |
+| `packages/config` | TypeScript presets, ESLint rules and import boundaries                                                                                                                          |
+| `tests/browser`   | End-to-end tests in real browsers with their own database, mail server and API                                                                                                  |
+| `agents/python`   | Future host agents. Not an npm workspace                                                                                                                                        |
+| `infra/docker`    | Future supporting files. PostgreSQL and Mailpit are in `compose.yaml`                                                                                                           |
 
-Details: `docs/architecture.md`, `docs/workspaces.md` (roles and tenancy), `docs/workspace-architecture.md` (approved design and phases), `docs/database.md`, `docs/database-operations.md`, `docs/backend.md`, `docs/frontend.md`, `docs/frontend-authentication.md`, `docs/design-system.md`, `docs/branding.md`, `docs/design-references.md`, `docs/landing-page.md`, `docs/authentication.md`, `docs/email.md`, `docs/browser-tests.md`, `docs/development.md` (setup and conventions).
+Details: `docs/architecture.md`, `docs/workspaces.md` (roles and tenancy), `docs/workspace-architecture.md` (approved design and phases), `docs/database.md`, `docs/database-operations.md`, `docs/backend.md`, `docs/frontend.md`, `docs/frontend-authentication.md`, `docs/application.md` (frame, workspaces, isolation of data), `docs/design-system.md`, `docs/branding.md`, `docs/design-references.md`, `docs/landing-page.md`, `docs/authentication.md`, `docs/email.md`, `docs/browser-tests.md`, `docs/development.md` (setup and conventions).
 
 ## Commands
 
@@ -88,7 +88,11 @@ Run from the repository root.
 - Follow the structure in `docs/frontend.md`. Features do not import each other.
 - Send requests only through `api` in `@/lib/api/api` or, for endpoints that need a user, `protectedApi` in `@/lib/auth/auth`, with a Zod schema that `satisfies` the contract in `@nodewatch/shared`.
 - Keep API data in TanStack Query. Never retry mutations. Never store tokens or personal data in browser storage.
-- The time in `lib/auth/running-refresh.ts` is the only thing about a session in browser storage.
+- The time in `lib/auth/running-refresh.ts` is the only thing about a session in browser storage. `last-workspace.ts` keeps two IDs, and nothing else about a workspace may be stored.
+- The address alone decides which workspace is open. Build query keys of a workspace only with `workspaceKeys.one`, and pages of a workspace below `WorkspaceLayout` with `useCurrentWorkspace`.
+- Show actions by `may(permission)`, which uses the permissions from the API. Never write a table of roles in the web application.
+- Give an entry in `layouts/app/destinations.ts` a path only together with its page. Planned entries are neither links nor buttons.
+- Put `Hint` directly around a `<button>` or `<a>`. Menus and hints close without an animation. Test the sidebar in both widths with a real pointer.
 - Only `AuthSession` may call endpoints that change the refresh cookie. It holds the lock that all tabs share. Never refresh again automatically after an unknown outcome.
 - Use `useAction`, not `useMutation`, for passwords and email tokens. Mark public queries with `meta: { isPublic: true }`, because all others are removed when the user changes.
 - Add a route guard only together with the pages it leads to.

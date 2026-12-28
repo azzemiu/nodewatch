@@ -122,6 +122,15 @@ Users choose a light, a dark or the system theme. The choice is stored in the br
 - `ThemeProvider` takes over afterwards. It is the only source for the theme. Read it with `useTheme`, and offer the choice with `ThemeSwitch`. In a menu on phones, use it with `hasLabels`.
 - Components need neither. The tokens change with the class, also for toasts and for native controls such as scrollbars.
 
+## Application
+
+Pages behind the sign-in have a calmer look, which comes from the Watchroom prototype. `AppLayout` sets `data-frame="app"` on the root element, and `tokens.css` changes the tokens below it. Components stay the same, and all other pages keep their colors. The tests in `tokens.test.ts` check the contrast of all four combinations.
+
+- `type-page` is the title of a page, and `type-tag` the small text of labels in the navigation.
+- **Density.** `data-density` is `comfortable` or `compact`. The `--density-` variables contain what it changes, such as `min-h-(--density-nav)`. Components never ask which density is active. On touch screens, controls keep their 44 px in both.
+- `AppPage` gives a page its header, width and distances. `Panel` is a surface for related content. `Notice` is a strip above the page for something that needs attention but does not stop the work.
+- `Hint` names a button that shows only an icon. See the [rules](application.md#frame).
+
 ## Components
 
 `Button`, `Input`, `Textarea`, `Label`, `Checkbox`, `Switch`, `Select`, `RadioGroup`, `Separator`, `Card`, `Badge`, `Avatar`, `Table`, `Skeleton`, `Progress`, `Tabs`, `DropdownMenu`, `Tooltip`, `Popover`, `Dialog`, `AlertDialog`, `Sheet`, `Breadcrumb`, `Accordion`, `Alert`, `Toaster` and `Spinner` are in `components/ui`. The documentation of shadcn/ui applies, with these differences:
@@ -132,7 +141,7 @@ Users choose a light, a dark or the system theme. The choice is stored in the br
 - `Tooltip` needs no provider.
 - `Toaster` is not part of the application yet, only of the showcase. Render it once in a layout when the first page needs `toast`.
 
-`components/shared` contains `NodewatchLogo`, `CheckStrip`, `PageHeader`, `SectionHeader`, `LoadingState`, `EmptyState`, `ErrorState` and the statuses. A failed request is an `ErrorState` and never an `EmptyState`.
+`components/form` contains `FormField`, `FormMessage` and `SubmitButton`, which reserve the place for messages. `components/shared` contains `AppPage`, `Panel`, `PagePlaceholder`, `Notice`, `Hint`, `NodewatchLogo`, `CheckStrip`, `PageHeader`, `SectionHeader`, `LoadingState`, `EmptyState`, `ErrorState` and the statuses. A failed request is an `ErrorState` and never an `EmptyState`.
 
 Conventions:
 
@@ -172,7 +181,7 @@ The target is WCAG 2.2 AA.
 
 ### Application concepts
 
-`/dev/concepts` compares four prototypes for the design of the signed-in application. Watchroom, the fourth, is approved as the foundation. None of them is part of the product, and `/app` is unchanged.
+`/dev/concepts` compares four prototypes for the design of the signed-in application. Watchroom, the fourth, is approved as the foundation. The [application](application.md) follows its design with its own components. None of the prototypes is part of the product.
 
 | Address           | Name       | Organized by |
 | ----------------- | ---------- | ------------ |

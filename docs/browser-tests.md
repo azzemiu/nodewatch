@@ -27,7 +27,7 @@ The commands build the API into `apps/api/dist` first. The development servers c
 
 ## Prototypes
 
-The [application concepts](design-system.md#application-concepts) are not in the production build, so their tests are in `prototype` and have their own configuration. `npm run test:web:prototype` starts a development server for the run and needs neither Docker nor the API. It uses all three browsers. Add `-- --project=chromium` for one. The tests press the navigation of Watchroom with the mouse and the keyboard, with both widths of the sidebar, in both themes and densities, and at several window sizes. They are not part of continuous integration.
+The [application concepts](design-system.md#application-concepts) are not in the production build, so their tests are in `prototype` and have their own configuration. `npm run test:web:prototype` starts a development server for the run and needs neither Docker nor the API. It uses all three browsers. Add `-- --project=chromium` for one. The tests press the navigation of Watchroom with the mouse and the keyboard, with both widths of the sidebar, in both themes and densities, and at several window sizes. They are not part of continuous integration. The navigation of the application has its own tests in `tests/navigation.test.ts`, which are.
 
 ## Environment
 
@@ -52,12 +52,14 @@ If a run is killed, containers can remain. `docker ps --filter name=nodewatch-te
 
 - Put a journey into `tests/`. Import `test` and `expect` from `support/test.ts`, not from Playwright.
 - Create people with `createAccount` or `inventPerson`. Addresses are unique, so tests do not depend on each other and run at the same time.
+- Create people with a verified address and their workspaces with `support/api.ts`. It also does what others do while a test looks at the page, such as changing a role. Everybody has a session of their own there.
 - Take links from emails with `receiveLink`, which also checks where they lead.
 - Use `openBrowser` for somebody at another computer, and `context.newPage()` for another tab.
 - Find elements by role and label. After a click that opens a page, wait for its title before using it, because the previous page stays until the next one is ready.
+- Firefox reaches this computer also when it is offline. Let the requests fail with `context.route` as well.
 - Never wait for a fixed time. Wait for a condition, or move the clock of the page with `page.clock`.
 - Tests are never repeated after a failure. Find the cause.
-- Add helpers for new areas, such as workspaces, to `support/`, and one file for each area to `tests/`.
+- Add helpers for new areas to `support/`, and one file for each area to `tests/`.
 
 Every test also fails after an uncaught error, a violation of the security policy, or a password or token in the console.
 
