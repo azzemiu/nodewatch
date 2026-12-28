@@ -170,4 +170,29 @@ The target is WCAG 2.2 AA.
 
 `/dev/auth` shows the [pages for signing in, registering, verifying an address and recovering a password](design-references.md#authentication) with invented results. It ignores what is entered and sends nothing. `?state=` selects a state, and `?bar=off` hides the selection.
 
+### Application concepts
+
+`/dev/concepts` compares four prototypes for the design of the signed-in application. Watchroom, the fourth, is approved as the foundation. None of them is part of the product, and `/app` is unchanged.
+
+| Address           | Name       | Organized by |
+| ----------------- | ---------- | ------------ |
+| `/dev/concepts/1` | Watchline  | Time         |
+| `/dev/concepts/2` | Caseload   | Decisions    |
+| `/dev/concepts/3` | Groundplan | Place        |
+| `/dev/concepts/4` | Watchroom  | All of them  |
+
+The first three share invented data and rules in `src/dev/concepts/shared`. Watchroom unites them and has its own in `src/dev/concepts/unified`, with workspaces from empty to 1,000 assets and all roles. All of it lives in memory only, except the theme, the density and the width of the sidebar. They send no requests, and a reload starts again. The bar above a concept switches the concept on the same screen, changes the sample data and runs the next check. In Watchroom, it also changes the role and shows pages that load, fail or have old data. `?preview=clean` hides it.
+
+Watchroom has a comfortable and a compact density. Sizes are the `--nw-` variables in `unified.css`, and the heights of virtual rows come from `useRows` in `density.tsx`. Components never ask which density is active. The choice is part of the account page and of the button beside the account, is kept in the browser, and `?density=compact` sets it for one visit.
+
+Its sidebar shows only icons in windows below 1280 pixels, or when somebody collapses it. The browser keeps that choice for small and for large windows. In the navigation, a page opens in the view in which it was left.
+
+- `Hint` names a button that shows only its icon. It stands directly around the `<button>`, never around a component that sets its own `onClick`. Radix passes its click handler on as a property, which then replaces the one of the component.
+- Menus, panels and hints close without an animation. While they fade, they still take clicks and the Escape key.
+- Dialogs without a button of their own use `useReturnFocus`, so that the focus goes back to where it was.
+
+`npm run test:web:prototype` [tests the navigation](browser-tests.md#prototypes) in three browsers.
+
+### Production
+
 The routes exist only when `import.meta.env.DEV` is true. Builds replace the condition with `false`, so neither the pages nor their styles are part of the production files. Do not import from `src/dev` elsewhere.

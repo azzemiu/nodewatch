@@ -195,6 +195,13 @@ Each phase must leave the repository in a working state, with tests and document
 - Invitation emails that another process finishes after a crash or an outage, without sending any twice
 - Tests of every workspace endpoint for every kind of user, of whole journeys, of a killed API and of an update from before workspaces had owners
 
+### Phase 09.5.1 — Application, design exploration
+
+- Four prototypes of the signed-in application at `/dev/concepts`, only in development and with invented data
+- Second version of the fourth prototype with a calmer overview, records with tabs, one stack for each task status and two densities
+- Navigation that works with both widths of the sidebar, with browser tests for the prototype
+- Approval of the fourth prototype, Watchroom, as the foundation for the application. It is not connected to the API
+
 ## Planned
 
 1. **Workspaces.** Add the pages for workspaces and members (09.5 to 09.8).

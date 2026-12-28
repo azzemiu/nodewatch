@@ -19,10 +19,15 @@ npm run test:web:e2e
 | `npm run test:web:e2e:all`       | Run all tests in the three browsers                   |
 | `npm run test:web:e2e:headed`    | Run them one after the other in visible windows       |
 | `npm run test:web:e2e:ui`        | Open the interface of Playwright to run and step them |
+| `npm run test:web:prototype`     | Test the [prototypes](#prototypes)                    |
 
 Add a part of a file name to run less, for example `npm run test:web:e2e -- recovery`. On Linux, browsers need system libraries, which `npx playwright install --with-deps` installs.
 
 The commands build the API into `apps/api/dist` first. The development servers can stay open.
+
+## Prototypes
+
+The [application concepts](design-system.md#application-concepts) are not in the production build, so their tests are in `prototype` and have their own configuration. `npm run test:web:prototype` starts a development server for the run and needs neither Docker nor the API. It uses all three browsers. Add `-- --project=chromium` for one. The tests press the navigation of Watchroom with the mouse and the keyboard, with both widths of the sidebar, in both themes and densities, and at several window sizes. They are not part of continuous integration.
 
 ## Environment
 

@@ -46,6 +46,7 @@ The development and preview servers always use `http://localhost:5173` and stop 
 | `/app`             | Account of the signed-in user, until the dashboard exists. Needs a session                                     |
 | `/dev/ui`          | [Showcase](design-system.md#showcase) of the components. Only in development                                   |
 | `/dev/auth`        | [Preview](design-references.md#authentication) of the forms and their results. Only in development             |
+| `/dev/concepts`    | [Prototypes](design-system.md#application-concepts) for the design of the application. Only in development     |
 | Other              | Page not found                                                                                                 |
 
 ## Structure
