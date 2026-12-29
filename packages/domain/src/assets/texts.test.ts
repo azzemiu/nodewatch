@@ -22,6 +22,16 @@ test('control characters are refused, and line breaks are possible only in longe
   assert.ok(checkName('  ', 10).problem);
 });
 
+test('a name is visible and does not disguise itself', () => {
+  for (const name of ['\u200b', '\u200b\u2060', '\u200e', 'A\u202eB', '\u2067abc']) {
+    assert.ok(checkName(name, 10).problem, JSON.stringify(name));
+  }
+  // Emoji and some scripts need joiners between visible characters.
+  for (const name of ['👩\u200d💻', 'می\u200cخواهم', 'شبكة']) {
+    assert.deepEqual(checkName(name, 10), { value: name });
+  }
+});
+
 test('an address with a password is refused, also inside of a text', () => {
   for (const text of ['https://a:b@x.test', 'Use postgres://root:pw@db/x now', 'FTP://a:@x']) {
     assert.ok(checkText(text, { maxLength: 100 }).problem, text);

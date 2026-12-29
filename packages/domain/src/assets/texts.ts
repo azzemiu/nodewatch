@@ -40,11 +40,13 @@ export function checkText(
   return { value: normalized };
 }
 
-/** For names, which must not be empty. */
+/** For names, which must be visible and must not disguise themselves by reversing their text. */
 export function checkName(text: string, maxLength: number): Checked<string> {
   const { value, problem } = checkText(text, { maxLength });
   if (problem !== undefined) return { problem };
-  return value ? { value } : { problem: 'must not be empty' };
+  if (!value || !/[\p{L}\p{N}\p{P}\p{S}]/u.test(value)) return { problem: 'must not be empty' };
+  if (/\p{Bidi_Control}/u.test(value)) return { problem: 'must not contain control characters' };
+  return { value };
 }
 
 /**
