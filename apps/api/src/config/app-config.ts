@@ -53,6 +53,14 @@ export interface InvitationConfig {
   confirmationMaxAgeDays: number;
 }
 
+/** Largest numbers for one workspace. */
+export interface AssetConfig {
+  /** Includes archived assets. */
+  maxPerWorkspace: number;
+  maxLocations: number;
+  maxTags: number;
+}
+
 export interface AuthConfig {
   jwtSecret: string;
   jwtIssuer: string;
@@ -95,6 +103,7 @@ export class AppConfig {
   readonly auth!: AuthConfig;
   readonly mail!: MailConfig;
   readonly invitations!: InvitationConfig;
+  readonly assets!: AssetConfig;
   /** Origin of the web application. Links in emails point to it. */
   readonly appUrl!: string;
 
@@ -227,6 +236,14 @@ function readInvitationConfig(reader: EnvReader): InvitationConfig {
   };
 }
 
+function readAssetConfig(reader: EnvReader): AssetConfig {
+  return {
+    maxPerWorkspace: reader.integer('WORKSPACE_MAX_ASSETS', 10_000, 1, 1_000_000),
+    maxLocations: reader.integer('WORKSPACE_MAX_LOCATIONS', 1000, 1, 100_000),
+    maxTags: reader.integer('WORKSPACE_MAX_TAGS', 200, 1, 10_000),
+  };
+}
+
 const ADDRESS = String.raw`[^\s<>@,;"]+@[^\s<>@,;"]+`;
 const SENDER = new RegExp(
   `^(?:(?<name>[^<>"\\r\\n]*?)\\s*<(?<named>${ADDRESS})>|(?<plain>${ADDRESS}))$`,
@@ -339,6 +356,7 @@ export function loadConfig(env: Env, readDatabaseUrl: () => string = loadDatabas
     auth: readAuthConfig(reader, isProduction, [...corsOrigins, ...documentationOrigins]),
     mail: readMailConfig(reader, isProduction),
     invitations: readInvitationConfig(reader),
+    assets: readAssetConfig(reader),
     appUrl: readAppUrl(reader, isProduction),
     database: {
       url: databaseUrl,
