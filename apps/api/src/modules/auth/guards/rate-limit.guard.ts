@@ -63,6 +63,7 @@ export function createRateLimits(
       { ...define('reauthenticationPerUser'), getTracker: userTracker, generateKey },
       { ...define('workspacePerUser'), getTracker: userTracker },
       { ...define('workspaceChangePerUser'), getTracker: userTracker },
+      { ...define('assetChangePerUser'), getTracker: userTracker, generateKey },
       { ...define('invitationPerUser'), getTracker: userTracker, generateKey },
       { ...define('invitationPerWorkspace'), getTracker: workspaceTracker, generateKey },
     ],

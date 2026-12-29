@@ -35,6 +35,8 @@ export interface RateLimitConfig {
   workspacePerUser: number;
   /** Changes of members and settings, for each endpoint. */
   workspaceChangePerUser: number;
+  /** Changes of assets, counted together for all endpoints. */
+  assetChangePerUser: number;
   /** Invitation emails, counted together for new and repeated ones. */
   invitationPerUser: number;
   invitationPerWorkspace: number;
@@ -214,6 +216,7 @@ function readAuthConfig(
       reauthenticationPerUser: reader.integer('AUTH_REAUTHENTICATION_LIMIT', 10, 1, 100_000),
       workspacePerUser: reader.integer('WORKSPACE_LIMIT_PER_USER', 20, 1, 100_000),
       workspaceChangePerUser: reader.integer('WORKSPACE_CHANGE_LIMIT_PER_USER', 200, 1, 100_000),
+      assetChangePerUser: reader.integer('ASSET_CHANGE_LIMIT_PER_USER', 2000, 1, 100_000),
       invitationPerUser: reader.integer('INVITATION_LIMIT_PER_USER', 20, 1, 100_000),
       invitationPerWorkspace: reader.integer('INVITATION_LIMIT_PER_WORKSPACE', 50, 1, 100_000),
     },

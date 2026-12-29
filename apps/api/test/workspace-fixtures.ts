@@ -1,9 +1,15 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Type } from '@nestjs/common';
 import { reserveInventoryNumbers } from '@nodewatch/db';
 import { TestServer } from '@nodewatch/db/testing';
-import type { WorkspaceRole } from '@nodewatch/shared';
+import type {
+  AssetActivityResponse,
+  AssetListResponse,
+  AssetResponse,
+  WorkspaceRole,
+} from '@nodewatch/shared';
 import { AppModule } from '../src/app.module.js';
 import { BackgroundTasksService } from '../src/common/background/background-tasks.service.js';
 import { ApiException } from '../src/common/errors/api-exception.js';
@@ -66,7 +72,7 @@ export async function stopFixtures(): Promise<void> {
   await server.stop();
 }
 
-/** Writes an asset into the database, because there are no endpoints yet. */
+/** Writes an asset into the database directly, for tests of other features. */
 export const createAsset = (
   workspaceId: string,
   { ownerId = null, archivedAt = null }: { ownerId?: string | null; archivedAt?: Date | null } = {},
@@ -114,6 +120,47 @@ export async function person({
     select: { id: true },
   });
   return { id, client };
+}
+
+/** Sends a request about assets. Without an expected status, the caller checks the answer. */
+export const assets = (
+  actor: Person,
+  workspaceId: string,
+  method = 'GET',
+  path = '',
+  body?: unknown,
+) => send(actor, method, `workspaces/${workspaceId}/assets${path}`, body);
+
+/** Sends a request about one asset that must succeed. */
+async function expectAsset(status: number, ...request: Parameters<typeof assets>) {
+  const answer = await assets(...request);
+  assert.equal(answer.status, status, answer.text);
+  return answer.json as unknown as AssetResponse;
+}
+
+export const addAsset = (actor: Person, workspaceId: string, body: Record<string, unknown> = {}) =>
+  expectAsset(201, actor, workspaceId, 'POST', '', {
+    ...{ id: randomUUID(), name: 'Server', type: 'SERVER' },
+    ...body,
+  });
+export const readAsset = (actor: Person, workspaceId: string, id: string) =>
+  expectAsset(200, actor, workspaceId, 'GET', `/${id}`);
+export const changeAsset = (actor: Person, workspaceId: string, id: string, body: object) =>
+  expectAsset(200, actor, workspaceId, 'PATCH', `/${id}`, body);
+export const archiveAsset = (actor: Person, workspaceId: string, id: string, version: number) =>
+  expectAsset(200, actor, workspaceId, 'POST', `/${id}/archive`, { version });
+export const restoreAsset = (actor: Person, workspaceId: string, id: string, version: number) =>
+  expectAsset(200, actor, workspaceId, 'POST', `/${id}/restore`, { version });
+
+export async function findAssets(actor: Person, workspaceId: string, query = '') {
+  const answer = await assets(actor, workspaceId, 'GET', query && `?${query}`);
+  assert.equal(answer.status, 200, answer.text);
+  return answer.json as unknown as AssetListResponse;
+}
+export async function activityOf(actor: Person, workspaceId: string, id: string, query = '') {
+  const answer = await assets(actor, workspaceId, 'GET', `/${id}/activity${query && `?${query}`}`);
+  assert.equal(answer.status, 200, answer.text);
+  return answer.json as unknown as AssetActivityResponse;
 }
 
 export async function workspaceOf(owner: Person, name?: string): Promise<string> {

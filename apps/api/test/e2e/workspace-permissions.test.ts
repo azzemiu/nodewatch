@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { Client, PASSWORD } from '../client.js';
 import { readJson } from '../support.js';
 import {
+  createAsset,
   db,
   type Person,
   person,
@@ -77,6 +78,8 @@ interface Setting {
   target: string;
   invitation: string;
   email: string;
+  asset: string;
+  archivedAsset: string;
 }
 
 /** A new workspace for each case, because many of them change it. */
@@ -105,12 +108,16 @@ async function prepare(deletedAt: Date | null): Promise<Setting> {
       expiresAt: new Date(Date.now() + 86_400_000),
     },
   });
+  const { id: asset } = await createAsset(workspaceId);
+  const { id: archivedAsset } = await createAsset(workspaceId, { archivedAt: new Date() });
   if (deletedAt) await db.workspace.update({ where: { id: workspaceId }, data: { deletedAt } });
   return {
     workspace: workspaceId,
     target: bystander.id,
     invitation: id,
     email: `new-${randomUUID()}@example.test`,
+    asset,
+    archivedAsset,
   };
 }
 
@@ -128,6 +135,9 @@ const as = (expected: Expected, success: number) =>
 const WORKSPACE = 'workspaces/{workspaceId}';
 const INVITATION = `${WORKSPACE}/invitations/{invitationId}`;
 const MEMBER = `${WORKSPACE}/members/{userId}`;
+
+const ASSETS = `${WORKSPACE}/assets`;
+const ASSET = `${ASSETS}/{assetId}`;
 
 const INSIDE: Record<string, [Call, Expected]> = {
   [`get ${WORKSPACE}`]: [({ workspace }) => [`workspaces/${workspace}`], ALL],
@@ -180,6 +190,37 @@ const INSIDE: Record<string, [Call, Expected]> = {
     ({ workspace, invitation }) => [`workspaces/${workspace}/invitations/${invitation}`],
     as(MANAGERS, 204),
   ],
+  [`get ${ASSETS}`]: [({ workspace }) => [`workspaces/${workspace}/assets`], ALL],
+  [`post ${ASSETS}`]: [
+    ({ workspace }) => [
+      `workspaces/${workspace}/assets`,
+      { id: randomUUID(), name: 'Printer', type: 'PRINTER' },
+    ],
+    as(MANAGERS, 201),
+  ],
+  [`get ${ASSET}`]: [({ workspace, asset }) => [`workspaces/${workspace}/assets/${asset}`], ALL],
+  [`patch ${ASSET}`]: [
+    ({ workspace, asset }) => [
+      `workspaces/${workspace}/assets/${asset}`,
+      { version: 1, name: 'New' },
+    ],
+    MANAGERS,
+  ],
+  [`post ${ASSET}/archive`]: [
+    ({ workspace, asset }) => [`workspaces/${workspace}/assets/${asset}/archive`, { version: 1 }],
+    MANAGERS,
+  ],
+  [`post ${ASSET}/restore`]: [
+    ({ workspace, archivedAsset }) => [
+      `workspaces/${workspace}/assets/${archivedAsset}/restore`,
+      { version: 1 },
+    ],
+    MANAGERS,
+  ],
+  [`get ${ASSET}/activity`]: [
+    ({ workspace, asset }) => [`workspaces/${workspace}/assets/${asset}/activity`],
+    ALL,
+  ],
 };
 
 /** Not inside a workspace, so they depend on the account only. */
@@ -216,6 +257,8 @@ const stateOf = async (id: string) => ({
   workspace: await db.workspace.findUnique({ where: { id } }),
   members: await db.membership.findMany({ where: { workspaceId: id }, orderBy: { userId: 'asc' } }),
   invitations: await db.workspaceInvitation.findMany({ where: { workspaceId: id } }),
+  assets: await db.asset.findMany({ where: { workspaceId: id }, orderBy: { id: 'asc' } }),
+  counter: await db.workspaceCounter.findMany({ where: { workspaceId: id } }),
   events: await db.workspaceEvent.count({ where: { workspaceId: id } }),
 });
 

@@ -189,6 +189,17 @@ test('all workspace endpoints need a token and are documented', async () => {
       'get /api/v1/invitations': '200 401 403 429 500 503',
       'post /api/v1/invitations/{invitationId}/accept': '200 400 401 403 404 409 429 500 503',
       'post /api/v1/invitations/{invitationId}/decline': '204 400 401 403 404 409 429 500 503',
+      'get /api/v1/workspaces/{workspaceId}/assets': '200 400 401 403 404 500 503',
+      'post /api/v1/workspaces/{workspaceId}/assets': '200 201 400 401 403 404 409 429 500 503',
+      'get /api/v1/workspaces/{workspaceId}/assets/{assetId}': '200 401 403 404 500 503',
+      'patch /api/v1/workspaces/{workspaceId}/assets/{assetId}':
+        '200 400 401 403 404 409 429 500 503',
+      'post /api/v1/workspaces/{workspaceId}/assets/{assetId}/archive':
+        '200 400 401 403 404 409 429 500 503',
+      'post /api/v1/workspaces/{workspaceId}/assets/{assetId}/restore':
+        '200 400 401 403 404 409 429 500 503',
+      'get /api/v1/workspaces/{workspaceId}/assets/{assetId}/activity':
+        '200 400 401 403 404 500 503',
     });
   } finally {
     await app.close();
