@@ -220,21 +220,45 @@ Each phase must leave the repository in a working state, with tests and document
 - Received invitations on the start page, the list of workspaces and in the switcher, with a new proof of the address where it is needed
 - Journeys with the real API, database and mail server in three browsers
 
+### Phase 09.7 — Application, settings, ownership and recovery
+
+- [Settings of a workspace](settings.md) with its name, a comparison of the roles and a danger zone
+- Transfer of the ownership, deletion and recovery, confirmed with the password, and checked instead of repeated when an answer gets lost
+- Pages for the account: profile, password, sessions, appearance, received invitations and deleted workspaces
+- Explanation of the roles from the shared rules, moved there from the overview
+- Journeys with the real API and database in three browsers
+
+### Phase 09.7.1 — Profile and sessions
+
+- Changing the [own name](settings.md#the-account), shown everywhere without reloading, also in other tabs
+- [Signing out all other sessions](authentication.md#ending-all-other-sessions) and staying signed in here
+- Sessions with the kind of the device, the current one first, and lost answers checked instead of reported
+- Forms, dialogs and buttons that fit with a text size of 200 %
+
 ## Planned
 
-1. **Workspaces.** Add the pages for settings, ownership, deletion and the account, then the final checks (09.7 and 09.8).
+1. **Workspaces.** Final checks of everything around workspaces (09.8), including [these points](#to-review-in-098).
 2. **Web application.** Add the dashboard, equipment registry and Kanban board. The [design references](design-references.md) describe the approved direction.
 3. **Monitoring worker.** Run scheduled HTTP checks against a controlled test service.
 4. **Incident response.** Automate incident creation, task ownership, notifications and confirmed recovery. The notifications include messages about a removal from a workspace, a transfer and a deletion, which were deferred in 09.4.
 5. **Live overview.** Add WebSocket updates and demonstrate an outage with two users.
 
+## To review in 09.8
+
+- **Node.js in GitHub Actions.** The workflow uses `actions/checkout@v4` and `actions/setup-node@v4`. GitHub warns that these versions run on Node.js 20, which it no longer supports. This is about the actions themselves, not about the Node.js version of the project. Nothing was changed yet.
+- **Limitations of settings and the account**, as described in the [settings guide](settings.md#known-limitations): changes by others appear only after returning to the tab, an unknown outcome is forgotten with a reload, and members without a verified address are named only when a transfer is refused.
+- **Text size of 200 %.** On a window of 320 pixels, the label "Changed" of the button for a new password is slightly too wide, and the table of roles scrolls sideways.
+- **Rate limits** are counted [in the memory of one process](authentication.md#rate-limits).
+- **Screen readers.** The pages were checked with the keyboard and with automatic rules, but not with a real screen reader.
+- **Slow refreshes.** Reloading while a refresh takes longer than three seconds can [end the session](frontend-authentication.md#known-limitations).
+
 ## Improvements of the application
 
-These were agreed in the review of 09.5.2. None of them exists yet.
+These were agreed in the review of 09.5.2, or found in 09.7. None of them exists yet.
 
 - **Command palette and quick actions**, when there are enough pages and actions to find
 - **Full overview of monitoring** at `/w/:workspaceId`, with measured data only
-- **Role permissions in the settings of a workspace**, moved there from the overview
+- **Changing the email address of an account**, a second factor, deleting an account, and more messages about security, which need [new endpoints](settings.md#missing-in-the-api)
 - **Creating further workspaces in a dialog.** The page stays for the first one and for direct links
 - **Navigation on phones**, for example a bar with tabs when several pages exist
 

@@ -39,7 +39,7 @@ const succeeded = await signIn.run({ email, password });
 ```
 
 - **Requests.** Use `protectedApi` from `@/lib/auth/auth` for endpoints that need a user, and `api` for public ones. Both have the same methods.
-- **Actions.** `features/auth/use-account-actions.ts` has a hook for each action: signing in and out, registration, verification, passwords and sessions. `run` never rejects and resolves to whether it succeeded. A second call joins a running one, so an effect in React StrictMode does not use an email token twice.
+- **Actions.** `features/auth/use-account-actions.ts` has a hook for each action: signing in and out, registration, verification, passwords and sessions. `run` never rejects and resolves to whether it succeeded. Changing the password uses [`useSeriousAction`](settings.md#serious-changes) and ends the session with the reason `password-changed`, for which the sign-in page has its own text. Other tabs only learn that the session ended. A second call joins a running one, so an effect in React StrictMode does not use an email token twice.
 - **Secrets.** Do not use `useMutation` for passwords or email tokens, because its cache keeps the values. Pass passwords on unchanged, without trimming them.
 - **Registration** does not sign in. See [below](#registration).
 - **Email links.** `lib/link-token.ts` takes the token out of the address. See [below](#email-verification). `/invite` [uses it too](members-and-invitations.md#with-the-link).
@@ -202,6 +202,7 @@ Tabs inform each other over a `BroadcastChannel` with the same name. Messages co
 
 - `ended` contains the ID of the session. Tabs with this session sign out, and others ignore it.
 - `changed` follows a sign-in. Other tabs refresh and learn who is signed in.
+- `account` follows a new name or ended sessions. It says nothing about them. Other tabs load the account, the sessions and the members again.
 - `missing` comes from a tab that opened and found no session. It cannot know which one ended, so signed-in tabs refresh once to check theirs.
 
 If a tab misses a message, its next refresh shows another account in the token. It then switches to that account. Running requests of the previous user are cancelled and never repeated for the new one.

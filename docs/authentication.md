@@ -74,7 +74,9 @@ All paths start with `/api/v1/auth`.
 | `POST /refresh`             | Cookie, CSRF header            | 200     | Get a new access token and replace the refresh token |
 | `POST /logout`              | Cookie, CSRF header            | 204     | End the current session                              |
 | `POST /logout-all`          | Access token                   | 204     | End all sessions of the user                         |
+| `POST /logout-others`       | Access token                   | 200     | End all sessions of the user except the current one  |
 | `GET /me`                   | Access token                   | 200     | Get the current account                              |
+| `PATCH /me`                 | Access token                   | 200     | Change the own first and last name                   |
 | `GET /sessions`             | Access token                   | 200     | List the active sessions and mark the current one    |
 | `DELETE /sessions/:id`      | Access token                   | 204     | End one session of the user                          |
 
@@ -118,6 +120,13 @@ The password, the sessions and the tokens change in one transaction that locks t
 
 A new password must differ from the current one. Older passwords are not stored and can be used again.
 
+### The name
+
+`PATCH /auth/me` takes `firstName` and `lastName`, with the rules of the registration: spaces at the ends are removed, and 1 to 100 characters of any script remain. The account comes from the access token. Every other field, such as `email` or `id`, answers 400. The response is the same profile as from `GET /auth/me`.
+
+- Only the name changes. The address, its verification, the password, the memberships and all sessions stay. An unchanged name writes nothing.
+- Names are read from the account wherever they are shown, so members, owners and invitations have the new one with their next request. `WorkspaceEvent` contains IDs and no names, so nothing in the history changes.
+
 ## Access tokens
 
 The API signs access tokens with HMAC SHA-256 and accepts no other algorithm. It verifies the signature, expiration, issuer and audience. The claims are `sub` (account ID), `sid` (session ID), `iat`, `exp`, `iss` and `aud`. Tokens contain no personal data and no roles.
@@ -156,7 +165,28 @@ Every sign-in creates a session, so a user can be signed in on several devices. 
 
 - `lastActivityAt` is the time of the sign-in or of the latest refresh. Clients in use refresh at least every 15 minutes. Updating it on each request would add a write to every read.
 - `userAgent` is the browser's own description at sign-in, limited to 256 printable ASCII characters. It is not verified, so display it as plain text. IP addresses are not stored.
+- **Ending sessions.** The actions differ in what they end:
+
+| Action                                          | Ends                                     | Password                                  |
+| ----------------------------------------------- | ---------------------------------------- | ----------------------------------------- |
+| `POST /logout`                                  | The current session                      | No                                        |
+| `DELETE /sessions/:id`                          | One chosen session, also the current one | No                                        |
+| `POST /logout-others`                           | All sessions except the current one      | No                                        |
+| `POST /logout-all`                              | All sessions, also the current one       | No                                        |
+| `POST /change-password`, `POST /reset-password` | All sessions, also the current one       | The current one, or a token from an email |
+
 - **Cleanup.** Every API process deletes expired sessions once an hour, together with their tokens, and expired email tokens. Revoked sessions are kept for seven days for investigations. Consumed tokens stay until their session is deleted, because they are needed to detect reuse. The cleanup only saves space: ended sessions are rejected whether or not they have been deleted.
+
+### Ending all other sessions
+
+`POST /auth/logout-others` answers with the number of sessions that it ended, for example `{ "revokedSessions": 2 }`. The current session is the one in the verified access token. Clients cannot choose it, and a body has no effect.
+
+- **Effect.** The other sessions are revoked in the database. Their access tokens fail with the next request, because each request checks the session, and their refresh tokens fail too. A request that passed the check just before may still finish.
+- **Order.** The change runs in a transaction that locks the account, like signing in and changing the password. A sign-in that finishes before is ended, and one that finishes afterwards stays, because somebody has proven the password again.
+- **Two sessions at once.** The API checks again under the lock that the asking session is active. If two sessions end all others at the same time, one of them stays and the other one gets 401. They never end each other.
+- **A refresh at the same moment** either fails, or returns a token that no longer works.
+- **Repeating** is safe and answers 0 when nothing is left.
+- **No password.** It takes access away and gives none. Every session could already be ended one by one, or all together, without it. Somebody who has stolen a session could sign the owner out with either, and the owner can sign in again. A password would only slow down the person who reacts to a lost device. A change of the password remains the answer if somebody may know it.
 
 ## Cookie
 
@@ -187,14 +217,15 @@ CORS allows credentials for the configured origins only. A wildcard is rejected 
 
 Attempts are counted within a window of 15 minutes. A blocked client can try again when the window has passed. Accounts are never locked permanently.
 
-| Endpoint                             | Limit per window                                                      |
-| ------------------------------------ | --------------------------------------------------------------------- |
-| Register                             | 10 per IP address                                                     |
-| Login                                | 50 per IP address and 10 per account                                  |
-| Refresh                              | 300 per IP address, for offices behind one address                    |
-| Resend verification, forgot password | 20 per IP address and 5 per address, whether or not it has an account |
-| Verify email, reset password         | 30 per IP address                                                     |
-| Change password                      | 10 per account                                                        |
+| Endpoint                                | Limit per window                                                      |
+| --------------------------------------- | --------------------------------------------------------------------- |
+| Register                                | 10 per IP address                                                     |
+| Login                                   | 50 per IP address and 10 per account                                  |
+| Refresh                                 | 300 per IP address, for offices behind one address                    |
+| Resend verification, forgot password    | 20 per IP address and 5 per address, whether or not it has an account |
+| Verify email, reset password            | 30 per IP address                                                     |
+| Change password                         | 10 per account                                                        |
+| Change the name, end all other sessions | 30 per account                                                        |
 
 Each endpoint counts separately. Limits for IPv6 clients apply to their network. The limit per account counts successful attempts too. It stops attacks that use many addresses, but it also lets an attacker block sign-in or recovery for a known account for one window. Existing sessions are not affected.
 
@@ -206,24 +237,25 @@ Behind a reverse proxy, set `API_TRUSTED_PROXY_HOPS` to the number of proxies. O
 
 `npm run api:setup` writes a random `AUTH_JWT_SECRET` to `apps/api/.env`. `dev:api` runs it automatically. It never changes an existing value and does not print the secret. The [backend guide](backend.md#configuration) and the [email guide](email.md#configuration) describe the other settings.
 
-| Variable                         | Default                                 | Purpose                                                     |
-| -------------------------------- | --------------------------------------- | ----------------------------------------------------------- |
-| `AUTH_JWT_SECRET`                | None, required                          | Signs access tokens. At least 32 random characters          |
-| `AUTH_JWT_ISSUER`                | `nodewatch-api`                         | `iss` claim. Use a different value in each environment      |
-| `AUTH_JWT_AUDIENCE`              | `nodewatch`                             | `aud` claim                                                 |
-| `AUTH_ACCESS_TOKEN_TTL_SECONDS`  | `900`                                   | Lifetime of access tokens, 60 to 3600                       |
-| `AUTH_SESSION_TTL_DAYS`          | `30`                                    | Absolute lifetime of new sessions, 1 to 365                 |
-| `AUTH_COOKIE_SECURE`             | `true` in production, otherwise `false` | `Secure` attribute. `false` is rejected in production       |
-| `AUTH_RATE_LIMIT_WINDOW_SECONDS` | `900`                                   | Window for all limits                                       |
-| `AUTH_REGISTER_LIMIT_PER_IP`     | `10`                                    | Registrations                                               |
-| `AUTH_LOGIN_LIMIT_PER_IP`        | `50`                                    | Sign-in attempts                                            |
-| `AUTH_LOGIN_LIMIT_PER_ACCOUNT`   | `10`                                    | Sign-in attempts                                            |
-| `AUTH_REFRESH_LIMIT_PER_IP`      | `300`                                   | Refresh requests                                            |
-| `AUTH_EMAIL_LIMIT_PER_IP`        | `20`                                    | Requests for a verification or reset email                  |
-| `AUTH_EMAIL_LIMIT_PER_ACCOUNT`   | `5`                                     | Requests for a verification or reset email                  |
-| `AUTH_TOKEN_LIMIT_PER_IP`        | `30`                                    | Attempts to use a token from an email                       |
-| `AUTH_PASSWORD_CHANGE_LIMIT`     | `10`                                    | Password changes per account                                |
-| `AUTH_REAUTHENTICATION_LIMIT`    | `10`                                    | Passwords entered again before serious changes, per account |
+| Variable                         | Default                                 | Purpose                                                                  |
+| -------------------------------- | --------------------------------------- | ------------------------------------------------------------------------ |
+| `AUTH_JWT_SECRET`                | None, required                          | Signs access tokens. At least 32 random characters                       |
+| `AUTH_JWT_ISSUER`                | `nodewatch-api`                         | `iss` claim. Use a different value in each environment                   |
+| `AUTH_JWT_AUDIENCE`              | `nodewatch`                             | `aud` claim                                                              |
+| `AUTH_ACCESS_TOKEN_TTL_SECONDS`  | `900`                                   | Lifetime of access tokens, 60 to 3600                                    |
+| `AUTH_SESSION_TTL_DAYS`          | `30`                                    | Absolute lifetime of new sessions, 1 to 365                              |
+| `AUTH_COOKIE_SECURE`             | `true` in production, otherwise `false` | `Secure` attribute. `false` is rejected in production                    |
+| `AUTH_RATE_LIMIT_WINDOW_SECONDS` | `900`                                   | Window for all limits                                                    |
+| `AUTH_REGISTER_LIMIT_PER_IP`     | `10`                                    | Registrations                                                            |
+| `AUTH_LOGIN_LIMIT_PER_IP`        | `50`                                    | Sign-in attempts                                                         |
+| `AUTH_LOGIN_LIMIT_PER_ACCOUNT`   | `10`                                    | Sign-in attempts                                                         |
+| `AUTH_REFRESH_LIMIT_PER_IP`      | `300`                                   | Refresh requests                                                         |
+| `AUTH_EMAIL_LIMIT_PER_IP`        | `20`                                    | Requests for a verification or reset email                               |
+| `AUTH_EMAIL_LIMIT_PER_ACCOUNT`   | `5`                                     | Requests for a verification or reset email                               |
+| `AUTH_TOKEN_LIMIT_PER_IP`        | `30`                                    | Attempts to use a token from an email                                    |
+| `AUTH_PASSWORD_CHANGE_LIMIT`     | `10`                                    | Password changes per account                                             |
+| `AUTH_ACCOUNT_CHANGE_LIMIT`      | `30`                                    | Changes of the name, and requests to end all other sessions, per account |
+| `AUTH_REAUTHENTICATION_LIMIT`    | `10`                                    | Passwords entered again before serious changes, per account              |
 
 To create a secret for a deployment, run:
 

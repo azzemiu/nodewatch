@@ -6,20 +6,20 @@ Unified IT infrastructure monitoring, incident, asset and task management. Devel
 
 A modular monolith in an npm workspaces monorepo. The API and worker are two entry points that share domain rules and one PostgreSQL database. A workspace is the tenant boundary.
 
-| Workspace         | Responsibility                                                                                                                                                                                     |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/web`        | React UI. Landing page, status page, registration, email verification, sign-in, password recovery, and the application with workspaces, members and invitations. Reaches data only through the API |
-| `apps/api`        | NestJS REST API. Foundation, authentication, account email, and workspaces with access control, members, invitations, ownership transfer, deletion and recovery                                    |
-| `apps/worker`     | Scheduled checks and stale-result detection                                                                                                                                                        |
-| `packages/domain` | Business rules, independent of frameworks and persistence. Contains the permissions of roles and the rules for members                                                                             |
-| `packages/shared` | Contracts used by web, API and worker. Depends on no other workspace                                                                                                                               |
-| `packages/db`     | Prisma schema, SQL migrations, database client, integrity checks and tests                                                                                                                         |
-| `packages/config` | TypeScript presets, ESLint rules and import boundaries                                                                                                                                             |
-| `tests/browser`   | End-to-end tests in real browsers with their own database, mail server and API                                                                                                                     |
-| `agents/python`   | Future host agents. Not an npm workspace                                                                                                                                                           |
-| `infra/docker`    | Future supporting files. PostgreSQL and Mailpit are in `compose.yaml`                                                                                                                              |
+| Workspace         | Responsibility                                                                                                                                                                                                        |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/web`        | React UI. Landing page, status page, registration, email verification, sign-in, password recovery, and the application with workspaces, members, invitations, settings and account. Reaches data only through the API |
+| `apps/api`        | NestJS REST API. Foundation, authentication, account email, and workspaces with access control, members, invitations, ownership transfer, deletion and recovery                                                       |
+| `apps/worker`     | Scheduled checks and stale-result detection                                                                                                                                                                           |
+| `packages/domain` | Business rules, independent of frameworks and persistence. Contains the permissions of roles and the rules for members                                                                                                |
+| `packages/shared` | Contracts used by web, API and worker. Depends on no other workspace                                                                                                                                                  |
+| `packages/db`     | Prisma schema, SQL migrations, database client, integrity checks and tests                                                                                                                                            |
+| `packages/config` | TypeScript presets, ESLint rules and import boundaries                                                                                                                                                                |
+| `tests/browser`   | End-to-end tests in real browsers with their own database, mail server and API                                                                                                                                        |
+| `agents/python`   | Future host agents. Not an npm workspace                                                                                                                                                                              |
+| `infra/docker`    | Future supporting files. PostgreSQL and Mailpit are in `compose.yaml`                                                                                                                                                 |
 
-Details: `docs/architecture.md`, `docs/workspaces.md` (roles and tenancy), `docs/workspace-architecture.md` (approved design and phases), `docs/database.md`, `docs/database-operations.md`, `docs/backend.md`, `docs/frontend.md`, `docs/frontend-authentication.md`, `docs/application.md` (frame, workspaces, isolation of data), `docs/members-and-invitations.md`, `docs/design-system.md`, `docs/branding.md`, `docs/design-references.md`, `docs/landing-page.md`, `docs/authentication.md`, `docs/email.md`, `docs/browser-tests.md`, `docs/development.md` (setup and conventions).
+Details: `docs/architecture.md`, `docs/workspaces.md` (roles and tenancy), `docs/workspace-architecture.md` (approved design and phases), `docs/database.md`, `docs/database-operations.md`, `docs/backend.md`, `docs/frontend.md`, `docs/frontend-authentication.md`, `docs/application.md` (frame, workspaces, isolation of data), `docs/members-and-invitations.md`, `docs/settings.md` (settings, ownership, recovery, account), `docs/design-system.md`, `docs/branding.md`, `docs/design-references.md`, `docs/landing-page.md`, `docs/authentication.md`, `docs/email.md`, `docs/browser-tests.md`, `docs/development.md` (setup and conventions).
 
 ## Commands
 
@@ -60,7 +60,7 @@ Run from the repository root.
 - Validate all input with DTOs. Conversion is explicit, so query and path values are strings unless a DTO uses `@Type`.
 - Log a fixed message with an object of fields. Never log credentials, headers, bodies or query strings.
 - Endpoints require an access token by default. Use `@Public()` only for a stated reason, and `@CurrentUser()` for the account. Tokens carry no roles.
-- Endpoints that rely on the refresh cookie need `CsrfGuard`. Never return refresh tokens, digests or password hashes.
+- Endpoints that rely on the refresh cookie need `CsrfGuard`. Never return refresh tokens, digests or password hashes. Take the current session only from the access token, never from a parameter.
 - Public endpoints must not reveal whether an account exists, neither by response nor by timing. Send email with `BackgroundTasksService`, after the database change.
 - Run everything that depends on the password or on email tokens inside `UsersService.withLock`. A password change must end all sessions in the same transaction.
 - Build email links from `AppConfig.appUrl` only, and markup with the `html` tag, which escapes values. Emails contain no images except the attached logo. Never log addresses or tokens.
@@ -90,13 +90,16 @@ Run from the repository root.
 - Keep API data in TanStack Query. Never retry mutations. Never store tokens or personal data in browser storage.
 - The time in `lib/auth/running-refresh.ts` is the only thing about a session in browser storage. `last-workspace.ts` keeps two IDs, and nothing else about a workspace may be stored.
 - The address alone decides which workspace is open. Build query keys of a workspace only with `workspaceKeys.one`, and pages of a workspace below `WorkspaceLayout` with `useCurrentWorkspace`.
-- Show actions by `may(permission)` and `mayManage(role)`, which use the permissions from the API. Never write a table of roles in the web application.
+- Show actions by `may(permission)` and `mayManage(role)`, which use the permissions from the API. Never write a table of roles in the web application. Use `@nodewatch/domain` there only to explain rules, never to decide what a user may do.
 - Send changes in a workspace with `useSingleMutation`, and with `withKnownOutcome` where a lost answer can be checked. Never show them before the API has confirmed them. Call `checkAccess` after failures.
+- Send changes that need the password with `useSeriousAction`, `SeriousDialog` and `SeriousForm`. After an unknown outcome, only checking may be offered, never another attempt.
+- Put pages about the person below `AccountLayout`, and pages of the settings of a workspace below `WorkspaceSettingsLayout`. The former must work without a workspace.
 - Never say that an invitation email was delivered or received. `SENT` means that the mail server took it. Keep the status of an invitation apart from its delivery.
 - Remove the cached data of a workspace only together with its page. Use `toast` only below `AppLayout`, for results and never for problems.
 - Give an entry in `layouts/app/destinations.ts` a path only together with its page. Planned entries are neither links nor buttons.
 - Put `Hint` directly around a `<button>` or `<a>`. Menus and hints close without an animation. Test the sidebar in both widths with a real pointer.
 - Only `AuthSession` may call endpoints that change the refresh cookie. It holds the lock that all tabs share. Never refresh again automatically after an unknown outcome.
+- After a change of the own name or sessions, call `refreshAccount` and `announceAccountChange`. Messages between tabs contain no names. Put `UnsavedChanges` into forms that keep what somebody typed.
 - Use `useAction` from `lib/use-action.ts`, not `useMutation`, for passwords and email tokens. Mark public queries with `meta: { isPublic: true }`, because all others are removed when the user changes.
 - Add a route guard only together with the pages it leads to.
 - Follow `docs/design-system.md`. Use the design tokens, such as `bg-card`, the `type-` classes and existing components, and no color values or `dark:` classes. Check both themes.

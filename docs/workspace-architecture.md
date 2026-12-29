@@ -463,10 +463,10 @@ interface UnassignedWork {
 | `/app/start`                                     | Without a workspace: received invitations, or create one |
 | `/app/workspaces`                                | All workspaces of the user                               |
 | `/app/workspaces/new`                            | Create a workspace                                       |
-| `/app/account`                                   | Account                                                  |
+| `/app/account` and below                         | Account, received invitations and deleted workspaces     |
 | `/w/:workspaceId`                                | Overview                                                 |
 | `/w/:workspaceId/members`                        | Members, and open invitations for admins                 |
-| `/w/:workspaceId/settings`                       | Name, leaving and deleting                               |
+| `/w/:workspaceId/settings` and below             | Name, roles, leaving, transferring and deleting          |
 | `/w/:workspaceId/assets`, `/incidents`, `/tasks` | Later phases                                             |
 | `/invite`                                        | Link from the email. Public, in `AuthLayout`             |
 
@@ -598,7 +598,7 @@ Access control moves into the first backend phase, because no workspace endpoint
 | 09.4  | API and email for invitations. **Done**                                      | 09.3       |
 | 09.5  | Web: routes, start page, creation, switcher. **Done**                        | 09.2       |
 | 09.6  | Web: members and invitations. **Done**                                       | 09.4, 09.5 |
-| 09.7  | Web: settings and account                                                    | 09.3, 09.5 |
+| 09.7  | Web: settings and account. **Done**                                          | 09.3, 09.5 |
 | 09.8  | Integration, security and final checks                                       | All        |
 
 ### 09.2 — Foundation and access control (done)
@@ -650,11 +650,11 @@ The phase was split. 09.5.1 explored the design, and 09.5.2 built the applicatio
 - **Tests:** browser journeys 2, 3 and 6, texts for all errors, keyboard.
 - **By hand:** complete an invitation with two browsers and Mailpit.
 
-### 09.7 — Settings and account
+### 09.7 — Settings and account (done)
 
 - **Objective:** everything about a workspace and an account can be managed.
 - **Scope:** renaming, transferring, deleting. Account page with sessions and password change, whose endpoints exist already.
-- **Files:** `features/workspace-settings`, `features/account`, `pages`.
+- **Files:** `features/workspace-settings`, `features/auth`, `features/members`, `features/workspaces`, `pages`. See [settings](settings.md).
 - **Accepted when:** deleting requires the name and leads to another workspace or the start page.
 - **Tests:** browser journey 5, sessions of other devices, password change.
 - **By hand:** delete a workspace while it is open in another browser.

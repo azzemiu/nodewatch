@@ -1,6 +1,6 @@
 # Frontend
 
-The web application in `apps/web` is built with React 19, Vite 8 and Tailwind CSS 4. It currently contains the technical foundation, session management, the landing page, a page that shows whether the API and its database can be reached, pages for registration, email verification, sign-in and password recovery, and the frame of the application with its workspaces, members and invitations. Monitoring, incidents, assets and tasks have no pages yet. The [application guide](application.md) describes everything behind the sign-in. The [frontend authentication guide](frontend-authentication.md) describes sessions, protected requests and route guards.
+The web application in `apps/web` is built with React 19, Vite 8 and Tailwind CSS 4. It currently contains the technical foundation, session management, the landing page, a page that shows whether the API and its database can be reached, pages for registration, email verification, sign-in and password recovery, and the frame of the application with its workspaces, members, invitations and settings. Monitoring, incidents, assets and tasks have no pages yet. The [application guide](application.md) describes everything behind the sign-in. The [frontend authentication guide](frontend-authentication.md) describes sessions, protected requests and route guards.
 
 ## Quick start
 
@@ -67,12 +67,13 @@ apps/web/
     pages/             One component per route. Sets the title and arranges features
     features/          Everything that belongs to one topic: components, requests, texts
       auth/            Provider, account actions, route guards and forms
-      workspaces/      Form, switcher, list and facts of a workspace
+      workspaces/      Form, switcher, list and deleted workspaces
+      workspace-settings/  Name, roles and deletion of a workspace
       members/         List, details and changes of members
       invitations/     Inviting, and answering invitations
       landing/         Sections of the start page, one folder each, and the shared scenario
       system-status/
-      theme/
+      theme/           Theme, density and sidebar
     components/
       form/            Field, message and button of the forms
       ui/              Basic elements without knowledge of the product, from shadcn/ui
@@ -91,12 +92,12 @@ apps/web/
 
 ## Routing
 
-`src/app/router/routes.tsx` contains the route table for React Router. Each area is a layout route with its pages as children. `PublicLayout` is the frame for public pages, `AuthLayout` for the pages around an account and `AppLayout` for signed-in users. The last two contain [guards](frontend-authentication.md#route-protection). `WorkspaceLayout` is inside `AppLayout` and loads the workspace of its pages.
+`src/app/router/routes.tsx` contains the route table for React Router. Each area is a layout route with its pages as children. `PublicLayout` is the frame for public pages, `AuthLayout` for the pages around an account and `AppLayout` for signed-in users. The last two contain [guards](frontend-authentication.md#route-protection). `WorkspaceLayout` is inside `AppLayout` and loads the workspace of its pages. `WorkspaceSettingsLayout` and `AccountLayout` add the links between the pages of the [settings](settings.md).
 
 - **Errors.** An error in a page replaces only the page, and the header stays. An error in the layout replaces the layout. The error boundary in `AppProviders` covers everything else. Users see a general message, and the details go to the browser console.
 - **Code splitting.** Pages load on demand with `lazy`. Only the not-found page is part of the first file. For `/`, the build adds `start.js`, which loads the start page at the same time as the application (`config/preload-start-page.ts`).
 - **One copy of each Radix package.** The database tools need older versions, so npm installs dozens of equal copies of the newer ones. `config/share-radix.ts` puts each version into the build once, which saves about 70 kB on the page of the members.
-- **The size warning.** The first file is larger than 500 kB before compression, 162 kB after it. It consists mostly of React, the router, Zod and TanStack Query, which every page needs. Splitting it would only hide the warning.
+- **The size warning.** The first file is larger than 500 kB before compression, 163 kB after it. It consists mostly of React, the router, Zod and TanStack Query, which every page needs. Splitting it would only hide the warning.
 - **Header.** `PublicHeader` has a variant with links for the start page, which marks the section that is read (`useCurrentSection`). All other public pages have a plain one. It offers "Sign in" and "Get started", or "Open app" if this tab already knows the user. It never asks the API.
 - **Focus.** After a navigation, the layout (`useFocusOnNavigation`) moves the focus to the new page, or to the section that the address names after `#`. Such a section needs `tabIndex={-1}`. This also works when somebody changes the address by hand. It happens before the page is visible, so it never takes the focus from somebody who already types. Set the title of each page with `usePageTitle`.
 

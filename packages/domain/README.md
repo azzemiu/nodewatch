@@ -1,6 +1,6 @@
 # @nodewatch/domain
 
-Business rules used by the API and later by the worker.
+Business rules used by the API and later by the worker. The web application reads them only to [explain the roles](../../docs/settings.md#the-table-of-roles).
 
 | Function                          | Decides                                                  |
 | --------------------------------- | -------------------------------------------------------- |

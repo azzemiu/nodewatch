@@ -146,7 +146,11 @@ Pages behind the sign-in have a calmer look, which comes from the Watchroom prot
 - `Face` shows the initials of a person, in any script.
 - `Choice` is a list of radio buttons for options that need an explanation, and `Pick` a filter above a list.
 - `RowsPlaceholder` stands for rows that load, and `OutdatedList` explains why a list could not be updated.
+- `UnsavedChanges` asks before somebody leaves a form with changes. Signing out is never blocked.
 - `ShowMore` loads the next page of a list, and explains when that fails.
+- `SettingsLayout` puts links beside several pages with one title. `SettingsSection`, `SettingsRow`, `Facts` and `Fact` arrange their content.
+- `RoomyButton` wraps its label where a page is narrow or the text is large. `CopyButton` copies a value and reports the result.
+- `SeriousDialog` and `SeriousForm` ask for the password before a [serious change](settings.md#serious-changes).
 - `ConfirmDialog` asks before something that cannot be undone. It stays open until the result is known, and the safe button has the focus. Without an action it only explains.
 
 A failed request is an `ErrorState` and never an `EmptyState`.

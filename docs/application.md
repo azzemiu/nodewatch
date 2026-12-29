@@ -2,20 +2,21 @@
 
 This guide describes the part of the web application behind the sign-in: its frame, the workspaces and how their data stays apart. The [frontend guide](frontend.md) covers the foundation, the [frontend authentication guide](frontend-authentication.md) the sessions, and [workspaces and permissions](workspaces.md) the rules.
 
-**State:** Users can create workspaces, open them, switch between them, see their role, and set the appearance. They can manage [members and invitations](members-and-invitations.md), and accept invitations. There are no pages for settings, assets, incidents, tasks or notifications yet. The navigation names them as planned.
+**State:** Users can create workspaces, open them, switch between them, see their role, and set the appearance. They can manage [members and invitations](members-and-invitations.md), accept invitations, and use the [settings](settings.md) of a workspace and of their account. There are no pages for assets, incidents, tasks or notifications yet. The navigation names them as planned.
 
 ## Addresses
 
-| Path                      | Page                                                                                              |
-| ------------------------- | ------------------------------------------------------------------------------------------------- |
-| `/app`                    | Shows nothing itself. Leads to the right place                                                    |
-| `/app/start`              | For people without a workspace: received invitations and the form, or the way to verify the email |
-| `/app/workspaces`         | All workspaces of the user, and received invitations                                              |
-| `/app/workspaces/new`     | Create a workspace                                                                                |
-| `/app/account`            | Profile, email status, appearance and signing out                                                 |
-| `/w/:workspaceId`         | Overview: role, date of creation and what the role allows                                         |
-| `/w/:workspaceId/members` | [Members and invitations](members-and-invitations.md)                                             |
-| Other, below both         | Page not found, inside the frame                                                                  |
+| Path                         | Page                                                                                              |
+| ---------------------------- | ------------------------------------------------------------------------------------------------- |
+| `/app`                       | Shows nothing itself. Leads to the right place                                                    |
+| `/app/start`                 | For people without a workspace: received invitations and the form, or the way to verify the email |
+| `/app/workspaces`            | All workspaces of the user, and received invitations                                              |
+| `/app/workspaces/new`        | Create a workspace                                                                                |
+| `/app/account/…`             | [The account](settings.md#the-account), with a page for each part                                 |
+| `/w/:workspaceId`            | Overview: role, what it means and the date of creation                                            |
+| `/w/:workspaceId/members`    | [Members and invitations](members-and-invitations.md)                                             |
+| `/w/:workspaceId/settings/…` | [Settings](settings.md#addresses) of the workspace                                                |
+| Other, below both            | Page not found, inside the frame                                                                  |
 
 `/app` opens the last workspace if the API still lists it, otherwise the only one, otherwise the list, and without any workspace the start page. All these redirects replace the entry in the history, so the back button never returns to them.
 
@@ -28,9 +29,10 @@ After signing in, `returnTo` leads to the wanted page. The rules for safe addres
 | `layouts/app/`                               | Frame: sidebar, bar and menu on phones, menu of the account, destinations               |
 | `layouts/workspace-layout.tsx`               | Loads the workspace in the address for its pages, and shows why it is missing           |
 | `lib/workspaces/`                            | Requests, cache keys, creation, the last workspace, names of the roles                  |
-| `features/workspaces/`                       | Form, switcher, list and facts of a workspace                                           |
+| `features/workspaces/`                       | Form, switcher, list and deleted workspaces                                             |
 | `features/members/`, `features/invitations/` | [People of a workspace](members-and-invitations.md), and people who are invited         |
-| `features/theme/`                            | Theme, density and the controls for both                                                |
+| `features/workspace-settings/`               | [Name, roles and deletion](settings.md)                                                 |
+| `features/theme/`                            | Theme, density, sidebar and their controls                                              |
 | `components/shared/`                         | `AppPage`, `Panel`, `PagePlaceholder`, `Notice`, `Hint`, and parts of lists and dialogs |
 
 Nothing here comes from the [prototypes](design-system.md#application-concepts). They stay in `src/dev`, with their own components and invented data.
@@ -54,7 +56,7 @@ Nothing here comes from the [prototypes](design-system.md#application-concepts).
 The address alone decides which workspace is open. There is no other state for it, so several tabs can show different ones.
 
 - `useCurrentWorkspace()` returns the workspace, `may(permission)` and `mayManage(role)` inside `WorkspaceLayout`.
-- **Permissions** come from the API with every workspace. The web application has no table of roles. `may` only decides what is shown, and the API checks every request.
+- **Permissions** come from the API with every workspace. The web application has no table of roles of its own. The page that [explains the roles](settings.md#the-table-of-roles) reads them from `packages/domain`. `may` only decides what is shown, and the API checks every request.
 - **Missing.** Unknown, deleted, foreign and malformed IDs give the same page, as the API gives the same answer. It never says which one it was.
 - **The last workspace** is in `localStorage` as `nodewatch-last-workspace`, with the ID of the user and of the workspace. It holds no name and no role, gives no access, and is ignored for anybody else. It is removed when the session ends and when the workspace is gone.
 
@@ -62,7 +64,7 @@ The address alone decides which workspace is open. There is no other state for i
 
 A switch is a link to another address. `WorkspaceLayout` has the ID as its key, so all pages of the previous workspace are removed with their state, and their requests are cancelled. Name and role appear at once if the list is loaded. If that information is older than five seconds, a request checks it.
 
-Remove the data of a workspace only together with its page, as `useLeaveWorkspace` does. A page that is still there would ask for it again and again.
+Remove the data of a workspace only together with its page, as `useWorkspaceExit` does. A page that is still there would ask for it again and again.
 
 Every query about a workspace takes its key from `workspaceKeys.one(userId, workspaceId, …)`. An answer that arrives late can therefore only reach its own entry. Never build such a key by hand, and never leave out the user.
 
@@ -82,7 +84,7 @@ Until one of these moments, a page can show an old role. The API refuses what is
 
 ## Creating a workspace
 
-The form has one field. `workspace-rules.ts` checks the name like the DTO of the API: it must not be empty, has at most 60 characters after normalization, and contains no control characters. Keep both identical.
+The form has one field. `lib/workspaces/workspace-rules.ts` checks the name like the DTO of the API: it must not be empty, has at most 60 characters after normalization, and contains no control characters. Keep both identical.
 
 - **Verification.** Without a verified address, the form is replaced by the [request for another email](frontend-authentication.md#requesting-another-email). It returns by itself when the address is verified. If the API knows better than the page, the same happens after the attempt.
 - **Once.** The request is never repeated automatically, and further clicks do nothing while it runs.
@@ -116,4 +118,4 @@ The theme and the density apply to this browser and all of its tabs. `public/the
 ## Known limitations
 
 - A change of the role or the membership is noticed when somebody returns to the tab, not at once.
-- The account page has no password change and no list of sessions yet.
+- The email address of an account cannot be changed, because the [API has no endpoint](settings.md#missing-in-the-api).

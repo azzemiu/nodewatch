@@ -27,7 +27,7 @@ What appears depends on `mayManage(role)` of `useCurrentWorkspace`, which uses t
 - **Nothing in advance.** The list changes only after the API has confirmed it. The dialog stays open until then, and further clicks do nothing.
 - **Consequences first.** The dialogs name what the person loses. Afterwards a message says how many tasks and assets have nobody responsible now, as the API counted them.
 - **Lost answers.** The change is never sent again. The page asks once whether it was made (`withKnownOutcome`), and otherwise says that it is not known.
-- **Leaving** is a button on the page and an action in the own row. The page then opens another workspace, or the start page if there is none. The data of the old one is removed. The Owner reads why leaving is not possible.
+- **Leaving** is a button on the page and an action in the own row. The page then opens another workspace, or the start page if there is none. The data of the old one is removed. The Owner reads why leaving is not possible, with a link to the [transfer](settings.md#transferring-the-ownership).
 
 ## Inviting
 
