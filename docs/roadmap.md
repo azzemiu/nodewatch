@@ -235,22 +235,22 @@ Each phase must leave the repository in a working state, with tests and document
 - Sessions with the kind of the device, the current one first, and lost answers checked instead of reported
 - Forms, dialogs and buttons that fit with a text size of 200 %
 
+### Phase 09.8 — Audit
+
+- Review and measurements of the whole system, with the open points in the [technical debt](technical-debt.md)
+- Pages, including the start page, that fit with a text size of 200 % on the smallest phones
+- API that does not start without an explicit environment
+- Layers of the web application enforced by ESLint
+- Framework in a file of its own, which browsers keep after a release
+- Workflows with actions that run on a supported version of Node.js
+- Further journeys through several parts, with the real API
+
 ## Planned
 
-1. **Workspaces.** Final checks of everything around workspaces (09.8), including [these points](#to-review-in-098).
-2. **Web application.** Add the dashboard, equipment registry and Kanban board. The [design references](design-references.md) describe the approved direction.
-3. **Monitoring worker.** Run scheduled HTTP checks against a controlled test service.
-4. **Incident response.** Automate incident creation, task ownership, notifications and confirmed recovery. The notifications include messages about a removal from a workspace, a transfer and a deletion, which were deferred in 09.4.
-5. **Live overview.** Add WebSocket updates and demonstrate an outage with two users.
-
-## To review in 09.8
-
-- **Node.js in GitHub Actions.** The workflow uses `actions/checkout@v4` and `actions/setup-node@v4`. GitHub warns that these versions run on Node.js 20, which it no longer supports. This is about the actions themselves, not about the Node.js version of the project. Nothing was changed yet.
-- **Limitations of settings and the account**, as described in the [settings guide](settings.md#known-limitations): changes by others appear only after returning to the tab, an unknown outcome is forgotten with a reload, and members without a verified address are named only when a transfer is refused.
-- **Text size of 200 %.** On a window of 320 pixels, the label "Changed" of the button for a new password is slightly too wide, and the table of roles scrolls sideways.
-- **Rate limits** are counted [in the memory of one process](authentication.md#rate-limits).
-- **Screen readers.** The pages were checked with the keyboard and with automatic rules, but not with a real screen reader.
-- **Slow refreshes.** Reloading while a refresh takes longer than three seconds can [end the session](frontend-authentication.md#known-limitations).
+1. **Web application.** Add the dashboard, equipment registry and Kanban board. The [design references](design-references.md) describe the approved direction.
+2. **Monitoring worker.** Run scheduled HTTP checks against a controlled test service. The [retention](database.md#retention) of results and the restrictions of destinations (TD-05) come first.
+3. **Incident response.** Automate incident creation, task ownership, notifications and confirmed recovery. The notifications include messages about a removal from a workspace, a transfer and a deletion, which were deferred in 09.4.
+4. **Live overview.** Add WebSocket updates and demonstrate an outage with two users.
 
 ## Improvements of the application
 

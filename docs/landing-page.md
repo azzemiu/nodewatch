@@ -171,7 +171,7 @@ The global rule in `index.css` shortens durations. **Delays** are not shortened,
 
 ## Responsive behavior
 
-Checked at 320, 360, 375, 390, 430, 768, 1024, 1280, 1366, 1440 and 1920 px, on phones in landscape, and at 200% and 400% zoom.
+Checked at 320, 360, 375, 390, 430, 768, 1024, 1280, 1366, 1440 and 1920 px, on phones in landscape, and at 200% and 400% zoom. With a font size of 200% in the settings of the browser, a phone is narrower than 18rem. The labels of the outage are below the drawing then, the console no longer stays at the edge, and rows become columns. Use `max-[18rem]:` for this, or `@max-[15rem]:` inside of the dashboard.
 
 - **Phones** have their own drawing, a list instead of the map, one column for the board and two rows of six checks. Everything that can be touched is at least 44 px high.
 - **Below 1024 px**, the links of the header are in the menu.

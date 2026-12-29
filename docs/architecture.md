@@ -6,18 +6,18 @@ The MVP checks HTTP services, tracks equipment and coordinates incident response
 
 ## Components
 
-| Location                   | Technology                 | Responsibility                                                                 | Status                                                                                                              |
-| -------------------------- | -------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| apps/web                   | React, Vite and TypeScript | Workspace selector, overview, assets, incidents, board and notifications       | Start page, system status, account pages, sessions, workspaces, members and settings implemented                    |
-| apps/api                   | NestJS and TypeScript      | Authentication, access control, REST endpoints and WebSocket subscriptions     | Foundation, authentication, health endpoints, and the management of workspaces, members and invitations implemented |
-| apps/worker                | TypeScript                 | Scheduled HTTP checks, retries and stale-result detection                      | Planned                                                                                                             |
-| packages/domain            | TypeScript                 | Shared rules for permissions, interpreting check results and coordinating work | Permissions and rules for members implemented                                                                       |
-| packages/shared            | TypeScript                 | Request, response and event contracts used by the web app, API and worker      | Health, error, authentication and workspace contracts implemented                                                   |
-| packages/db                | PostgreSQL and Prisma      | Tenant-scoped data, transactions and migrations                                | Schema, migration, database client, integrity checks and tests implemented                                          |
-| packages/config            | TypeScript and ESLint      | Compiler presets, lint rules and import boundaries                             | Implemented                                                                                                         |
-| tests/browser              | Playwright                 | End-to-end tests of the web app, API, database and emails                      | Public pages, authentication, workspaces and navigation implemented                                                 |
-| agents/python              | Python                     | Report authorized host metrics from Windows and Linux                          | Planned, after the MVP                                                                                              |
-| compose.yaml, infra/docker | Docker Compose             | Local database, application processes and a controllable test endpoint         | Local PostgreSQL implemented                                                                                        |
+| Location                   | Technology                 | Responsibility                                                                   | Status                                                                                                              |
+| -------------------------- | -------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| apps/web                   | React, Vite and TypeScript | Workspace selector, overview, assets, incidents, board and notifications         | Start page, system status, account pages, sessions, workspaces, members and settings implemented                    |
+| apps/api                   | NestJS and TypeScript      | Authentication, access control and REST endpoints. Later WebSocket subscriptions | Foundation, authentication, health endpoints, and the management of workspaces, members and invitations implemented |
+| apps/worker                | TypeScript                 | Scheduled HTTP checks, retries and stale-result detection                        | Planned                                                                                                             |
+| packages/domain            | TypeScript                 | Shared rules for permissions, interpreting check results and coordinating work   | Permissions and rules for members implemented                                                                       |
+| packages/shared            | TypeScript                 | Request, response and event contracts used by the web app, API and worker        | Health, error, authentication and workspace contracts implemented                                                   |
+| packages/db                | PostgreSQL and Prisma      | Tenant-scoped data, transactions and migrations                                  | Schema, migration, database client, integrity checks and tests implemented                                          |
+| packages/config            | TypeScript and ESLint      | Compiler presets, lint rules and import boundaries                               | Implemented                                                                                                         |
+| tests/browser              | Playwright                 | End-to-end tests of the web app, API, database and emails                        | Public pages, authentication, workspaces and navigation implemented                                                 |
+| agents/python              | Python                     | Report authorized host metrics from Windows and Linux                            | Planned, after the MVP                                                                                              |
+| compose.yaml, infra/docker | Docker Compose             | Local database, application processes and a controllable test endpoint           | Local PostgreSQL implemented                                                                                        |
 
 Planned locations contain only a README and, for npm workspaces, a package manifest.
 
@@ -34,7 +34,7 @@ flowchart LR
     worker --> domain
     worker --> db
     domain --> shared
-    web -. REST and WebSocket .-> api
+    web -. REST, later also WebSocket .-> api
 ```
 
 - Applications are entry points. No workspace imports them.
@@ -43,6 +43,8 @@ flowchart LR
 - Browser tests use the applications only from outside. From other workspaces, they import only the test database of `packages/db`.
 - Domain rules do not depend on NestJS, React or Prisma. The API and worker load data, call the rules and persist the outcome.
 - Shared contracts depend on no other workspace and run in both the browser and Node.js. The API's DTO classes implement them, and the web app checks responses against them.
+
+Inside the web app, `lib`, `components`, `features`, `layouts`, `pages` and `app` build on each other in this order, and features do not import each other. See the [frontend guide](frontend.md#structure).
 
 ESLint enforces these rules through `packages/config/eslint.js`.
 

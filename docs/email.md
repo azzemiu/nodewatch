@@ -194,7 +194,7 @@ No web application is needed. These steps write to the development database.
 ### Trying an invitation
 
 1. Sign in with a verified account and execute `POST /workspaces` and then `POST /workspaces/{workspaceId}/invitations` with another invented address.
-2. Open the message in Mailpit and copy the part of the link after `token=`. The page of the link does not exist yet.
+2. Open the message in Mailpit and copy the part of the link after `token=`. The link itself opens the page of the web application.
 3. Execute `POST /invitations/preview` with the token. It works without signing in and changes nothing.
 4. Register and verify the invited address, sign in with it and execute `GET /invitations`.
 5. Execute `POST /invitations/{invitationId}/accept` with `{}` or with the token.

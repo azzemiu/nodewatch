@@ -4,7 +4,7 @@ Infrastructure monitoring, incident response and team tasks in one workspace.
 
 Nodewatch is designed for IT teams that maintain services and equipment. When a service goes down, the team should see one incident, who owns the response, and what restored service last time. Engineers can also plan maintenance without reporting an outage.
 
-**Status** — Database design, executable constraints, the monorepo foundation and a local PostgreSQL environment are implemented. The NestJS API provides registration, email verification, sign-in, session management and password recovery, and manages workspaces with their members, roles, owners and invitations. Monitoring is not available yet. The web app has its technical foundation, a design system, session management, a landing page with interactive demonstrations, a system status page, pages for registration, email verification, sign-in and password recovery, and the frame of the application, in which users create workspaces, switch between them, manage members and accept invitations. It has no pages for assets, incidents or tasks yet. The monitoring worker is planned.
+**Status** — Database design, executable constraints, the monorepo foundation and a local PostgreSQL environment are implemented. The NestJS API provides registration, email verification, sign-in, session management and password recovery, and manages workspaces with their members, roles, owners and invitations. Monitoring is not available yet. The web app has its technical foundation, a design system, session management, a landing page with interactive demonstrations, a system status page, pages for registration, email verification, sign-in and password recovery, and the frame of the application, in which users create workspaces, switch between them, manage members and invitations, change the settings, transfer, delete and restore a workspace, and manage their account. It has no pages for assets, incidents or tasks yet. The monitoring worker is planned.
 
 ## Objectives
 
@@ -18,7 +18,7 @@ Nodewatch is designed for IT teams that maintain services and equipment. When a 
 
 | Area           | Technology                                   | Status                                                       |
 | -------------- | -------------------------------------------- | ------------------------------------------------------------ |
-| Database       | PostgreSQL, Prisma                           | Schema and migration implemented                             |
+| Database       | PostgreSQL, Prisma                           | Schema and migrations implemented                            |
 | Tooling        | npm workspaces, TypeScript, ESLint, Prettier | Implemented                                                  |
 | Web            | React, Vite, Tailwind CSS, TanStack Query    | Public and account pages, workspaces and members implemented |
 | API            | NestJS, REST                                 | Authentication and workspaces implemented, WebSocket planned |
@@ -32,7 +32,7 @@ Nodewatch is a modular monolith. Redis, RabbitMQ and AI services are not in use 
 
 ```text
 apps/
-  web/        React application (landing page, system status and account pages)
+  web/        React application (landing page, account, workspaces, members and settings)
   api/        NestJS API (authentication and workspaces)
   worker/     Monitoring worker (planned)
 packages/
@@ -112,6 +112,8 @@ npm run dev:web
 
 The messages that the API sends appear at `http://localhost:8025`. The [email guide](docs/email.md) describes them.
 
+`npm run start:api` starts the compiled API and needs an explicit [`NODE_ENV`](docs/backend.md#environment).
+
 `db:up` generates a local password in `packages/db/.env`, which Git ignores. [Database operations](docs/database-operations.md) covers all commands, pgAdmin, backups and troubleshooting.
 
 ## Project guide
@@ -123,6 +125,9 @@ The messages that the API sends appear at `http://localhost:8025`. The [email gu
 - [Backend](docs/backend.md)
 - [Frontend](docs/frontend.md)
 - [Frontend authentication](docs/frontend-authentication.md)
+- [Application](docs/application.md)
+- [Members and invitations](docs/members-and-invitations.md)
+- [Settings, ownership and recovery](docs/settings.md)
 - [Browser tests](docs/browser-tests.md)
 - [Design system](docs/design-system.md)
 - [Branding](docs/branding.md)
@@ -132,16 +137,16 @@ The messages that the API sends appear at `http://localhost:8025`. The [email gu
 - [Email](docs/email.md)
 - [Database design](docs/database.md)
 - [Database operations](docs/database-operations.md)
+- [Technical debt](docs/technical-debt.md)
 - [Prisma schema](packages/db/prisma/schema.prisma)
-- [Migration](packages/db/prisma/migrations/0001_initial/migration.sql)
+- [Migrations](packages/db/prisma/migrations)
 
 ## Roadmap
 
-1. Pages for the settings of workspaces and accounts
-2. Web app with the equipment registry and Kanban board
-3. Scheduled HTTP checks
-4. Incident creation, ownership, notifications and confirmed recovery
-5. Live overview
+1. Web app with the equipment registry and Kanban board
+2. Scheduled HTTP checks
+3. Incident creation, ownership, notifications and confirmed recovery
+4. Live overview
 
 The [roadmap](docs/roadmap.md) describes completed and planned work in more detail.
 

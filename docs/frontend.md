@@ -88,7 +88,7 @@ apps/web/
 - Start inside the feature. Move code out when a second place needs it.
 - `@/` stands for `src/`. Use relative imports within a directory. Imports have no file extension.
 - Tests are next to the code they cover.
-- ESLint rejects imports of the database package, other applications and server libraries. It also checks the rules of React Hooks.
+- ESLint rejects imports of the database package, other applications and server libraries. It also rejects imports against the direction above, between features, and of `src/dev` outside of the route table. Tests are free, because they put several layers together. ESLint also checks the rules of React Hooks.
 
 ## Routing
 
@@ -97,7 +97,7 @@ apps/web/
 - **Errors.** An error in a page replaces only the page, and the header stays. An error in the layout replaces the layout. The error boundary in `AppProviders` covers everything else. Users see a general message, and the details go to the browser console.
 - **Code splitting.** Pages load on demand with `lazy`. Only the not-found page is part of the first file. For `/`, the build adds `start.js`, which loads the start page at the same time as the application (`config/preload-start-page.ts`).
 - **One copy of each Radix package.** The database tools need older versions, so npm installs dozens of equal copies of the newer ones. `config/share-radix.ts` puts each version into the build once, which saves about 70 kB on the page of the members.
-- **The size warning.** The first file is larger than 500 kB before compression, 163 kB after it. It consists mostly of React, the router, Zod and TanStack Query, which every page needs. Splitting it would only hide the warning.
+- **The framework in a file of its own.** React and the router are 313 kB, 98 kB compressed, and change only with their updates (`codeSplitting` in `vite.config.ts`). After a release that changes only the application, browsers load 34 kB again instead of 165 kB. A first visit loads about as much as before, 166 kB. On a slow connection, the start page appears after the same time.
 - **Header.** `PublicHeader` has a variant with links for the start page, which marks the section that is read (`useCurrentSection`). All other public pages have a plain one. It offers "Sign in" and "Get started", or "Open app" if this tab already knows the user. It never asks the API.
 - **Focus.** After a navigation, the layout (`useFocusOnNavigation`) moves the focus to the new page, or to the section that the address names after `#`. Such a section needs `tabIndex={-1}`. This also works when somebody changes the address by hand. It happens before the page is visible, so it never takes the focus from somebody who already types. Set the title of each page with `usePageTitle`.
 

@@ -1,6 +1,6 @@
 # Workspace architecture
 
-**Status: approved plan. Phases 09.2 to 09.6 are implemented, all later phases are not.** This document explains the design of workspaces, membership, invitations and access control. [Workspaces and permissions](workspaces.md) describes the rules and what the API offers today, and the [roadmap](roadmap.md) shows what exists.
+**Status: approved plan. Phases 09.2 to 09.8 are implemented.** The pages for assets, incidents and tasks follow later. This document explains the design of workspaces, membership, invitations and access control. [Workspaces and permissions](workspaces.md) describes the rules and what the API offers today, and the [roadmap](roadmap.md) shows what exists.
 
 Sections are marked **Implemented** or **Planned** where both occur. The [decisions](#decisions-of-the-review) of the review replaced some parts of the first proposal, most of all with a dedicated owner.
 
@@ -472,7 +472,7 @@ interface UnassignedWork {
 
 Invitations are a section of the members page, not a page of their own. Both answer the same question: who has access?
 
-**Implemented** are all addresses up to `/w/:workspaceId`. The start page does not show received invitations yet.
+**Implemented** are all addresses except the ones for later phases.
 
 ### After signing in
 
@@ -599,7 +599,7 @@ Access control moves into the first backend phase, because no workspace endpoint
 | 09.5  | Web: routes, start page, creation, switcher. **Done**                        | 09.2       |
 | 09.6  | Web: members and invitations. **Done**                                       | 09.4, 09.5 |
 | 09.7  | Web: settings and account. **Done**                                          | 09.3, 09.5 |
-| 09.8  | Integration, security and final checks                                       | All        |
+| 09.8  | Integration, security and final checks. **Done**                             | All        |
 
 ### 09.2 — Foundation and access control (done)
 
@@ -659,22 +659,14 @@ The phase was split. 09.5.1 explored the design, and 09.5.2 built the applicatio
 - **Tests:** browser journey 5, sessions of other devices, password change.
 - **By hand:** delete a workspace while it is open in another browser.
 
-### 09.8 — Final checks
+### 09.8 — Final checks (done)
 
 - **Objective:** evidence instead of assumptions.
 - **Scope:** security review of every endpoint, all journeys in three browsers, accessibility, clean installation, documentation. No new features.
 - **Accepted when:** all checks pass repeatedly, and [workspaces.md](workspaces.md) describes what exists.
 - **By hand:** the first acceptance test with two people.
 
-These limitations remain from 09.6. Phase 09.8 decides about each one, and fixes it or accepts it:
-
-- With text of twice the normal size on a screen of 320 pixels, pages of the application and `/invite` scroll sideways by up to 38 pixels.
-- Nobody has tested the pages with a screen reader or on a real phone yet. The checks so far used axe, the keyboard and emulated touch screens in Chromium.
-- axe notes that an open menu is outside of the landmarks of the page. Radix places it there. This is a recommendation and no violation of WCAG.
-- An address that leads directly to the invitations of a workspace also loads the list of members, which is one request too many.
-- After a reload of `/invite`, somebody without an account needs the email again.
-- The first file is larger than 500 kB before compression. See the [size warning](frontend.md#routing).
-- The shutdown of the API with `SIGTERM` is tested only on Linux, because Windows has no such signal.
+What was accepted or put off is in the [technical debt](technical-debt.md).
 
 ## Decisions of the review
 

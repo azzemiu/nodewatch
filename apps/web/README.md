@@ -1,6 +1,6 @@
 # @nodewatch/web
 
-The React web application. It contains the technical foundation, the design system, the start page, a system status page, session management and all pages around an account: signing in, registration, email verification and password recovery. Workspaces, equipment, incidents, the Kanban board and notifications are planned.
+The React web application. It contains the technical foundation, the design system, the start page, a system status page, session management, all pages around an account, and the application with workspaces, members, invitations and settings. Equipment, incidents, the Kanban board and notifications are planned.
 
 Run `npm run dev:web` from the repository root and open `http://localhost:5173`. The API must run at `http://localhost:3000`, or the status page reports it as unreachable.
 

@@ -19,7 +19,7 @@ A modular monolith in an npm workspaces monorepo. The API and worker are two ent
 | `agents/python`   | Future host agents. Not an npm workspace                                                                                                                                                                              |
 | `infra/docker`    | Future supporting files. PostgreSQL and Mailpit are in `compose.yaml`                                                                                                                                                 |
 
-Details: `docs/architecture.md`, `docs/workspaces.md` (roles and tenancy), `docs/workspace-architecture.md` (approved design and phases), `docs/database.md`, `docs/database-operations.md`, `docs/backend.md`, `docs/frontend.md`, `docs/frontend-authentication.md`, `docs/application.md` (frame, workspaces, isolation of data), `docs/members-and-invitations.md`, `docs/settings.md` (settings, ownership, recovery, account), `docs/design-system.md`, `docs/branding.md`, `docs/design-references.md`, `docs/landing-page.md`, `docs/authentication.md`, `docs/email.md`, `docs/browser-tests.md`, `docs/development.md` (setup and conventions).
+Details: `docs/architecture.md`, `docs/workspaces.md` (roles and tenancy), `docs/workspace-architecture.md` (approved design and phases), `docs/database.md`, `docs/database-operations.md`, `docs/backend.md`, `docs/frontend.md`, `docs/frontend-authentication.md`, `docs/application.md` (frame, workspaces, isolation of data), `docs/members-and-invitations.md`, `docs/settings.md` (settings, ownership, recovery, account), `docs/design-system.md`, `docs/branding.md`, `docs/design-references.md`, `docs/landing-page.md`, `docs/authentication.md`, `docs/email.md`, `docs/browser-tests.md`, `docs/development.md` (setup and conventions), `docs/technical-debt.md` (known debt with its deadline).
 
 ## Commands
 
@@ -31,6 +31,7 @@ Run from the repository root.
 - `npm run dev:web` starts the web app at `http://localhost:5173`. `build:web`, `preview:web`, `test:web` and `typecheck:web` also exist.
 - `npm run test:web:e2e` tests the production build with the real API in Chromium. It needs Docker and `npm run test:web:e2e:setup` once. Run it after changes to authentication, routes or emails.
 - `npm run api:setup` generates the signing secret in `apps/api/.env`. `dev:api` runs it.
+- `NODE_ENV` has no default, and only `dev:api` chooses `development`. `start:api` needs it explicitly. Never add a fallback.
 - `npm run build:packages` compiles the shared contracts, the domain rules and the database client. Lint and type checks need them after a clean install.
 - `npm run db:up` starts the local PostgreSQL container and `npm run db:deploy` applies migrations. See `docs/database-operations.md`.
 - `npm run mail:up` starts Mailpit, which receives all development email at `http://localhost:8025`. Tests use their own SMTP server.
@@ -85,7 +86,7 @@ Run from the repository root.
 
 ## Web application
 
-- Follow the structure in `docs/frontend.md`. Features do not import each other.
+- Follow the structure in `docs/frontend.md`. Features do not import each other. ESLint enforces the layers.
 - Send requests only through `api` in `@/lib/api/api` or, for endpoints that need a user, `protectedApi` in `@/lib/auth/auth`, with a Zod schema that `satisfies` the contract in `@nodewatch/shared`.
 - Keep API data in TanStack Query. Never retry mutations. Never store tokens or personal data in browser storage.
 - The time in `lib/auth/running-refresh.ts` is the only thing about a session in browser storage. `last-workspace.ts` keeps two IDs, and nothing else about a workspace may be stored.
@@ -126,7 +127,7 @@ Run from the repository root.
 - New operational tables include `workspaceId` and use composite foreign keys. Accounts and sessions are global.
 - `Membership.role = 'OWNER'` is the only record of ownership. The database requires exactly one owner for each workspace at the end of a transaction. Create both together, and demote the old owner before promoting the new one. Never choose an owner automatically.
 - Viewers cannot receive work, which triggers enforce. Set `Task.completedById` when a task is finished, and never guess it, because empty means unknown. A reopened task of a viewer must lose its assignee.
-- `deletedAt` hides a workspace. Filter it in queries that start from a user. Never delete workspaces or `WorkspaceEvent` rows.
+- `deletedAt` hides a workspace. Filter it in queries that start from a user. Never delete workspaces or `WorkspaceEvent` rows. How long data is kept is an open decision, see `docs/database.md`.
 - Preserve existing database migrations. Never modify applied migrations without explicit approval; add a new one.
 - Preserve the custom SQL checks, which are not visible in the Prisma schema. Keep the partial index declarations in `schema.prisma` identical to the migration, or Prisma will generate `DROP INDEX`.
 - Stay on Prisma 7 unless an upgrade is requested. The dependency overrides in `package.json` are explained in `docs/development.md`.

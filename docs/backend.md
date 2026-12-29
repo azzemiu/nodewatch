@@ -12,19 +12,19 @@ npm run mail:up
 npm run dev:api
 ```
 
-The API then answers at `http://localhost:3000/api/v1/health`, and its documentation is at `http://localhost:3000/docs`. `dev:api` generates the only required setting, a signing secret, in `apps/api/.env`. [Mailpit](email.md) shows the messages that the API sends at `http://localhost:8025`. The API also works without it.
+The API then answers at `http://localhost:3000/api/v1/health`, and its documentation is at `http://localhost:3000/docs`. `dev:api` runs the API as `development` and generates the only other required setting, a signing secret, in `apps/api/.env`. [Mailpit](email.md) shows the messages that the API sends at `http://localhost:8025`. The API also works without it.
 
 ## Commands
 
-| Command                | Purpose                                                                  |
-| ---------------------- | ------------------------------------------------------------------------ |
-| `npm run dev:api`      | Start the API and restart it when a file in `apps/api/src` changes       |
-| `npm run api:setup`    | Generate the signing secret, unless there is one. `dev:api` runs it      |
-| `npm run build:api`    | Generate the database client and compile the shared packages and the API |
-| `npm run start:api`    | Start the compiled API. Run `build:api` first                            |
-| `npm run test:api`     | Run the tests that need no database or Docker                            |
-| `npm run test:api:e2e` | Run the tests on a disposable PostgreSQL container                       |
-| `npm run db:generate`  | Generate the Prisma Client source only                                   |
+| Command                | Purpose                                                                          |
+| ---------------------- | -------------------------------------------------------------------------------- |
+| `npm run dev:api`      | Start the API and restart it when a file in `apps/api/src` changes               |
+| `npm run api:setup`    | Generate the signing secret, unless there is one. `dev:api` runs it              |
+| `npm run build:api`    | Generate the database client and compile the shared packages and the API         |
+| `npm run start:api`    | Start the compiled API. Run `build:api` first and set [`NODE_ENV`](#environment) |
+| `npm run test:api`     | Run the tests that need no database or Docker                                    |
+| `npm run test:api:e2e` | Run the tests on a disposable PostgreSQL container                               |
+| `npm run db:generate`  | Generate the Prisma Client source only                                           |
 
 After a change in `packages/db`, restart `dev:api`. It builds that package once at startup.
 
@@ -57,11 +57,11 @@ Each feature gets a directory in `modules/` with its module, controller, DTOs an
 
 ## Configuration
 
-Defaults suit local development, except for `AUTH_JWT_SECRET`, which `npm run api:setup` generates. Change settings in `apps/api/.env` or in the shell, which takes precedence. `apps/api/.env.example` lists them all, and the [authentication guide](authentication.md#configuration) describes those that start with `AUTH_`. The [email guide](email.md#configuration) describes `APP_URL`, `MAIL_*` and the lifetimes of links. The API validates everything at startup. It lists all invalid settings by name, without their values, and stops.
+Defaults suit local development. Two settings have none: `NODE_ENV`, which `npm run dev:api` sets, and `AUTH_JWT_SECRET`, which `npm run api:setup` generates. Change settings in `apps/api/.env` or in the shell, which takes precedence. `apps/api/.env.example` lists them all, and the [authentication guide](authentication.md#configuration) describes those that start with `AUTH_`. The [email guide](email.md#configuration) describes `APP_URL`, `MAIL_*` and the lifetimes of links. The API validates everything at startup. It lists all invalid settings by name, without their values, and stops. An invalid `NODE_ENV` is reported alone, because the rules for the others depend on it.
 
 | Variable                                   | Default                                  | Purpose                                                                                                  |
 | ------------------------------------------ | ---------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `NODE_ENV`                                 | `development`                            | `development`, `test` or `production`                                                                    |
+| `NODE_ENV`                                 | None, [required](#environment)           | `development`, `test` or `production`                                                                    |
 | `API_HOST`                                 | `127.0.0.1`                              | Address to listen on. Use `0.0.0.0` inside a container                                                   |
 | `API_PORT`                                 | `3000`                                   | Port to listen on                                                                                        |
 | `API_TRUSTED_PROXY_HOPS`                   | `0`                                      | Number of reverse proxies in front of the API. [Rate limits](authentication.md#rate-limits) depend on it |
@@ -84,7 +84,23 @@ Defaults suit local development, except for `AUTH_JWT_SECRET`, which `npm run ap
 | `INVITATION_RECIPIENT_LIMIT`               | `20`                                     | Invitations of all workspaces to one address within 24 hours                                             |
 | `INVITATION_CONFIRMATION_MAX_AGE_DAYS`     | `90`                                     | Oldest confirmation of an address that is enough to answer invitations without the link                  |
 
-Set `NODE_ENV=production` in every deployment. Without it, the API uses development defaults, which include the public documentation.
+### Environment
+
+`NODE_ENV` has no default. Without one of the three values, the API does not start, so a deployment that forgets it cannot run with weaker settings.
+
+| Value         | Used by                            | Differences                                                                                                                           |
+| ------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `development` | `npm run dev:api`                  | Public documentation, detailed log, cookies without `Secure`, `http` addresses                                                        |
+| `test`        | The tests, which set it themselves | Like development, but without the documentation and the detailed log                                                                  |
+| `production`  | Every deployment                   | `https` addresses, `Secure` cookies and encrypted email. The origins, the address of the application and the mail server are required |
+
+Only `dev:api` chooses `development` by itself. A value in the shell or in `apps/api/.env` has priority. Nothing has to be changed in an existing `.env` file. `npm run start:api` needs the value explicitly, also on a developer machine:
+
+```sh
+NODE_ENV=development npm run start:api
+```
+
+In PowerShell, run `$env:NODE_ENV = "development"` first. The variable then stays set in this window.
 
 ### Database connection
 
@@ -312,7 +328,7 @@ New and repeated invitations count together. Limits in memory restart with the p
 
 #### Requirements for the web application
 
-There is no page for `/invite` yet, so the link in the email shows the page for unknown addresses. The contracts are in `packages/shared/src/invitations.ts` and `workspaces.ts`.
+The [page behind the link](members-and-invitations.md#with-the-link) follows these rules. The contracts are in `packages/shared/src/invitations.ts` and `workspaces.ts`.
 
 **The token** is `?token=` in the address of the link:
 
@@ -421,6 +437,7 @@ In PowerShell, set the variables with `$env:NODE_ENV = "production"` first. Prov
 | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `Invalid configuration`                                                | Correct the listed variables in the shell or in `apps/api/.env`                           |
 | `No database is configured`                                            | Run `npm run db:setup`, or set `NODEWATCH_DATABASE_URL`                                   |
+| `NODE_ENV must be set to one of …`                                     | Use `npm run dev:api`, or set the [variable](#environment) for `start:api`                |
 | `AUTH_JWT_SECRET must be set`                                          | Run `npm run api:setup`, or set the variable                                              |
 | `Endpoints of a workspace need …` at the start                         | Add `@RequirePermission()` to the listed endpoints, and name the parameter `:workspaceId` |
 | Every request answers 401                                              | Send an access token, or mark the endpoint with `@Public()`                               |

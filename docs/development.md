@@ -46,7 +46,7 @@ Install dependencies in the workspace that uses them. Keep only repository-wide 
 
 ## Environment variables
 
-`npm run db:setup` generates `packages/db/.env` with the database settings. `npm run api:setup` generates `apps/api/.env` with the signing secret for access tokens. Other [API settings](backend.md#configuration), including those for [email](email.md#configuration), can be added there. A `.env` file in the repository root is not read. The [database operations guide](database-operations.md#environment-configuration) lists the variables. Git ignores `.env` files. Never commit credentials.
+`npm run db:setup` generates `packages/db/.env` with the database settings. `npm run api:setup` generates `apps/api/.env` with the signing secret for access tokens. `dev:api` runs the API as `development`, and every other way to start it needs an explicit [`NODE_ENV`](backend.md#environment). Other [API settings](backend.md#configuration), including those for [email](email.md#configuration), can be added there. A `.env` file in the repository root is not read. The [database operations guide](database-operations.md#environment-configuration) lists the variables. Git ignores `.env` files. Never commit credentials.
 
 ## TypeScript
 
@@ -92,6 +92,7 @@ Extend `packages/db/constraint-cases.mjs` when a constraint is added. Its tests 
 - **Database checks** installs with Node.js 22, validates the Prisma schema and runs all tests.
 - **Code quality** runs `npm run check` on Linux with Node.js 24 and 26, and on Windows with Node.js 26. It also builds the API and the web app.
 - **Browser tests** runs the [browser tests](browser-tests.md) on Linux with Node.js 24, in Chromium for pull requests and in three browsers for the main branch.
+- The workflows use `actions/checkout@v7` and `actions/setup-node@v7`, which run on Node.js 24. This is independent of the Node.js version that the project is tested with.
 - **PostgreSQL integration** deploys the migrations to a PostgreSQL service container, runs `npm run db:verify` and runs the database integration tests and the API end-to-end tests with Node.js 24.
 
 ## Dependency overrides

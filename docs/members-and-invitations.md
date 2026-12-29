@@ -2,7 +2,7 @@
 
 This guide describes the pages for the people of a workspace and for people who are invited to one. [Workspaces and permissions](workspaces.md) contains the rules, the [application guide](application.md) the frame around the pages, and the [backend guide](backend.md) the endpoints. The web application decides nothing about access. It shows what the API allows, and explains what the API refuses.
 
-**State:** Members can be found, given another role and removed. People can leave a workspace, be invited, and accept or decline with or without the link. Transferring the ownership, deleting and restoring a workspace exist only in the API.
+**State:** Members can be found, given another role and removed. People can leave a workspace, be invited, and accept or decline with or without the link. Transferring the ownership, deleting and restoring a workspace are part of the [settings](settings.md).
 
 ## Members
 
@@ -144,11 +144,9 @@ You need two people. Use a normal and a private window, because the tabs of one 
 
 ## Known limitations
 
-Phase [09.8](workspace-architecture.md#098--final-checks) reviews the ones that can be improved.
+The [technical debt](technical-debt.md) lists what can be improved.
 
 - Other people's changes appear when somebody returns to the tab, not at once.
 - People are not told that they were removed. Messages follow with the notifications.
 - Whether an email arrived cannot be known. The mail server only says that it took it.
 - After a reload of `/invite`, somebody who has no account needs the email again to see the invitation before registering.
-- The Owner cannot hand over the workspace in the application yet.
-- With text of twice the normal size on a screen of 320 pixels, pages scroll sideways a little. From 375 pixels, everything fits.

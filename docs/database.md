@@ -68,6 +68,20 @@ These tables have no `workspaceId`, because one account can belong to several wo
 
 The second migration keeps existing accounts. It normalizes their addresses, leaves their unknown names empty and uses the time of the migration as creation date. It stops without changes when two addresses differ only in case or surrounding spaces.
 
+## Retention
+
+Phase 09.8 kept the behavior of today. Nothing removes operational data automatically, except old [invitations](workspace-architecture.md). The questions have to be answered before the milestones in the [technical debt](technical-debt.md).
+
+| Data                                      | Today                                                                                | To decide                                                                                                              |
+| ----------------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Activity of workspaces (`WorkspaceEvent`) | Kept forever. The database rejects changes and deletions                             | The period, who may read it, and what happens to references to people who left                                         |
+| Deleted workspaces                        | Hidden at once. The Owner can restore them for 30 days, and the rows stay after that | When and how they are deleted permanently, and how that reaches backups                                                |
+| Results of checks (`CheckResult`)         | No worker writes them yet                                                            | How long single results are kept, the indexes for reading and deleting them, and whether partitions by time are needed |
+| Averages of the monitoring                | Do not exist                                                                         | Which periods are summarized, before single results are deleted, and how long the summaries stay                       |
+| History of incidents                      | No incidents exist yet                                                               | Whether it stays as long as the workspace, and how it survives the deletion of the results that caused it              |
+
+**The monitoring needs its answers first.** Its retention, summaries, indexes and partitions belong together, and a later change would have to move many rows.
+
 ## Next migrations
 
 Add notification delivery and an append-only incident timeline before shipping the response workflow. Include workspace references in each new operational table. Review the generated SQL for preservation of custom checks and indexes. Prisma tracks neither CHECK constraints nor triggers: `task_incident_reference`, `monitor_settings`, `resolution_evidence`, `user_email_normalized`, `workspace_name_valid`, `workspace_event_metadata_object`, `workspace_requires_owner`, `membership_keeps_owner`, `workspace_event_append_only`, `task_assignee_can_work`, `asset_owner_can_work` and the four rules of `WorkspaceInvitation` exist only in the migration SQL. `npm run db:verify` checks them, as described in [database operations](database-operations.md#integrity-verification).

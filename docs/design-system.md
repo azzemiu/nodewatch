@@ -44,7 +44,7 @@ Use the names, such as `bg-card` or `text-muted-foreground`, and no color values
 | `input`                                    | Edges of form controls. Darker than `border`, because they must be visible |
 | `ring`                                     | Focus outline                                                              |
 | `overlay`                                  | Behind dialogs                                                             |
-| `sidebar-*`                                | Reserved for the navigation. Not used yet                                  |
+| `sidebar-*`                                | The navigation of the application                                          |
 | `chart-1` to `chart-5`                     | Series in charts, in this order. Not for states. Not used yet              |
 
 Tokens with a matching `-foreground` are fills, and that is the color of the text on them.

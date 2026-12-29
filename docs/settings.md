@@ -142,4 +142,6 @@ Use invented accounts and a workspace made for this. Never try it with one that 
 - Changes by others are noticed when somebody returns to the tab, or when the API refuses something.
 - The API does not say which members have a verified address before a transfer, because this is private. The dialog explains the condition, and names it again when the API refuses the transfer.
 - An unknown outcome is forgotten when the page is reloaded. The page then shows the current state of the API.
-- With a text size of 200 % on a very narrow phone, the table of roles scrolls sideways inside its frame.
+- With a text size of 200 % on a very narrow phone, the table of roles scrolls sideways inside its frame. The page does not, and the keyboard can scroll the frame.
+
+The [technical debt](technical-debt.md) says what is planned for them.
