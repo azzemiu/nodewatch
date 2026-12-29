@@ -76,6 +76,9 @@ Defaults suit local development. Two settings have none: `NODE_ENV`, which `npm 
 | `WORKSPACE_LIMIT_PER_USER`                 | `20`                                     | New workspaces of one account within `AUTH_RATE_LIMIT_WINDOW_SECONDS`                                    |
 | `WORKSPACE_CHANGE_LIMIT_PER_USER`          | `200`                                    | Changes of members and settings by one account, for each endpoint and window                             |
 | `WORKSPACE_MAX_PEOPLE`                     | `200`                                    | Members and pending invitations of one workspace, 1 to 10000                                             |
+| `WORKSPACE_MAX_ASSETS`                     | `10000`                                  | Assets of one workspace, also archived ones. Nothing reads it before the asset API                       |
+| `WORKSPACE_MAX_LOCATIONS`                  | `1000`                                   | Locations of one workspace. As above                                                                     |
+| `WORKSPACE_MAX_TAGS`                       | `200`                                    | Tags of one workspace. As above                                                                          |
 | `INVITATION_TTL_DAYS`                      | `7`                                      | Days until an invitation expires, 1 to 30                                                                |
 | `INVITATION_RESEND_COOLDOWN`               | `60`                                     | Seconds between two invitations of one workspace to one address, 60 to 3600                              |
 | `INVITATION_LIMIT_PER_USER`                | `20`                                     | Invitations sent by one account within `AUTH_RATE_LIMIT_WINDOW_SECONDS`                                  |
@@ -112,11 +115,11 @@ A `DATABASE_URL` in the shell is ignored, because it may belong to another proje
 
 `packages/db` contains everything specific to Prisma. Applications import only its public interface:
 
-| Export                  | Content                                                                        |
-| ----------------------- | ------------------------------------------------------------------------------ |
-| `@nodewatch/db`         | `createDatabaseClient`, its types, and functions that classify database errors |
-| `@nodewatch/db/env`     | The connection string for the current environment                              |
-| `@nodewatch/db/testing` | `TestServer`, which provides disposable databases for tests                    |
+| Export                  | Content                                                                                                                                                                            |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@nodewatch/db`         | `createDatabaseClient`, its types, functions that classify database errors, and `reserveInventoryNumbers` and `lockWorkspaceStructure` for [assets](assets-architecture.md#limits) |
+| `@nodewatch/db/env`     | The connection string for the current environment                                                                                                                                  |
+| `@nodewatch/db/testing` | `TestServer`, which provides disposable databases for tests                                                                                                                        |
 
 ESLint rejects imports of `@prisma/*` and `pg` in the applications.
 
@@ -184,6 +187,8 @@ Every error has the same structure:
 | 500    | `INTERNAL_SERVER_ERROR`                                                                  | Unexpected error                                                                                             |
 | 503    | `DATABASE_UNAVAILABLE`                                                                   | PostgreSQL cannot be reached                                                                                 |
 | 503    | `DATABASE_CONFLICT`                                                                      | Simultaneous changes blocked each other. Try again                                                           |
+
+A unique constraint becomes `CONFLICT` without details. To explain one to the user, catch it with `isUniqueViolation(error, index)` from `@nodewatch/db`, which compares the name of the index, and throw an `ApiException`. Pass every other error on. Checking for the value before writing is not enough, because another request can be faster.
 
 To send a specific code and message, throw `ApiException`. The text of all other exceptions is replaced with a general message, because it can contain request data or internal details. Stack traces are only logged.
 

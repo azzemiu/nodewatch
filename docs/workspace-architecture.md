@@ -158,6 +158,7 @@ The matrix is approved and implemented in `packages/domain`. The permissions for
 | Action                                            | Permission            | Owner | Admin | Member | Viewer |
 | ------------------------------------------------- | --------------------- | ----- | ----- | ------ | ------ |
 | See assets, checks, incidents, tasks and comments | `workspace:view`      | Yes   | Yes   | Yes    | Yes    |
+| See technical details of assets                   | `assets:view-details` | Yes   | Yes   | Yes    | No     |
 | See names and roles of members                    | `workspace:view`      | Yes   | Yes   | Yes    | Yes    |
 | Create, edit, move and assign tasks               | `tasks:write`         | Yes   | Yes   | Yes    | No     |
 | Acknowledge and resolve incidents                 | `incidents:respond`   | Yes   | Yes   | Yes    | No     |
@@ -230,6 +231,9 @@ erDiagram
 | `INVITATION_CREATED`, `INVITATION_RESENT`, `INVITATION_ACCEPTED`, `INVITATION_DECLINED` | Invitation | Role                                                                             |
 | `INVITATION_REVOKED`                                                                    | Invitation | Role, and whether somebody requested it or the inviter lost the permission       |
 | `OWNERSHIP_TRANSFERRED`                                                                 | New owner  | Previous role of the new owner, new role of the previous owner, who is the actor |
+| `ASSET_RESPONSIBLE_CHANGED`                                                             | Asset      | IDs of the previous and the new person, and the reason                           |
+
+The database knows [further events of assets](assets-architecture.md#archiving-and-history), which nothing writes yet.
 
 A request that changes nothing, such as the same name again, adds no event. Neither do repeated requests and those that fail. Events never contain the invited address.
 
@@ -261,10 +265,10 @@ All changes of members, roles, ownership and invitations, renaming and deletion 
 
 1. Lock the workspace row with `FOR NO KEY UPDATE`. This puts these rare changes in one line and does not block work on tasks or assets.
 2. Check the membership, the workspace and the permission again, in a statement of its own. The guard ran before the lock, and a statement that waited for a lock would still see the old role.
-3. For a removal or demotion, lock the membership with `FOR UPDATE`, so that nobody can assign work to it meanwhile. Then unassign and change it.
+3. For a removal or demotion, lock the membership with `FOR UPDATE`, so that nobody can assign work to it meanwhile. Then unassign and change it. The assets are locked by ID, and each gets an event of its own.
 4. Write the event in the same transaction, and send emails after it.
 
-- **Order of locks:** account, workspace, membership, then other rows. Always the same, to avoid deadlocks.
+- **Order of locks:** account, workspace, membership, [structure of the workspace](assets-architecture.md#transactions), assets by ID, then other rows. Always the same, to avoid deadlocks.
 - **An invited person** is not a member yet, so `withLock` does not fit. `ReceivedInvitationsService` uses `WorkspaceAccessService.lockForInvited`, which takes the same lock, and then reads the invitation again.
 - **Conflicts.** `DatabaseService.transaction` runs a transaction again when PostgreSQL ended it because of a deadlock or a serialization failure, at most three times. That is safe, because nothing of it was saved, and emails are sent after it. Other errors and lost connections are never repeated, because their outcome can be unknown. When all attempts fail, the client gets 503 `DATABASE_CONFLICT`.
 - **Invitations to one address** take an advisory lock on the address after the workspace, so that several workspaces cannot exceed the common limit together. Each transaction takes only one, so nobody waits in a circle.

@@ -1,6 +1,6 @@
 # Database model
 
-The first migration defines eight models. The second adds sign-in data to accounts, and the third adds tokens for email verification and password resets. The fourth and fifth add the owner, timestamps and history of workspaces, the sixth prepares the management of members, the seventh adds invitations, and the eighth and ninth make their emails recoverable. Each account has a global ID. Operational records belong to a workspace. A composite foreign key includes the workspace identifier to prevent accidental links across tenants.
+The first migration defines eight models. The second adds sign-in data to accounts, and the third adds tokens for email verification and password resets. The fourth and fifth add the owner, timestamps and history of workspaces, the sixth prepares the management of members, the seventh adds invitations, and the eighth and ninth make their emails recoverable. The tenth adds the foundation of the asset inventory, and the eleventh the external inventory number. Each account has a global ID. Operational records belong to a workspace. A composite foreign key includes the workspace identifier to prevent accidental links across tenants.
 
 ```mermaid
 erDiagram
@@ -17,6 +17,16 @@ erDiagram
     Workspace ||--o{ WorkspaceInvitation : sends
     User ||--o{ WorkspaceInvitation : invites
     Workspace ||--o{ Asset : owns
+    Workspace ||--o| WorkspaceCounter : numbers
+    Workspace ||--o{ Location : has
+    Workspace ||--o{ Tag : has
+    Location |o--o{ Location : contains
+    Location |o--o{ Asset : holds
+    Asset ||--o{ AssetAddress : "is reached at"
+    Asset ||--o{ AssetTag : carries
+    Tag ||--o{ AssetTag : marks
+    Asset ||--o{ AssetRelationship : "is source or target of"
+    User |o--o{ Asset : created
     Workspace ||--o{ Task : tracks
     Membership o|--o{ Asset : manages
     Membership o|--o{ Task : handles
@@ -53,6 +63,21 @@ erDiagram
 - Memberships are deleted, not marked. The composite keys of `Task.assigneeId` and `Asset.ownerId` use `RESTRICT`, so all work must be unassigned first. `ON DELETE SET NULL` would also empty `workspaceId`.
 
 The fifth migration does not choose an owner for existing workspaces. It [stops without changes](database-operations.md#existing-workspaces) until each has one.
+
+## Assets
+
+The [asset architecture](assets-architecture.md) shows all columns, indexes and reasons. No endpoint uses these tables yet. Rules for everybody who writes them:
+
+- **`Asset.inventoryNumber`** comes only from `reserveInventoryNumbers`, in the transaction that creates the asset. It cannot change, and `WorkspaceCounter` can only grow. A workspace gets its counter with its first asset.
+- **`Asset.externalInventoryNumber`** and `externalInventoryKey` are written together, from one result of `checkExternalInventoryNumber`. Both are empty when there is none. The unique index on the key counts archived assets as well.
+- **`AssetAddress.kind`** must not get a new value without a new `asset_address_valid`, which would accept every text for it. See [addresses](assets-architecture.md#addresses).
+- **`Asset.version`** has to grow by 1 with every `UPDATE`, also with `updateMany`, or `asset_version_counts` refuses it.
+- **`AssetAddress.value`** is accepted only in the form that `checkAddress` returns, and `nameKey` of locations and tags has to come from `nameKey`. The database checks that it is lowercase, not that it belongs to the name.
+- **Structure.** `location_tree_valid` and `asset_relationship_no_cycle` refuse circles and take an advisory lock for the workspace until the transaction ends. Call `lockWorkspaceStructure` before locking assets when a transaction does both.
+- **`AssetRelationship`** of the type `CONNECTED_TO` has the smaller ID as its source. `relationshipEnds` decides that.
+- **Do not use the unique keys** `workspaceId_nameKey` of locations and `workspaceId_assetId_value` of addresses, which the generated client offers. They ignore the conditions of `one_root_location_name` and `one_address_without_port`.
+- **`archivedAt`** is not a status. Filter it in lists. The database does not prevent changes of archived assets, because the system has to [take them from people who leave](assets-architecture.md#read-only-for-people-not-for-the-system).
+- Nothing is deleted with something else. All references use `RESTRICT`, and deleting a workspace leaves its assets as they are.
 
 ## Accounts and sessions
 

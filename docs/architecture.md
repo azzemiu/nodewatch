@@ -11,7 +11,7 @@ The MVP checks HTTP services, tracks equipment and coordinates incident response
 | apps/web                   | React, Vite and TypeScript | Workspace selector, overview, assets, incidents, board and notifications         | Start page, system status, account pages, sessions, workspaces, members and settings implemented                    |
 | apps/api                   | NestJS and TypeScript      | Authentication, access control and REST endpoints. Later WebSocket subscriptions | Foundation, authentication, health endpoints, and the management of workspaces, members and invitations implemented |
 | apps/worker                | TypeScript                 | Scheduled HTTP checks, retries and stale-result detection                        | Planned                                                                                                             |
-| packages/domain            | TypeScript                 | Shared rules for permissions, interpreting check results and coordinating work   | Permissions and rules for members implemented                                                                       |
+| packages/domain            | TypeScript                 | Shared rules for permissions, interpreting check results and coordinating work   | Permissions and rules for members and assets implemented                                                            |
 | packages/shared            | TypeScript                 | Request, response and event contracts used by the web app, API and worker        | Health, error, authentication and workspace contracts implemented                                                   |
 | packages/db                | PostgreSQL and Prisma      | Tenant-scoped data, transactions and migrations                                  | Schema, migration, database client, integrity checks and tests implemented                                          |
 | packages/config            | TypeScript and ESLint      | Compiler presets, lint rules and import boundaries                               | Implemented                                                                                                         |
@@ -50,7 +50,7 @@ ESLint enforces these rules through `packages/config/eslint.js`.
 
 ## Processes
 
-The web application uses the domain package only to explain rules, such as the permissions of the roles. The API decides what a user may do. The API and worker are entry points into the same modular monolith. They share domain logic and one database. Use PostgreSQL to claim scheduled runs at first. Introduce a broker when separate consumers or delivery guarantees justify it. Add a cache only after measuring the workload. AI recommendations can be evaluated separately once real incident records exist.
+The web application uses the domain package only to explain rules, such as the permissions of the roles, and to describe fields of forms. The API decides what a user may do. The API and worker are entry points into the same modular monolith. They share domain logic and one database. Use PostgreSQL to claim scheduled runs at first. Introduce a broker when separate consumers or delivery guarantees justify it. Add a cache only after measuring the workload. AI recommendations can be evaluated separately once real incident records exist.
 
 ## First outage
 

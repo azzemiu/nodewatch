@@ -121,6 +121,7 @@ The messages that the API sends appear at `http://localhost:8025`. The [email gu
 - [Development guide](docs/development.md)
 - [Workspaces and roles](docs/workspaces.md)
 - [Workspace architecture](docs/workspace-architecture.md)
+- [Asset architecture](docs/assets-architecture.md), with its database and rules implemented and its API and pages planned
 - [Architecture and incident flow](docs/architecture.md)
 - [Backend](docs/backend.md)
 - [Frontend](docs/frontend.md)

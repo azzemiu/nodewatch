@@ -11,7 +11,7 @@ A modular monolith in an npm workspaces monorepo. The API and worker are two ent
 | `apps/web`        | React UI. Landing page, status page, registration, email verification, sign-in, password recovery, and the application with workspaces, members, invitations, settings and account. Reaches data only through the API |
 | `apps/api`        | NestJS REST API. Foundation, authentication, account email, and workspaces with access control, members, invitations, ownership transfer, deletion and recovery                                                       |
 | `apps/worker`     | Scheduled checks and stale-result detection                                                                                                                                                                           |
-| `packages/domain` | Business rules, independent of frameworks and persistence. Contains the permissions of roles and the rules for members                                                                                                |
+| `packages/domain` | Business rules, independent of frameworks and persistence. Contains the permissions of roles, and the rules for members and assets                                                                                    |
 | `packages/shared` | Contracts used by web, API and worker. Depends on no other workspace                                                                                                                                                  |
 | `packages/db`     | Prisma schema, SQL migrations, database client, integrity checks and tests                                                                                                                                            |
 | `packages/config` | TypeScript presets, ESLint rules and import boundaries                                                                                                                                                                |
@@ -19,7 +19,7 @@ A modular monolith in an npm workspaces monorepo. The API and worker are two ent
 | `agents/python`   | Future host agents. Not an npm workspace                                                                                                                                                                              |
 | `infra/docker`    | Future supporting files. PostgreSQL and Mailpit are in `compose.yaml`                                                                                                                                                 |
 
-Details: `docs/architecture.md`, `docs/workspaces.md` (roles and tenancy), `docs/workspace-architecture.md` (approved design and phases), `docs/database.md`, `docs/database-operations.md`, `docs/backend.md`, `docs/frontend.md`, `docs/frontend-authentication.md`, `docs/application.md` (frame, workspaces, isolation of data), `docs/members-and-invitations.md`, `docs/settings.md` (settings, ownership, recovery, account), `docs/design-system.md`, `docs/branding.md`, `docs/design-references.md`, `docs/landing-page.md`, `docs/authentication.md`, `docs/email.md`, `docs/browser-tests.md`, `docs/development.md` (setup and conventions), `docs/technical-debt.md` (known debt with its deadline).
+Details: `docs/architecture.md`, `docs/workspaces.md` (roles and tenancy), `docs/workspace-architecture.md` (approved design and phases), `docs/assets-architecture.md` (assets: database, rules and contracts implemented, API and pages planned), `docs/database.md`, `docs/database-operations.md`, `docs/backend.md`, `docs/frontend.md`, `docs/frontend-authentication.md`, `docs/application.md` (frame, workspaces, isolation of data), `docs/members-and-invitations.md`, `docs/settings.md` (settings, ownership, recovery, account), `docs/design-system.md`, `docs/branding.md`, `docs/design-references.md`, `docs/landing-page.md`, `docs/authentication.md`, `docs/email.md`, `docs/browser-tests.md`, `docs/development.md` (setup and conventions), `docs/technical-debt.md` (known debt with its deadline).
 
 ## Commands
 
@@ -91,7 +91,7 @@ Run from the repository root.
 - Keep API data in TanStack Query. Never retry mutations. Never store tokens or personal data in browser storage.
 - The time in `lib/auth/running-refresh.ts` is the only thing about a session in browser storage. `last-workspace.ts` keeps two IDs, and nothing else about a workspace may be stored.
 - The address alone decides which workspace is open. Build query keys of a workspace only with `workspaceKeys.one`, and pages of a workspace below `WorkspaceLayout` with `useCurrentWorkspace`.
-- Show actions by `may(permission)` and `mayManage(role)`, which use the permissions from the API. Never write a table of roles in the web application. Use `@nodewatch/domain` there only to explain rules, never to decide what a user may do.
+- Show actions by `may(permission)` and `mayManage(role)`, which use the permissions from the API. Never write a table of roles in the web application. Use `@nodewatch/domain` there only to explain rules and to describe and check fields of assets, never to decide what a user may do.
 - Send changes in a workspace with `useSingleMutation`, and with `withKnownOutcome` where a lost answer can be checked. Never show them before the API has confirmed them. Call `checkAccess` after failures.
 - Send changes that need the password with `useSeriousAction`, `SeriousDialog` and `SeriousForm`. After an unknown outcome, only checking may be offered, never another attempt.
 - Put pages about the person below `AccountLayout`, and pages of the settings of a workspace below `WorkspaceSettingsLayout`. The former must work without a workspace.
@@ -128,6 +128,12 @@ Run from the repository root.
 - `Membership.role = 'OWNER'` is the only record of ownership. The database requires exactly one owner for each workspace at the end of a transaction. Create both together, and demote the old owner before promoting the new one. Never choose an owner automatically.
 - Viewers cannot receive work, which triggers enforce. Set `Task.completedById` when a task is finished, and never guess it, because empty means unknown. A reopened task of a viewer must lose its assignee.
 - `deletedAt` hides a workspace. Filter it in queries that start from a user. Never delete workspaces or `WorkspaceEvent` rows. How long data is kept is an open decision, see `docs/database.md`.
+- Take inventory numbers only from `reserveInventoryNumbers`, and count assets for the limit after it. Add 1 to `Asset.version` in every update.
+- Write `externalInventoryNumber` and `externalInventoryKey` together, from `checkExternalInventoryNumber`. Never use the external number as a reference to an asset.
+- Call `lockWorkspaceStructure` before counting locations or tags, and before locking assets if the transaction also changes the structure.
+- Store addresses, texts, `nameKey` and `specs` only as the functions in `packages/domain/src/assets` return them. When a field of `specs` gets another name or unit, increase `SPECS_VERSION` and add a step to `SPEC_UPGRADES`.
+- Send technical details of assets only with `assets:view-details`. Build answers field by field, use `AssetReference` in other features, and limit fields, filters, sorting, search and activity with `asset-access.ts` and `asset-history.ts`. Events contain names of fields, never entered texts.
+- Do not assume that an asset has only one monitor (TD-25).
 - Preserve existing database migrations. Never modify applied migrations without explicit approval; add a new one.
 - Preserve the custom SQL checks, which are not visible in the Prisma schema. Keep the partial index declarations in `schema.prisma` identical to the migration, or Prisma will generate `DROP INDEX`.
 - Stay on Prisma 7 unless an upgrade is requested. The dependency overrides in `package.json` are explained in `docs/development.md`.

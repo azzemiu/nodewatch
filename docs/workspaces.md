@@ -29,11 +29,12 @@ A workspace contains the people, infrastructure and work of one IT team. It is t
 
 ## Role matrix
 
-The rules are implemented in `packages/domain`. The features themselves follow in later phases.
+The rules are implemented in `packages/domain`. The features themselves follow in later phases. Technical details are addresses, serial numbers, external inventory numbers, specifications, descriptions, locations, tags and relationships. The [asset architecture](assets-architecture.md#permissions) lists every field.
 
 | Action                                             | Owner | Admin | Member | Viewer |
 | -------------------------------------------------- | ----- | ----- | ------ | ------ |
 | View assets, checks, incidents, board and comments | Yes   | Yes   | Yes    | Yes    |
+| See technical details of assets                    | Yes   | Yes   | Yes    | No     |
 | See names and roles of members                     | Yes   | Yes   | Yes    | Yes    |
 | Manage own notifications                           | Yes   | Yes   | Yes    | Yes    |
 | Create tasks, comment and change assignee          | Yes   | Yes   | Yes    | No     |

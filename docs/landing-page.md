@@ -25,7 +25,7 @@ Rules from [architecture](architecture.md), [workspaces](workspaces.md) and the 
 - Two intervals without a result make a service **Unknown**. An asset without a monitor is **Not monitored**.
 - Only Admins and Members can be assigned work. Viewers can read.
 
-The product has no severity, no priority, no incident numbers, no dependencies between assets, no CPU or memory metrics, and no asset kind for databases. The page must not show any of them.
+The product has no severity, no priority, no incident numbers, no dependencies between assets, no CPU or memory metrics, and no asset kind for databases. The page must not show any of them. The database has criticality, relationships and more types since Phase 10.2, but nobody can use them before the pages exist.
 
 ## Creative direction
 

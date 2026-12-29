@@ -245,9 +245,28 @@ Each phase must leave the repository in a working state, with tests and document
 - Workflows with actions that run on a supported version of Node.js
 - Further journeys through several parts, with the real API
 
+### Phase 10.1 — Assets, architecture
+
+- [Architecture](assets-architecture.md) of the inventory, with measurements, and approved decisions
+
+### Phase 10.2 — Assets, database, rules and contracts
+
+- Tables for assets with addresses, locations, tags, relationships and inventory numbers, with rules that the database enforces, also between parallel changes
+- 25 types with the fields that belong to them, and a way to change these fields later
+- Permission `assets:view-details`, and contracts that keep technical details apart from what Viewers see
+- An event for each asset that loses its responsible person
+- No endpoints and no pages
+
+### Phase 10.2.1 — Assets, finalization of the foundation
+
+- Optional [external inventory number](assets-architecture.md#external-inventory-numbers) of the organization, unique in the workspace without regard to case
+- Confirmed rules for Viewers, also for sorting and for other features that name an asset
+- Measurements of creating at the same time, and a review of what older general kinds lose
+- No endpoints and no pages
+
 ## Planned
 
-1. **Web application.** Add the dashboard, equipment registry and Kanban board. The [design references](design-references.md) describe the approved direction.
+1. **Web application.** Add the dashboard, equipment registry and Kanban board. The [design references](design-references.md) describe the approved direction. The equipment registry is Phase 10. Its [next steps](assets-architecture.md#implementation) are the API (10.3), the design (10.4), locations, tags and activity (10.5), the pages (10.6), relationships and changing several assets (10.7), and an audit (10.8).
 2. **Monitoring worker.** Run scheduled HTTP checks against a controlled test service. The [retention](database.md#retention) of results and the restrictions of destinations (TD-05) come first.
 3. **Incident response.** Automate incident creation, task ownership, notifications and confirmed recovery. The notifications include messages about a removal from a workspace, a transfer and a deletion, which were deferred in 09.4.
 4. **Live overview.** Add WebSocket updates and demonstrate an outage with two users.

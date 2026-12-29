@@ -85,7 +85,9 @@ Never edit an applied migration. Add a new one and review its SQL before applyin
 - **Partial indexes** are declared in `schema.prisma` through the `partialIndexes` preview feature. Keep each `map` name and `where` predicate identical to the migration. Prisma generates `DROP INDEX` for a partial index that is missing from the schema.
 - **CHECK constraints** cannot be declared in the schema, and Prisma does not detect a missing or changed one. Write them in the migration SQL and register them in `packages/db/scripts/constraints.mjs`, which `npm run db:verify` uses.
 
-Extend `packages/db/constraint-cases.mjs` when a constraint is added. Its tests run in PGlite and in PostgreSQL. The [database design](database.md) explains the existing rules, and the [operations guide](database-operations.md#migrations) lists the steps.
+- **Indexes on expressions and `NULLS NOT DISTINCT`** are invisible to Prisma, so do not use them. `npm run db:verify` reports them.
+
+Extend `packages/db/constraint-cases.mjs`, or `asset-cases.mjs` for assets, when a constraint is added. Its tests run in PGlite and in PostgreSQL. The [database design](database.md) explains the existing rules, and the [operations guide](database-operations.md#migrations) lists the steps.
 
 ## Continuous integration
 
