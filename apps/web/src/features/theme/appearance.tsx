@@ -1,7 +1,17 @@
-import { type LucideIcon, Monitor, Moon, Rows3, Rows4, Sun } from 'lucide-react';
+import {
+  type LucideIcon,
+  Monitor,
+  Moon,
+  PanelLeft,
+  PanelLeftDashed,
+  Rows3,
+  Rows4,
+  Sun,
+} from 'lucide-react';
 import { useId } from 'react';
 import { cn } from '@/lib/utils';
 import { DENSITIES, setDensity, useDensity } from './density';
+import { useSidebarSize } from './sidebar';
 import { useTheme } from './theme-context';
 import { THEME_PREFERENCES } from './theme-storage';
 
@@ -11,6 +21,8 @@ const LOOKS: Record<string, { label: string; Icon: LucideIcon }> = {
   system: { label: 'System', Icon: Monitor },
   comfortable: { label: 'Comfortable', Icon: Rows3 },
   compact: { label: 'Compact', Icon: Rows4 },
+  labels: { label: 'Labels', Icon: PanelLeft },
+  icons: { label: 'Icons only', Icon: PanelLeftDashed },
 };
 
 /** Radio buttons, so that the keyboard and screen readers work without extra code. */
@@ -83,6 +95,23 @@ export function Appearance() {
         options={DENSITIES}
         value={density}
         onChange={setDensity}
+      />
+    </div>
+  );
+}
+
+/** The same choice as the button of the sidebar. Phones have none. */
+export function SidebarAppearance() {
+  const { isPhone, isCompact, setCompact } = useSidebarSize();
+  if (isPhone) return null;
+  return (
+    <div className="w-full max-w-sm">
+      <Choice
+        label="Sidebar"
+        hint="For windows about as wide as this one"
+        options={['labels', 'icons']}
+        value={isCompact ? 'icons' : 'labels'}
+        onChange={(option) => setCompact(option === 'icons')}
       />
     </div>
   );

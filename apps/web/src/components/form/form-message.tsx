@@ -24,12 +24,12 @@ export function FormMessage({ id, text, isError = false, role }: FormMessageProp
           {last !== undefined && (
             <p
               className={cn(
-                'type-small flex items-start gap-1.5 pt-1.5',
+                'type-small flex items-start gap-1.5 pt-1.5 wrap-anywhere',
                 isError ? 'text-destructive' : 'text-muted-foreground',
               )}
             >
               {isError && <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />}
-              {last}
+              <span className="min-w-0">{last}</span>
             </p>
           )}
         </div>

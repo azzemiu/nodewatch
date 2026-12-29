@@ -7,7 +7,7 @@ import { getFieldErrors } from '@/lib/describe-error';
 import { AuthHeading } from './auth-heading';
 import { AuthLink } from './auth-link';
 import { FormField } from '@/components/form/form-field';
-import { PasswordField } from './password-field';
+import { PasswordField } from '@/components/form/password-field';
 import { SubmitButton } from '@/components/form/submit-button';
 import { useFailure } from '@/lib/use-failure';
 

@@ -27,7 +27,9 @@ beforeAll(() =>
     import('@/pages/login-page'),
     import('@/pages/app-entry-page'),
     import('@/pages/start-page'),
-    import('@/pages/account-page'),
+    import('@/layouts/account-layout'),
+    import('@/pages/account/profile-page'),
+    import('@/pages/account/appearance-page'),
     import('@/pages/workspaces-page'),
     import('@/pages/new-workspace-page'),
     import('@/pages/overview-page'),
@@ -591,7 +593,7 @@ test('on phones, everything is in one menu, which closes behind a link', async (
 
 test('the density applies at once and stays', async () => {
   server.rememberUser();
-  const { unmount } = open('/app/account');
+  const { unmount } = open('/app/account/appearance');
   await title('Your account');
   fireEvent.click(screen.getByRole('radio', { name: 'Compact' }));
   const root = document.documentElement;
@@ -600,7 +602,7 @@ test('the density applies at once and stays', async () => {
   unmount();
   // Public pages keep their own look.
   expect(root.dataset['frame']).toBeUndefined();
-  open('/app/account');
+  open('/app/account/appearance');
   await title('Your account');
   expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Compact' }).checked).toBe(true);
 });

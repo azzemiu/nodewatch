@@ -1,44 +1,10 @@
-import { useEffect, useState } from 'react';
-import { useMedia } from '@/lib/use-media';
+import { useEffect } from 'react';
+import { useSidebarSize } from '@/features/theme/sidebar';
 
-const KEY = 'nodewatch-sidebar';
-type Size = 'narrow' | 'wide';
-
-function read(): Partial<Record<Size, boolean>> {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-    if (typeof value !== 'object' || value === null) return {};
-    return Object.fromEntries(
-      Object.entries(value).filter(
-        ([size, isCompact]) =>
-          (size === 'narrow' || size === 'wide') && typeof isCompact === 'boolean',
-      ),
-    );
-  } catch {
-    return {};
-  }
-}
-
-/**
- * Small windows start with the compact sidebar. A choice counts more, for windows of its size,
- * and stays for the next visit.
- */
+/** The size of the sidebar, and the keys that change it. */
 export function useSidebar() {
-  const isPhone = useMedia('(max-width: 47.99rem)');
-  const isNarrow = useMedia('(max-width: 79.99rem)');
-  const [choices, setChoices] = useState(read);
-  const size: Size = isNarrow ? 'narrow' : 'wide';
-  const isCompact = choices[size] ?? isNarrow;
-
-  const toggle = () => {
-    const next = { ...choices, [size]: !isCompact };
-    setChoices(next);
-    try {
-      localStorage.setItem(KEY, JSON.stringify(next));
-    } catch {
-      // Without storage, the choice lasts until the page is closed.
-    }
-  };
+  const { isPhone, isCompact, setCompact } = useSidebarSize();
+  const toggle = () => setCompact(!isCompact);
 
   useEffect(() => {
     if (isPhone) return;

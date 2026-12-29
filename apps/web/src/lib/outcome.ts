@@ -29,14 +29,22 @@ export async function withKnownOutcome<T>(
     return await change();
   } catch (error) {
     if (isCertain(error)) throw error;
-    let found: T | undefined;
-    try {
-      found = await check();
-    } catch (failure) {
-      if (!(failure instanceof ApiError)) throw failure;
-      throw new UnknownOutcomeError(false, error);
-    }
-    if (found === undefined) throw new UnknownOutcomeError(true, error);
-    return found;
+    return findOutcome(check, error);
   }
+}
+
+/** Looks whether a change was made whose answer got lost. Never sends the change itself. */
+export async function findOutcome<T>(
+  check: () => Promise<T | undefined>,
+  cause?: unknown,
+): Promise<T> {
+  let found: T | undefined;
+  try {
+    found = await check();
+  } catch (failure) {
+    if (!(failure instanceof ApiError)) throw failure;
+    throw new UnknownOutcomeError(false, cause ?? failure);
+  }
+  if (found === undefined) throw new UnknownOutcomeError(true, cause);
+  return found;
 }

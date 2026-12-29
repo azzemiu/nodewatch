@@ -1,4 +1,5 @@
 import type {
+  DeletedWorkspaceResponse,
   SessionResponse,
   UserProfile,
   WorkspacePermission,
@@ -19,9 +20,13 @@ interface Body {
   email?: string;
   password?: string;
   firstName?: string;
+  lastName?: string;
   token?: string;
   newPassword?: string;
   role?: string;
+  userId?: string;
+  workspaceName?: string;
+  currentPassword?: string;
 }
 
 interface FakeSession {
@@ -34,12 +39,14 @@ interface FakeSession {
 const PERMISSIONS: Record<WorkspaceRole, WorkspacePermission[]> = {
   OWNER: [
     'workspace:view',
+    'workspace:manage',
     'members:view-emails',
     'members:manage',
     'admins:manage',
+    'ownership:transfer',
     'workspace:delete',
   ],
-  ADMIN: ['workspace:view', 'members:view-emails', 'members:manage'],
+  ADMIN: ['workspace:view', 'workspace:manage', 'members:view-emails', 'members:manage'],
   MEMBER: ['workspace:view', 'tasks:write'],
   VIEWER: ['workspace:view'],
 };
@@ -52,8 +59,8 @@ export function apiError(statusCode: number, code: string, headers?: Record<stri
   return json(errorBody({ statusCode, code }), statusCode, headers);
 }
 
-function describeWorkspace({ id, name, roles }: FakeWorkspace, userId: string) {
-  const role = roles.get(userId);
+function describeWorkspace({ id, name, roles, deletedAt }: FakeWorkspace, userId: string) {
+  const role = deletedAt ? undefined : roles.get(userId);
   const dates = { createdAt: TIME, updatedAt: TIME };
   const known = role && { id, name, role, permissions: PERMISSIONS[role], ...dates };
   return known ? [known satisfies WorkspaceResponse] : [];
@@ -72,7 +79,13 @@ export class FakeAuthServer {
   readonly users = new Map(
     ['alex', 'robin'].map((name) => [
       `${name}@example.com`,
-      { id: name, firstName: name, password: PASSWORD, emailVerifiedAt: null as string | null },
+      {
+        id: name,
+        firstName: name,
+        password: PASSWORD,
+        lastName: 'Morgan',
+        emailVerifiedAt: null as string | null,
+      },
     ]),
   );
   /** The users of links in emails, which work once. The token `valid` always works. */
@@ -87,6 +100,8 @@ export class FakeAuthServer {
       PERMISSIONS[actor].includes(role === 'ADMIN' ? 'admins:manage' : 'members:manage'),
     (workspace, userId) => describeWorkspace(workspace, userId)[0],
   );
+  /** Members who exist only in the team are verified, except for these. */
+  readonly unverifiedMembers = new Set<string>();
   cookie: string | undefined;
   reusedTokens = 0;
   readonly requests: { name: string; init: RequestInit }[] = [];
@@ -150,6 +165,20 @@ export class FakeAuthServer {
     });
   }
 
+  /** Answers the next request at once, but the answer arrives only with the returned function. */
+  hold(name: string): () => void {
+    let release = () => {};
+    const arrival = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    this.plan(name, async () => {
+      const response = this.route(name, this.requests.at(-1)?.init ?? {});
+      await arrival;
+      return response;
+    });
+    return release;
+  }
+
   /** The browser reads the cookie when it sends a request, and stores it with the answer. */
   private async handle(url: string, init: RequestInit): Promise<Response> {
     const name = `${init.method} ${url.replace('http://localhost:3000/api/v1', '')}`;
@@ -182,7 +211,10 @@ export class FakeAuthServer {
         // The same answer for a known address, whose account stays as it is.
         const { email = '', password = '', firstName = '' } = body;
         if (!this.users.has(email)) {
-          this.users.set(email, { id: firstName, firstName, password, emailVerifiedAt: null });
+          this.users.set(email, {
+            ...{ id: firstName, firstName, lastName: 'Morgan', password },
+            emailVerifiedAt: null,
+          });
         }
         return json({ message: 'Done' }, 202);
       }
@@ -241,14 +273,36 @@ export class FakeAuthServer {
       }
       const { userId } = session;
       const request = { method, path, query: new URLSearchParams(query), body, userId };
-      const answer = this.team.route(request);
+      const answer =
+        this.routeSerious(`${method} ${path}`, session, body) ?? this.team.route(request);
       if (answer) return answer;
     }
+    if (path.startsWith('/deleted-workspaces')) return this.routeDeleted(name, session, body);
     if (path.startsWith('/workspaces')) return this.routeWorkspaces(name, session, body);
     if (name === 'POST /auth/confirm-email') return json({ message: 'Done' }, 202);
     if (name === 'GET /auth/me') return json(this.profile(session));
+    if (name === 'PATCH /auth/me') {
+      const user = [...this.users.values()].find(({ id }) => id === session.userId)!;
+      user.firstName = body.firstName ?? '';
+      user.lastName = body.lastName ?? '';
+      return json(this.profile(session));
+    }
+    if (name === 'POST /auth/logout-others') {
+      const others = this.sessions.filter(
+        (other) => other.isActive && other.userId === session.userId && other !== session,
+      );
+      for (const other of others) other.isActive = false;
+      return json({ revokedSessions: others.length });
+    }
     if (name === 'GET /auth/sessions') return json(this.list(session));
     if (name === 'POST /auth/logout-all' || name === 'POST /auth/change-password') {
+      if (name.endsWith('password')) {
+        if (!this.isPassword(session, body)) return apiError(400, 'INVALID_CURRENT_PASSWORD');
+        if (body.newPassword === body.currentPassword) return apiError(400, 'PASSWORD_UNCHANGED');
+        for (const user of this.users.values()) {
+          if (user.id === session.userId) user.password = body.newPassword ?? '';
+        }
+      }
       for (const other of this.sessions) {
         if (other.userId === session.userId) other.isActive = false;
       }
@@ -280,6 +334,74 @@ export class FakeAuthServer {
     const workspace = this.workspaces.find(({ id }) => name === `GET /workspaces/${id}`);
     const [answer] = workspace ? describe(workspace) : [];
     return answer ? json(answer) : apiError(404, 'WORKSPACE_NOT_FOUND');
+  }
+
+  private isPassword({ userId }: FakeSession, { currentPassword }: Body): boolean {
+    return [...this.users.values()].some(
+      ({ id, password }) => id === userId && password === currentPassword,
+    );
+  }
+
+  /** Renaming, transferring and deleting, with the checks in the order of the API. */
+  private routeSerious(name: string, session: FakeSession, body: Body): Response | undefined {
+    const [, method, id, action] = /^(\w+) \/workspaces\/([^/]+)(?:\/([^/]+))?$/.exec(name) ?? [];
+    const isRename = method === 'PATCH' && !action;
+    const isTransfer = method === 'POST' && action === 'transfer';
+    if (!isRename && !isTransfer && !(method === 'POST' && action === 'delete')) return undefined;
+    if (!isRename && !this.isPassword(session, body)) {
+      return apiError(400, 'INVALID_CURRENT_PASSWORD');
+    }
+    const workspace = this.workspaces.find((one) => one.id === id);
+    const [known] = workspace ? describeWorkspace(workspace, session.userId) : [];
+    if (!workspace || !known) return apiError(404, 'WORKSPACE_NOT_FOUND');
+    const needed = isRename
+      ? 'workspace:manage'
+      : isTransfer
+        ? 'ownership:transfer'
+        : 'workspace:delete';
+    if (!known.permissions.includes(needed)) return apiError(403, 'PERMISSION_DENIED');
+    if (isRename) {
+      workspace.name = body.name ?? '';
+      return json(describeWorkspace(workspace, session.userId)[0]);
+    }
+    if (body.workspaceName !== workspace.name) return apiError(400, 'CONFIRMATION_MISMATCH');
+    if (isTransfer) {
+      const target = body.userId ?? '';
+      if (target === session.userId) return apiError(409, 'OWN_MEMBERSHIP');
+      if (!workspace.roles.has(target)) return apiError(404, 'MEMBER_NOT_FOUND');
+      if (this.unverifiedMembers.has(target)) return apiError(409, 'MEMBER_NOT_VERIFIED');
+      workspace.roles.set(session.userId, 'ADMIN').set(target, 'OWNER');
+      return json(describeWorkspace(workspace, session.userId)[0]);
+    }
+    workspace.deletedAt = new Date().toISOString();
+    workspace.restorableUntil = new Date(Date.now() + 30 * 24 * 3_600_000).toISOString();
+    for (const invitation of this.team.invitations) {
+      if (invitation.workspaceId === id && invitation.status === 'PENDING') {
+        invitation.status = 'REVOKED';
+      }
+    }
+    return json(this.describeDeleted(workspace));
+  }
+
+  private describeDeleted({ id, name, deletedAt = '', restorableUntil = '' }: FakeWorkspace) {
+    return { id, name, deletedAt, restorableUntil } satisfies DeletedWorkspaceResponse;
+  }
+
+  private routeDeleted(name: string, session: FakeSession, body: Body): Response {
+    const own = this.workspaces.filter(
+      ({ deletedAt, roles }) => deletedAt && roles.get(session.userId) === 'OWNER',
+    );
+    const isOver = ({ restorableUntil = '' }: FakeWorkspace) =>
+      Date.parse(restorableUntil) <= Date.now();
+    if (name === 'GET /deleted-workspaces') {
+      return json(own.filter((one) => !isOver(one)).map((one) => this.describeDeleted(one)));
+    }
+    if (!this.isPassword(session, body)) return apiError(400, 'INVALID_CURRENT_PASSWORD');
+    const workspace = own.find(({ id }) => name === `POST /deleted-workspaces/${id}/restore`);
+    if (!workspace) return apiError(404, 'WORKSPACE_NOT_FOUND');
+    if (isOver(workspace)) return apiError(409, 'RECOVERY_PERIOD_OVER');
+    workspace.deletedAt = undefined;
+    return json(describeWorkspace(workspace, session.userId)[0]);
   }
 
   private refresh(): Response {
@@ -321,16 +443,16 @@ export class FakeAuthServer {
   private person(userId: string) {
     const [email, user] = [...this.users].find(([, { id }]) => id === userId) ?? [];
     return email && user
-      ? { id: userId, firstName: user.firstName, lastName: 'Morgan', email }
+      ? { id: userId, firstName: user.firstName, lastName: user.lastName, email }
       : undefined;
   }
 
   private profile({ userId }: FakeSession): UserProfile {
     const [email, user] = [...this.users].find(([, { id }]) => id === userId) ?? [];
     if (!email || !user) throw new Error('Unknown user');
-    const { id, firstName, emailVerifiedAt } = user;
+    const { id, firstName, lastName, emailVerifiedAt } = user;
     const dates = { createdAt: TIME, updatedAt: TIME };
-    return { id, email, firstName, lastName: 'Morgan', emailVerifiedAt, ...dates };
+    return { id, email, firstName, lastName, emailVerifiedAt, ...dates };
   }
 
   private list(current: FakeSession): SessionResponse[] {

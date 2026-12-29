@@ -1,4 +1,4 @@
-import type { RegisterRequest } from '@nodewatch/shared';
+import type { RegisterRequest, UpdateProfileRequest } from '@nodewatch/shared';
 import { checkEmail } from '@/lib/check-email';
 
 /*
@@ -25,6 +25,10 @@ export interface NewPasswordEntries {
   confirmation: string;
 }
 export type RegistrationEntries = RegisterRequest & NewPasswordEntries;
+
+export interface ChangedPasswordEntries extends NewPasswordEntries {
+  currentPassword: string;
+}
 
 /** One text for each entry that has to be corrected. */
 export type Problems<Entries> = Partial<Record<keyof Entries, string>>;
@@ -61,11 +65,31 @@ const readNewPasswordProblems = ({ password, confirmation }: NewPasswordEntries)
 export const checkNewPassword = (entries: NewPasswordEntries): Problems<NewPasswordEntries> =>
   onlyProblems<NewPasswordEntries>(readNewPasswordProblems(entries));
 
+/** The current password can be older than today's rules, so only the API judges it. */
+export const checkChangedPassword = (
+  entries: ChangedPasswordEntries,
+): Problems<ChangedPasswordEntries> =>
+  onlyProblems<ChangedPasswordEntries>({
+    currentPassword: entries.currentPassword === '' ? 'Enter your current password.' : undefined,
+    ...readNewPasswordProblems(entries),
+  });
+
+/** The names must already be trimmed. */
+export const checkNames = ({
+  firstName,
+  lastName,
+}: UpdateProfileRequest): Problems<UpdateProfileRequest> =>
+  onlyProblems<UpdateProfileRequest>({
+    firstName: checkName(firstName, 'first'),
+    lastName: checkName(lastName, 'last'),
+  });
+
 /** Names and the address must already be trimmed, as the API does. Passwords never are. */
 export function checkRegistration(entries: RegistrationEntries): Problems<RegistrationEntries> {
   return onlyProblems<RegistrationEntries>({
-    firstName: checkName(entries.firstName, 'first'),
-    lastName: checkName(entries.lastName, 'last'),
+    firstName: undefined,
+    lastName: undefined,
+    ...checkNames(entries),
     email: checkEmail(entries.email),
     ...readNewPasswordProblems(entries),
   });

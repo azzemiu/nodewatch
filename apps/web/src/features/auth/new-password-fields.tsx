@@ -1,4 +1,4 @@
-import { PasswordField } from './password-field';
+import { PasswordField } from '@/components/form/password-field';
 import { PasswordRequirement } from './password-requirement';
 import type { useNewPasswordForm } from './use-new-password-form';
 

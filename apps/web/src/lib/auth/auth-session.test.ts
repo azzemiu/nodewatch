@@ -337,19 +337,19 @@ test('signs out of all devices, also with an expired token', async () => {
 
 test('changing the password ends the session, a wrong password does not', async () => {
   const tab = await signedInTab();
-  const passwords = { currentPassword: ' a ', newPassword: ' b ' };
+  const passwords = { currentPassword: PASSWORD, newPassword: ' b ' };
   server.plan('POST /auth/change-password', () => apiError(400, 'INVALID_CURRENT_PASSWORD'));
   const error = await failure(tab.changePassword(passwords));
   expect(error).toMatchObject({ code: 'INVALID_CURRENT_PASSWORD' });
   expect(status(tab)).toBe('authenticated');
   expect(await tab.changePassword(passwords)).toEqual({ message: 'Done' });
   expect(server.last('POST /auth/change-password').body).toEqual(passwords);
-  expect(status(tab)).toBe('unauthenticated');
+  expect(tab.getState()).toEqual({ status: 'unauthenticated', reason: 'password-changed' });
 });
 
 test('a request that fails meanwhile does not hide the success of a password change', async () => {
   const tab = await signedInTab();
-  const change = tab.changePassword({ currentPassword: 'a', newPassword: 'b' });
+  const change = tab.changePassword({ currentPassword: PASSWORD, newPassword: 'b' });
   server.plan('GET /items', () => apiError(401, 'UNAUTHORIZED'));
   const [result, error] = await Promise.all([change, failure(load(tab))]);
   expect(result).toEqual({ message: 'Done' });

@@ -13,7 +13,7 @@ import {
 import { Appearance } from '@/features/theme/appearance';
 import { WorkspaceSwitcher } from '@/features/workspaces/workspace-switcher';
 import { useCurrentUser } from '@/lib/auth/use-auth';
-import { ACCOUNT_PATH } from './account-menu';
+import { ACCOUNT_PATH } from '@/lib/account-paths';
 import { SETTINGS } from './destinations';
 import { Destinations, Entry, SwitcherLabel } from './sidebar';
 import { InvitationsLink } from './invitations-link';

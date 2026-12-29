@@ -12,9 +12,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Spinner } from '@/components/ui/spinner';
 import { useCurrentUser } from '@/lib/auth/use-auth';
+import { ACCOUNT_PATH } from '@/lib/account-paths';
 import type { Leaving } from './use-leaving';
-
-export const ACCOUNT_PATH = '/app/account';
 
 export function Initials({ className, isBusy }: { className?: string; isBusy?: boolean }) {
   const { data: user } = useCurrentUser();

@@ -1,5 +1,5 @@
 import type { WorkspaceResponse } from '@nodewatch/shared';
-import type { QueryClient } from '@tanstack/react-query';
+import type { Query, QueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/lib/api/api-error';
 import { useAuth } from '@/lib/auth/use-auth';
 import { forgetLastWorkspace, saveLastWorkspace } from './last-workspace';
@@ -16,6 +16,9 @@ export const workspaceKeys = {
     ['workspace', userId, workspaceId, ...rest] as const,
 };
 
+/** What the user owns and can still restore. */
+export const deletedKey = (userId: string) => ['deleted-workspaces', userId] as const;
+
 /** The invitations that the user has received. */
 export const receivedKey = (userId: string) => ['received-invitations', userId] as const;
 
@@ -24,6 +27,12 @@ export const receivedKey = (userId: string) => ['received-invitations', userId] 
  * They are repeated when the connection returns.
  */
 export const ONLINE = { networkMode: 'always', refetchOnReconnect: true } as const;
+/** Everything loaded inside the workspaces of a user. Most of it names people. */
+export const peopleOf = (userId: string) => ({
+  queryKey: ['workspace', userId],
+  predicate: ({ queryKey }: Query) => queryKey.length > 3,
+});
+
 /** Long enough for components that appear together, and short enough to notice a new role. */
 export const FRESH_MS = 5_000;
 
@@ -34,6 +43,10 @@ export function useUserId(): string {
 
 export const isWorkspaceMissing = (error: unknown): boolean =>
   error instanceof ApiError && error.code === 'WORKSPACE_NOT_FOUND';
+
+/** The only failure of a change with a password that says nothing about the workspace. */
+export const isWrongPassword = (error: unknown): boolean =>
+  error instanceof ApiError && error.code === 'INVALID_CURRENT_PASSWORD';
 
 const byName = (a: WorkspaceResponse, b: WorkspaceResponse) =>
   a.name.localeCompare(b.name, 'en') || a.id.localeCompare(b.id);
@@ -65,6 +78,28 @@ export function addWorkspace(
   updateList(queryClient, userId, (list) =>
     [...list.filter(({ id }) => id !== workspace.id), workspace].sort(byName),
   );
+}
+
+/**
+ * Shows a workspace as the API has just confirmed it. Requests that began before the change are
+ * cancelled, because they could bring the old name or role back.
+ */
+export async function replaceWorkspace(
+  queryClient: QueryClient,
+  userId: string,
+  workspace: WorkspaceResponse,
+): Promise<void> {
+  const listKey = workspaceKeys.list(userId);
+  const key = workspaceKeys.one(userId, workspace.id);
+  await Promise.all([
+    queryClient.cancelQueries({ queryKey: listKey }),
+    queryClient.cancelQueries({ queryKey: key, exact: true }),
+  ]);
+  queryClient.setQueryData(key, workspace);
+  updateList(queryClient, userId, (list) =>
+    list.map((entry) => (entry.id === workspace.id ? workspace : entry)).sort(byName),
+  );
+  void queryClient.invalidateQueries({ queryKey: listKey });
 }
 
 /** Removes everything about a workspace, except the workspace itself, which pages still show. */

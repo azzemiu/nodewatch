@@ -33,7 +33,8 @@ export function SubmitButton({
       aria-busy={state === 'pending'}
       {...(state !== 'ready' && { 'aria-disabled': true })}
       className={cn(
-        'grid h-11 w-full justify-items-center text-base not-aria-disabled:active:scale-[0.985]',
+        // Grows when the label needs two lines, for example with large text.
+        'grid h-auto min-h-11 w-full grid-cols-[minmax(0,1fr)] justify-items-center px-3 py-2 text-base whitespace-normal not-aria-disabled:active:scale-[0.985]',
         isBusy && 'aria-disabled:opacity-100',
         isBusy && variant === 'default' && 'hover:bg-primary',
       )}

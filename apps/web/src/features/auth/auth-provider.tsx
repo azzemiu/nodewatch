@@ -3,6 +3,7 @@ import { type ReactNode, useEffect } from 'react';
 import type { AuthSession } from '@/lib/auth/auth-session';
 import { AuthContext } from '@/lib/auth/use-auth';
 import { forgetLinkToken } from '@/lib/link-token';
+import { refreshAccount } from '@/lib/refresh-account';
 import { forgetLastWorkspace } from '@/lib/workspaces/last-workspace';
 
 interface AuthProviderProps {
@@ -26,6 +27,15 @@ export function AuthProvider({ session, children }: AuthProviderProps) {
         queryClient.getMutationCache().clear();
         // An invitation that this person has opened is not for the next one.
         forgetLinkToken('/invite');
+      }),
+    [session, queryClient],
+  );
+
+  useEffect(
+    () =>
+      session.onAccountChange(() => {
+        const state = session.getState();
+        if (state.status === 'authenticated') refreshAccount(queryClient, state.userId);
       }),
     [session, queryClient],
   );

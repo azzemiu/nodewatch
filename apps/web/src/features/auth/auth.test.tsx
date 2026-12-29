@@ -360,7 +360,9 @@ test('no cache keeps passwords, email tokens or access tokens', async () => {
   await act(() => hook.current.signIn.run(ALEX));
   await act(() => hook.current.verify.run({ token: 'valid' }));
   server.plan('POST /auth/change-password', () => apiError(400, 'INVALID_CURRENT_PASSWORD'));
-  await act(() => hook.current.change.run({ currentPassword: PASSWORD, newPassword: PASSWORD }));
+  act(() =>
+    hook.current.change.run(undefined, { currentPassword: PASSWORD, newPassword: PASSWORD }),
+  );
   await settle();
   expect(hook.current.user.data?.email).toBe(ALEX.email);
   const caches = [queryClient.getQueryCache(), queryClient.getMutationCache()];

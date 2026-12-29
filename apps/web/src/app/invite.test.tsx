@@ -134,6 +134,7 @@ test('a new person can register, and the link waits in this tab until the addres
   server.users.set('nia@example.com', {
     id: 'nia',
     firstName: 'Nia',
+    lastName: 'Morgan',
     password: PASSWORD,
     emailVerifiedAt: null,
   });

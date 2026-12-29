@@ -38,7 +38,7 @@ export function RequireSession({ signInPath, pending }: GuardProps & { signInPat
       return <Unavailable error={auth.problem} onRetry={auth.retry} />;
     case 'unauthenticated': {
       // The next user may be someone else, who should not start on the page of the last one.
-      const isIntended = auth.reason === 'signed-out';
+      const isIntended = auth.reason === 'signed-out' || auth.reason === 'password-changed';
       const target = isIntended ? signInPath : withReturnTo(signInPath, location);
       return <Navigate to={target} replace />;
     }

@@ -34,6 +34,7 @@ export function useIsKnownUser(): boolean {
 
 const AUTH_KEY = 'auth';
 export const authKeys = {
+  all: (userId: string) => [AUTH_KEY, userId] as const,
   user: (userId: string) => [AUTH_KEY, userId, 'user'] as const,
   sessions: (userId: string) => [AUTH_KEY, userId, 'sessions'] as const,
 };

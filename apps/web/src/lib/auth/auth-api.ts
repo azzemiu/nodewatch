@@ -4,10 +4,12 @@ import type {
   EmailRequest,
   LoginRequest,
   LoginResponse,
+  LogoutOthersResponse,
   MessageResponse,
   RegisterRequest,
   ResetPasswordRequest,
   SessionResponse,
+  UpdateProfileRequest,
   UserProfile,
   UserSummary,
   VerifyEmailRequest,
@@ -59,6 +61,10 @@ const sessionsSchema = z.array(
   }),
 ) satisfies z.ZodType<SessionResponse[]>;
 
+const logoutOthersSchema = z.object({
+  revokedSessions: z.number().int().nonnegative(),
+}) satisfies z.ZodType<LogoutOthersResponse>;
+
 /** Without this, the browser ignores the refresh cookie in requests and responses. */
 const COOKIE = { credentials: 'include' } as const;
 /** Proves that the request does not come from another site. */
@@ -99,11 +105,16 @@ export const authApi = {
   // Need an access token
   getCurrentUser: (http: HttpMethods, options?: RequestOptions) =>
     http.get('/auth/me', { ...options, ...COOKIE, schema: userProfileSchema }),
+  updateCurrentUser: (http: HttpMethods, body: UpdateProfileRequest) =>
+    http.patch('/auth/me', { ...COOKIE, body, schema: userProfileSchema }),
   /** Sends a link to the verified address of the user, for proving it again. */
   confirmEmail: (http: HttpMethods) =>
     http.post('/auth/confirm-email', { ...COOKIE, schema: messageSchema }),
   listSessions: (http: HttpMethods, options?: RequestOptions) =>
     http.get('/auth/sessions', { ...options, ...COOKIE, schema: sessionsSchema }),
+  /** Neither this session nor its cookie changes. */
+  logoutOthers: (http: HttpMethods) =>
+    http.post('/auth/logout-others', { ...COOKIE, schema: logoutOthersSchema }),
 
   // Change the refresh cookie
   login: (http: HttpMethods, body: LoginRequest) =>

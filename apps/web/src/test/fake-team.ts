@@ -34,6 +34,10 @@ export interface FakeWorkspace {
   name: string;
   /** By the ID of the user. */
   roles: Map<string, WorkspaceRole>;
+  /** Hides it from everybody, except from its owner in the list of deleted workspaces. */
+  deletedAt?: string | undefined;
+  /** The API decides about the end, so tests can set it apart from the deletion. */
+  restorableUntil?: string | undefined;
 }
 
 /** An ID that says which member or invitation of a test it belongs to. */
@@ -110,7 +114,7 @@ export class FakeTeam {
   route(request: Request): Response | undefined {
     const [, first, second, third, fourth, fifth] = request.path.split('/');
     if (first === 'invitations') return this.routeReceived(request, second, third);
-    const workspace = this.workspaces.find(({ id }) => id === second);
+    const workspace = this.workspaces.find(({ id, deletedAt }) => id === second && !deletedAt);
     const actor = workspace?.roles.get(request.userId);
     if (!third) return undefined;
     if (!workspace || !actor) return fail(404, 'WORKSPACE_NOT_FOUND');

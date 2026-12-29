@@ -20,9 +20,10 @@ interface NewPasswordFormOptions<Entries> {
 }
 
 type FormProps = ComponentProps<'form'>;
-type PasswordName = keyof NewPasswordEntries;
+type PasswordName = keyof NewPasswordEntries | 'currentPassword';
 const isPassword = (name: string): name is PasswordName =>
-  name === 'password' || name === 'confirmation';
+  name === 'password' || name === 'confirmation' || name === 'currentPassword';
+const HIDDEN = { password: false, confirmation: false, currentPassword: false };
 
 /**
  * A form in which somebody chooses a password and repeats it. The entries stay in their fields
@@ -39,7 +40,7 @@ export function useNewPasswordForm<Entries extends NewPasswordEntries>({
 }: NewPasswordFormOptions<Entries>) {
   type Name = keyof Entries & string;
   const form = useRef<HTMLFormElement>(null);
-  const [visible, setVisible] = useState({ password: false, confirmation: false });
+  const [visible, setVisible] = useState(HIDDEN);
   const [problems, setProblems] = useState<Problems<Entries>>({});
   const [length, setLength] = useState(0);
   const [isConfirmed, setIsConfirmed] = useState(false);
@@ -116,7 +117,7 @@ export function useNewPasswordForm<Entries extends NewPasswordEntries>({
       return;
     }
     // Password managers only recognize a hidden password.
-    setVisible({ password: false, confirmation: false });
+    setVisible(HIDDEN);
     onSubmit(entries);
   };
 
@@ -126,7 +127,7 @@ export function useNewPasswordForm<Entries extends NewPasswordEntries>({
     readOnly: isPending,
     error: problems[name] ?? (isOpen ? rejected[name] : undefined),
   });
-  const passwordField = (name: PasswordName) => ({
+  const passwordField = <N extends Name & PasswordName>(name: N) => ({
     ...field(name),
     isVisible: visible[name],
     onVisibleChange: (isVisible: boolean) =>
@@ -144,6 +145,8 @@ export function useNewPasswordForm<Entries extends NewPasswordEntries>({
       onBlur,
     } satisfies FormProps,
     field,
+    /** For the password that the user has now. */
+    passwordField,
     passwords: {
       password: passwordField('password'),
       confirmation: passwordField('confirmation'),

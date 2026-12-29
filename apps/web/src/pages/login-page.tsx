@@ -8,6 +8,7 @@ import { usePageTitle } from '@/lib/use-page-title';
 
 const NOTICES = {
   'signed-out': 'You have signed out.',
+  'password-changed': 'Your password was changed. Sign in with the new one.',
   expired: 'Your session has ended. Sign in again.',
 };
 

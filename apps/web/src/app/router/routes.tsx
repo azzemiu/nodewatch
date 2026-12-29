@@ -152,8 +152,34 @@ export const routes: RouteObject[] = [
               {
                 path: 'app/account',
                 lazy: async () => ({
-                  Component: (await import('@/pages/account-page')).AccountPage,
+                  Component: (await import('@/layouts/account-layout')).AccountLayout,
                 }),
+                children: [
+                  {
+                    index: true,
+                    lazy: async () => ({
+                      Component: (await import('@/pages/account/profile-page')).ProfilePage,
+                    }),
+                  },
+                  {
+                    path: 'security',
+                    lazy: async () => ({
+                      Component: (await import('@/pages/account/security-page')).SecurityPage,
+                    }),
+                  },
+                  {
+                    path: 'appearance',
+                    lazy: async () => ({
+                      Component: (await import('@/pages/account/appearance-page')).AppearancePage,
+                    }),
+                  },
+                  {
+                    path: 'invitations',
+                    lazy: async () => ({
+                      Component: (await import('@/pages/account/invitations-page')).InvitationsPage,
+                    }),
+                  },
+                ],
               },
               {
                 path: 'w/:workspaceId',

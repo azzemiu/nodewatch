@@ -23,7 +23,7 @@ export type AuthState =
   /** `problem` is set while the access token cannot be renewed. */
   | { status: 'authenticated'; userId: string; problem?: unknown }
   /** Without a reason, there was no session when the application started. */
-  | { status: 'unauthenticated'; reason?: EndReason }
+  | { status: 'unauthenticated'; reason?: EndReason | 'password-changed' }
   /** The API could not say whether there is a session. The user may still be signed in. */
   | { status: 'unavailable'; problem: unknown };
 
@@ -112,6 +112,7 @@ export class AuthSession {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private readonly stateListeners = new Set<() => void>();
   private readonly endListeners = new Set<() => void>();
+  private readonly accountListeners = new Set<() => void>();
 
   constructor(
     /** For public endpoints. */
@@ -133,6 +134,15 @@ export class AuthSession {
     this.endListeners.add(listener);
     return () => this.endListeners.delete(listener);
   }
+
+  /** Runs when another tab has changed the profile or the sessions of the user. */
+  onAccountChange(listener: () => void): () => void {
+    this.accountListeners.add(listener);
+    return () => this.accountListeners.delete(listener);
+  }
+
+  /** Tells the other tabs that the profile or the sessions have changed, but not how. */
+  readonly announceAccountChange = (): void => this.tabs.post({ type: 'account' });
 
   /** Restores the session of the browser and keeps it fresh. Can be called repeatedly. */
   readonly start = (): void => {
@@ -197,7 +207,7 @@ export class AuthSession {
 
   /** Ends all sessions, so the user has to sign in with the new password. */
   readonly changePassword = (body: ChangePasswordRequest): Promise<MessageResponse> =>
-    this.endWith((http) => authApi.changePassword(http, body));
+    this.endWith((http) => authApi.changePassword(http, body), 'password-changed');
 
   readonly revokeSession = (id: string): Promise<void> => {
     if (id === this.current?.sessionId) {
@@ -268,7 +278,10 @@ export class AuthSession {
   }
 
   /** For requests that end the current session. No refresh can happen at the same time. */
-  private async endWith<T>(action: (http: HttpMethods) => Promise<T>): Promise<T> {
+  private async endWith<T>(
+    action: (http: HttpMethods) => Promise<T>,
+    reason: EndReason | 'password-changed' = 'signed-out',
+  ): Promise<T> {
     this.start();
     const session = await this.requireSession();
     return this.tabs.exclusive(async () => {
@@ -280,7 +293,9 @@ export class AuthSession {
         session.end.signal.throwIfAborted();
         return send();
       });
-      this.endEverywhere(session, 'signed-out');
+      // Tabs with an older version do not know the other reason, and have to end as well.
+      this.tabs.post({ type: 'ended', sessionId: session.sessionId, reason: 'signed-out' });
+      this.end(session, reason);
       return result;
     });
   }
@@ -407,7 +422,7 @@ export class AuthSession {
     this.end(session, reason);
   }
 
-  private end(session: Session, reason: EndReason): void {
+  private end(session: Session, reason: EndReason | 'password-changed'): void {
     if (this.current !== session) return;
     this.current = undefined;
     this.blockedUntil = 0;
@@ -428,6 +443,8 @@ export class AuthSession {
       void this.renewQuietly();
     } else if (message.type === 'missing') {
       void this.revalidate();
+    } else if (message.type === 'account') {
+      for (const listener of this.accountListeners) listener();
     } else if (this.current?.sessionId === message.sessionId) {
       this.end(this.current, message.reason);
     }

@@ -7,11 +7,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth, useAuthSession, useCurrentUser } from '@/lib/auth/use-auth';
 import { describeError } from '@/lib/describe-error';
+import { formatDay } from '@/lib/format-day';
+import { OwnName } from './name-form';
 import { UnverifiedEmail } from './unverified-email';
 import { useSignOut } from './use-account-actions';
 
 /** As high as most profiles, so that little moves when one arrives. */
-const PLACE = 'min-h-55 border-y';
+const PLACE = 'min-h-68 border-y';
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -54,8 +56,9 @@ function Profile({ user, onRefresh }: ProfileProps) {
   return (
     <dl className="divide-y border-y">
       <Row label="Name">
-        {user.firstName} {user.lastName}
+        <OwnName user={user} />
       </Row>
+      <Row label="Account created">{formatDay(user.createdAt)}</Row>
       <Row label="Email address">{user.email}</Row>
       <Row label="Email status">
         <EmailStatus user={user} onRefresh={onRefresh} />
@@ -102,6 +105,11 @@ export function AccountCard() {
           </ErrorState>
         ) : (
           <LoadingState className={PLACE}>Loading your profile…</LoadingState>
+        )}
+        {user && (
+          <p className="type-small mt-4 text-muted-foreground">
+            The email address cannot be changed yet.
+          </p>
         )}
         {user && Boolean(problem ?? error) && (
           <Alert variant="warning" role="status" className="mt-5">
