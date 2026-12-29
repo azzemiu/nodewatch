@@ -4,7 +4,7 @@ Infrastructure monitoring, incident response and team tasks in one workspace.
 
 Nodewatch is designed for IT teams that maintain services and equipment. When a service goes down, the team should see one incident, who owns the response, and what restored service last time. Engineers can also plan maintenance without reporting an outage.
 
-**Status** — Database design, executable constraints, the monorepo foundation and a local PostgreSQL environment are implemented. The NestJS API provides registration, email verification, sign-in, session management and password recovery, and manages workspaces with their members, roles, owners and invitations. Monitoring is not available yet. The web app has its technical foundation, a design system, session management, a landing page with interactive demonstrations, a system status page, pages for registration, email verification, sign-in and password recovery, and the frame of the application, in which users create workspaces and switch between them. It has no pages for members, assets, incidents or tasks yet. The monitoring worker is planned.
+**Status** — Database design, executable constraints, the monorepo foundation and a local PostgreSQL environment are implemented. The NestJS API provides registration, email verification, sign-in, session management and password recovery, and manages workspaces with their members, roles, owners and invitations. Monitoring is not available yet. The web app has its technical foundation, a design system, session management, a landing page with interactive demonstrations, a system status page, pages for registration, email verification, sign-in and password recovery, and the frame of the application, in which users create workspaces, switch between them, manage members and accept invitations. It has no pages for assets, incidents or tasks yet. The monitoring worker is planned.
 
 ## Objectives
 
@@ -20,7 +20,7 @@ Nodewatch is designed for IT teams that maintain services and equipment. When a 
 | -------------- | -------------------------------------------- | ------------------------------------------------------------ |
 | Database       | PostgreSQL, Prisma                           | Schema and migration implemented                             |
 | Tooling        | npm workspaces, TypeScript, ESLint, Prettier | Implemented                                                  |
-| Web            | React, Vite, Tailwind CSS, TanStack Query    | Public and account pages implemented                         |
+| Web            | React, Vite, Tailwind CSS, TanStack Query    | Public and account pages, workspaces and members implemented |
 | API            | NestJS, REST                                 | Authentication and workspaces implemented, WebSocket planned |
 | Monitoring     | TypeScript worker                            | Planned                                                      |
 | Infrastructure | Docker Compose                               | Local PostgreSQL and Mailpit implemented                     |
@@ -137,7 +137,7 @@ The messages that the API sends appear at `http://localhost:8025`. The [email gu
 
 ## Roadmap
 
-1. Pages for workspaces, members and invitations
+1. Pages for the settings of workspaces and accounts
 2. Web app with the equipment registry and Kanban board
 3. Scheduled HTTP checks
 4. Incident creation, ownership, notifications and confirmed recovery

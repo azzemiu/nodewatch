@@ -42,7 +42,7 @@ const succeeded = await signIn.run({ email, password });
 - **Actions.** `features/auth/use-account-actions.ts` has a hook for each action: signing in and out, registration, verification, passwords and sessions. `run` never rejects and resolves to whether it succeeded. A second call joins a running one, so an effect in React StrictMode does not use an email token twice.
 - **Secrets.** Do not use `useMutation` for passwords or email tokens, because its cache keeps the values. Pass passwords on unchanged, without trimming them.
 - **Registration** does not sign in. See [below](#registration).
-- **Email links.** `lib/link-token.ts` takes the token out of the address. See [below](#email-verification).
+- **Email links.** `lib/link-token.ts` takes the token out of the address. See [below](#email-verification). `/invite` [uses it too](members-and-invitations.md#with-the-link).
 - **Signing out** can fail. The user is then still signed in, because only the API can remove the cookie. Show the error, as `AccountCard` and `AppLayout` do, and never say that it worked.
 
 ### Forms
@@ -56,7 +56,7 @@ const succeeded = await signIn.run({ email, password });
 - Start a page with `AuthHeading`, and give its other parts the class `auth-enter`. Use `FormField`, `PasswordField` and `SubmitButton`. They reserve the place for messages, so nothing moves when one appears.
 - Errors of the whole form go below its last field, as `formError` of a field with `isLast`.
 - Take their text from `useFailure`. After too many attempts, it counts down with the button, follows the clock also after the computer has slept, and removes the message when the time is over.
-- Check addresses with `checkEmail`. It is the same in all forms.
+- Check addresses with `checkEmail` from `lib/check-email.ts`. It is the same in all forms.
 
 ### Registration
 
@@ -105,7 +105,7 @@ The API gives one answer for unknown, used, replaced and expired links, so there
 
 ### Requesting another email
 
-`EmailRequestForm` is on the result of the registration, at `/app/account` and in place of the form for a workspace while the address is not verified, on `/verify-email` without a working link, and on both pages of `/forgot-password`. It asks for an address only if none is known. `useVerificationRequest` and `useRecoveryRequest` connect it to `POST /auth/resend-verification` and `POST /auth/forgot-password`.
+`EmailRequestForm` is on the result of the registration, at `/app/account` and in place of the form for a workspace while the address is not verified, on `/verify-email` without a working link, and on both pages of `/forgot-password`. It asks for an address only if none is known. `useVerificationRequest` and `useRecoveryRequest` connect it to `POST /auth/resend-verification` and `POST /auth/forgot-password`. `useConfirmationRequest` uses `POST /auth/confirm-email` for users whose verified address needs a new proof, which [some invitations](members-and-invitations.md#without-the-link) require. `UnconfirmedEmail` shows it.
 
 - **Same answer for everybody.** A 202 does not say whether there is an account, whether it is verified, or whether an email was sent. Neither does the text.
 - **Pause.** The API silently ignores a second request of the same kind for an account within 60 seconds. It counts verification and recovery separately. The button therefore waits that long after each accepted request and after the registration. `EMAIL_PAUSE_SECONDS` in `account-rules.ts` must fit `EMAIL_RESEND_COOLDOWN` of the API. The pause only prevents useless requests. The limits of the API apply anyway.

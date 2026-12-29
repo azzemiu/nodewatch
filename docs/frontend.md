@@ -1,6 +1,6 @@
 # Frontend
 
-The web application in `apps/web` is built with React 19, Vite 8 and Tailwind CSS 4. It currently contains the technical foundation, session management, the landing page, a page that shows whether the API and its database can be reached, pages for registration, email verification, sign-in and password recovery, and the frame of the application with its workspaces. Monitoring, incidents, assets and tasks have no pages yet. The [application guide](application.md) describes everything behind the sign-in. The [frontend authentication guide](frontend-authentication.md) describes sessions, protected requests and route guards.
+The web application in `apps/web` is built with React 19, Vite 8 and Tailwind CSS 4. It currently contains the technical foundation, session management, the landing page, a page that shows whether the API and its database can be reached, pages for registration, email verification, sign-in and password recovery, and the frame of the application with its workspaces, members and invitations. Monitoring, incidents, assets and tasks have no pages yet. The [application guide](application.md) describes everything behind the sign-in. The [frontend authentication guide](frontend-authentication.md) describes sessions, protected requests and route guards.
 
 ## Quick start
 
@@ -34,21 +34,23 @@ The development and preview servers always use `http://localhost:5173` and stop 
 
 ## Routes
 
-| Path               | Page                                                                                                           |
-| ------------------ | -------------------------------------------------------------------------------------------------------------- |
-| `/`                | [Landing page](landing-page.md)                                                                                |
-| `/status`          | State of the API and the database                                                                              |
-| `/login`           | Sign in. Users who are signed in are led on                                                                    |
-| `/register`        | [Create an account](frontend-authentication.md#registration). Same rule for signed-in users                    |
-| `/verify-email`    | [Verify an address](frontend-authentication.md#email-verification) with the link from the email. For everybody |
-| `/forgot-password` | [Ask for a link](frontend-authentication.md#password-recovery) to choose a new password. For everybody         |
-| `/reset-password`  | Choose a new password with the link from the email. For everybody                                              |
-| `/app/…`           | [Start page, list of workspaces, creation and account](application.md#addresses). Need a session               |
-| `/w/:workspaceId`  | [Overview of a workspace](application.md#the-open-workspace). Needs a session and a membership                 |
-| `/dev/ui`          | [Showcase](design-system.md#showcase) of the components. Only in development                                   |
-| `/dev/auth`        | [Preview](design-references.md#authentication) of the forms and their results. Only in development             |
-| `/dev/concepts`    | [Prototypes](design-system.md#application-concepts) for the design of the application. Only in development     |
-| Other              | Page not found                                                                                                 |
+| Path                      | Page                                                                                                           |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `/`                       | [Landing page](landing-page.md)                                                                                |
+| `/status`                 | State of the API and the database                                                                              |
+| `/login`                  | Sign in. Users who are signed in are led on                                                                    |
+| `/register`               | [Create an account](frontend-authentication.md#registration). Same rule for signed-in users                    |
+| `/verify-email`           | [Verify an address](frontend-authentication.md#email-verification) with the link from the email. For everybody |
+| `/forgot-password`        | [Ask for a link](frontend-authentication.md#password-recovery) to choose a new password. For everybody         |
+| `/reset-password`         | Choose a new password with the link from the email. For everybody                                              |
+| `/invite`                 | [Answer an invitation](members-and-invitations.md#with-the-link) with the link from the email. For everybody   |
+| `/app/…`                  | [Start page, list of workspaces, creation and account](application.md#addresses). Need a session               |
+| `/w/:workspaceId`         | [Overview of a workspace](application.md#the-open-workspace). Needs a session and a membership                 |
+| `/w/:workspaceId/members` | [Members and invitations](members-and-invitations.md). Same rule                                               |
+| `/dev/ui`                 | [Showcase](design-system.md#showcase) of the components. Only in development                                   |
+| `/dev/auth`               | [Preview](design-references.md#authentication) of the forms and their results. Only in development             |
+| `/dev/concepts`           | [Prototypes](design-system.md#application-concepts) for the design of the application. Only in development     |
+| Other                     | Page not found                                                                                                 |
 
 ## Structure
 
@@ -66,6 +68,8 @@ apps/web/
     features/          Everything that belongs to one topic: components, requests, texts
       auth/            Provider, account actions, route guards and forms
       workspaces/      Form, switcher, list and facts of a workspace
+      members/         List, details and changes of members
+      invitations/     Inviting, and answering invitations
       landing/         Sections of the start page, one folder each, and the shared scenario
       system-status/
       theme/
@@ -91,6 +95,8 @@ apps/web/
 
 - **Errors.** An error in a page replaces only the page, and the header stays. An error in the layout replaces the layout. The error boundary in `AppProviders` covers everything else. Users see a general message, and the details go to the browser console.
 - **Code splitting.** Pages load on demand with `lazy`. Only the not-found page is part of the first file. For `/`, the build adds `start.js`, which loads the start page at the same time as the application (`config/preload-start-page.ts`).
+- **One copy of each Radix package.** The database tools need older versions, so npm installs dozens of equal copies of the newer ones. `config/share-radix.ts` puts each version into the build once, which saves about 70 kB on the page of the members.
+- **The size warning.** The first file is larger than 500 kB before compression, 162 kB after it. It consists mostly of React, the router, Zod and TanStack Query, which every page needs. Splitting it would only hide the warning.
 - **Header.** `PublicHeader` has a variant with links for the start page, which marks the section that is read (`useCurrentSection`). All other public pages have a plain one. It offers "Sign in" and "Get started", or "Open app" if this tab already knows the user. It never asks the API.
 - **Focus.** After a navigation, the layout (`useFocusOnNavigation`) moves the focus to the new page, or to the section that the address names after `#`. Such a section needs `tabIndex={-1}`. This also works when somebody changes the address by hand. It happens before the page is visible, so it never takes the focus from somebody who already types. Set the title of each page with `usePageTitle`.
 
@@ -129,14 +135,14 @@ Use `code` for decisions, because messages can change. `requestId` finds the req
 
 ## State
 
-| Kind                                             | Place                                    |
-| ------------------------------------------------ | ---------------------------------------- |
-| Data from the API                                | TanStack Query. Do not copy it elsewhere |
-| Whether the user is signed in                    | `useAuth`. The profile is API data       |
-| State of one component                           | `useState`                               |
-| State that many components need, seldom changing | React context, as for the theme          |
-| Filters and selections worth sharing             | The URL                                  |
-| The open workspace                               | The URL, and nowhere else                |
+| Kind                                             | Place                                                                 |
+| ------------------------------------------------ | --------------------------------------------------------------------- |
+| Data from the API                                | TanStack Query. Do not copy it elsewhere                              |
+| Whether the user is signed in                    | `useAuth`. The profile is API data                                    |
+| State of one component                           | `useState`                                                            |
+| State that many components need, seldom changing | React context, as for the theme                                       |
+| Filters and selections worth sharing             | The URL, except text that can be private, such as a search for people |
+| The open workspace                               | The URL, and nowhere else                                             |
 
 `localStorage` contains the theme, the density, the width of the sidebar, the IDs of the last workspace and its user, and the [time of a running refresh](frontend-authentication.md). Never store tokens, names, roles or other personal data there.
 

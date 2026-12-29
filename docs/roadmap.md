@@ -211,9 +211,18 @@ Each phase must leave the repository in a working state, with tests and document
 - Two densities, and a sidebar that remembers its width
 - Browser tests with the real API for all of this, in three browsers
 
+### Phase 09.6 — Application, members and invitations
+
+- [Members](members-and-invitations.md) with search, filter, pages and details, and email addresses only for owners and admins
+- Changing roles, removing members and leaving a workspace, with the consequences named first
+- Inviting, sending again and revoking, with the state of the invitation apart from the state of its email
+- Page behind the link of an invitation, for people with and without an account, without the token in the address or in storage
+- Received invitations on the start page, the list of workspaces and in the switcher, with a new proof of the address where it is needed
+- Journeys with the real API, database and mail server in three browsers
+
 ## Planned
 
-1. **Workspaces.** Add the pages for members, invitations and settings (09.6 to 09.8).
+1. **Workspaces.** Add the pages for settings, ownership, deletion and the account, then the final checks (09.7 and 09.8).
 2. **Web application.** Add the dashboard, equipment registry and Kanban board. The [design references](design-references.md) describe the approved direction.
 3. **Monitoring worker.** Run scheduled HTTP checks against a controlled test service.
 4. **Incident response.** Automate incident creation, task ownership, notifications and confirmed recovery. The notifications include messages about a removal from a workspace, a transfer and a deletion, which were deferred in 09.4.

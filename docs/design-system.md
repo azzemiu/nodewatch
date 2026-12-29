@@ -139,9 +139,17 @@ Pages behind the sign-in have a calmer look, which comes from the Watchroom prot
 - `CardTitle` accepts `asChild`, so that a title can be a real heading.
 - `Alert` has the variants `success` and `warning`. Set `role="alert"` only when it appears because of something that just happened.
 - `Tooltip` needs no provider.
-- `Toaster` is not part of the application yet, only of the showcase. Render it once in a layout when the first page needs `toast`.
+- `Toaster` is in `AppLayout`, once for the application. Public pages have none. See the [rules](application.md#frame).
 
-`components/form` contains `FormField`, `FormMessage` and `SubmitButton`, which reserve the place for messages. `components/shared` contains `AppPage`, `Panel`, `PagePlaceholder`, `Notice`, `Hint`, `NodewatchLogo`, `CheckStrip`, `PageHeader`, `SectionHeader`, `LoadingState`, `EmptyState`, `ErrorState` and the statuses. A failed request is an `ErrorState` and never an `EmptyState`.
+`components/form` contains `FormField`, `FormMessage` and `SubmitButton`, which reserve the place for messages. `components/shared` contains `AppPage`, `Panel`, `PagePlaceholder`, `Notice`, `Hint`, `NodewatchLogo`, `CheckStrip`, `PageHeader`, `SectionHeader`, `LoadingState`, `EmptyState`, `ErrorState`, the statuses and these parts for lists and dialogs:
+
+- `Face` shows the initials of a person, in any script.
+- `Choice` is a list of radio buttons for options that need an explanation, and `Pick` a filter above a list.
+- `RowsPlaceholder` stands for rows that load, and `OutdatedList` explains why a list could not be updated.
+- `ShowMore` loads the next page of a list, and explains when that fails.
+- `ConfirmDialog` asks before something that cannot be undone. It stays open until the result is known, and the safe button has the focus. Without an action it only explains.
+
+A failed request is an `ErrorState` and never an `EmptyState`.
 
 Conventions:
 
@@ -169,7 +177,8 @@ The target is WCAG 2.2 AA.
 - Icon buttons need an `aria-label`. A tooltip does not replace it.
 - Icons next to a text get `aria-hidden="true"`.
 - Every form control has a `Label`. Connect an error with `aria-invalid` and `aria-describedby`.
-- Dialogs and sheets need a title and a description.
+- Dialogs and sheets need a title and a description. Those that open without a button of their own use `useReturnFocus`.
+- If the name of a button needs more than its visible text, let its `aria-label` start with that text.
 - Targets are at least 24 by 24 px. Checkboxes and switches have an invisible margin for this.
 - Use `aria-disabled` instead of `disabled` when a button would otherwise lose the focus, as `isLoading` does.
 

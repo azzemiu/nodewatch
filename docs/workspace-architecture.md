@@ -1,6 +1,6 @@
 # Workspace architecture
 
-**Status: approved plan. Phases 09.2 to 09.5 are implemented, all later phases are not.** This document explains the design of workspaces, membership, invitations and access control. [Workspaces and permissions](workspaces.md) describes the rules and what the API offers today, and the [roadmap](roadmap.md) shows what exists.
+**Status: approved plan. Phases 09.2 to 09.6 are implemented, all later phases are not.** This document explains the design of workspaces, membership, invitations and access control. [Workspaces and permissions](workspaces.md) describes the rules and what the API offers today, and the [roadmap](roadmap.md) shows what exists.
 
 Sections are marked **Implemented** or **Planned** where both occur. The [decisions](#decisions-of-the-review) of the review replaced some parts of the first proposal, most of all with a dedicated owner.
 
@@ -597,7 +597,7 @@ Access control moves into the first backend phase, because no workspace endpoint
 | 09.3  | API for members, roles, ownership, settings, deletion and recovery. **Done** | 09.2       |
 | 09.4  | API and email for invitations. **Done**                                      | 09.3       |
 | 09.5  | Web: routes, start page, creation, switcher. **Done**                        | 09.2       |
-| 09.6  | Web: members and invitations                                                 | 09.4, 09.5 |
+| 09.6  | Web: members and invitations. **Done**                                       | 09.4, 09.5 |
 | 09.7  | Web: settings and account                                                    | 09.3, 09.5 |
 | 09.8  | Integration, security and final checks                                       | All        |
 
@@ -639,7 +639,9 @@ The phase was split. 09.5.1 explored the design, and 09.5.2 built the applicatio
 - **Tests:** choice after signing in, cache, browser journeys 1 and 4, layouts and axe. Received invitations follow in 09.6.
 - **By hand:** create two workspaces, switch, reload, use the back button and two tabs.
 
-### 09.6 — Members and invitations
+### 09.6 — Members and invitations (done)
+
+[Members and invitations](members-and-invitations.md) describes the result. Two things differ from this plan: leaving a workspace is part of this phase and on the members page, and received invitations are also on the list of workspaces and in the switcher.
 
 - **Objective:** a team can be built without Swagger.
 - **Scope:** members page, inviting, resending, cancelling, `/invite`, received invitations on the start page.
@@ -651,7 +653,7 @@ The phase was split. 09.5.1 explored the design, and 09.5.2 built the applicatio
 ### 09.7 — Settings and account
 
 - **Objective:** everything about a workspace and an account can be managed.
-- **Scope:** renaming, leaving, deleting. Account page with sessions and password change, whose endpoints exist already.
+- **Scope:** renaming, transferring, deleting. Account page with sessions and password change, whose endpoints exist already.
 - **Files:** `features/workspace-settings`, `features/account`, `pages`.
 - **Accepted when:** deleting requires the name and leads to another workspace or the start page.
 - **Tests:** browser journey 5, sessions of other devices, password change.
@@ -663,6 +665,16 @@ The phase was split. 09.5.1 explored the design, and 09.5.2 built the applicatio
 - **Scope:** security review of every endpoint, all journeys in three browsers, accessibility, clean installation, documentation. No new features.
 - **Accepted when:** all checks pass repeatedly, and [workspaces.md](workspaces.md) describes what exists.
 - **By hand:** the first acceptance test with two people.
+
+These limitations remain from 09.6. Phase 09.8 decides about each one, and fixes it or accepts it:
+
+- With text of twice the normal size on a screen of 320 pixels, pages of the application and `/invite` scroll sideways by up to 38 pixels.
+- Nobody has tested the pages with a screen reader or on a real phone yet. The checks so far used axe, the keyboard and emulated touch screens in Chromium.
+- axe notes that an open menu is outside of the landmarks of the page. Radix places it there. This is a recommendation and no violation of WCAG.
+- An address that leads directly to the invitations of a workspace also loads the list of members, which is one request too many.
+- After a reload of `/invite`, somebody without an account needs the email again.
+- The first file is larger than 500 kB before compression. See the [size warning](frontend.md#routing).
+- The shutdown of the API with `SIGTERM` is tested only on Linux, because Windows has no such signal.
 
 ## Decisions of the review
 

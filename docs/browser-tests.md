@@ -36,7 +36,7 @@ The [application concepts](design-system.md#application-concepts) are not in the
 | Part            | How it is separate from development                                                                                                                              |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | PostgreSQL      | A container `nodewatch-test-…` with a random password and its data in memory, from [`TestServer`](database-operations.md)                                        |
-| Mail            | A Mailpit container `nodewatch-test-mail-…`. It relays nothing                                                                                                   |
+| Mail            | A Mailpit container `nodewatch-test-mail-…`. It relays nothing, and rejects every address outside of `example.test`, so that tests can see a failure             |
 | API             | A process on a free port. It gets every variable of `apps/api/.env.example`, so nothing in `apps/api/.env` is used. The signing secret is random                 |
 | Web application | A build in the temporary directory of the system, with the address of this API. The server sends the [security policy](frontend.md#hosting) that hosting can use |
 
@@ -53,6 +53,7 @@ If a run is killed, containers can remain. `docker ps --filter name=nodewatch-te
 - Put a journey into `tests/`. Import `test` and `expect` from `support/test.ts`, not from Playwright.
 - Create people with `createAccount` or `inventPerson`. Addresses are unique, so tests do not depend on each other and run at the same time.
 - Create people with a verified address and their workspaces with `support/api.ts`. It also does what others do while a test looks at the page, such as changing a role. Everybody has a session of their own there.
+- Move times that are stored, such as the end of an invitation, with `support/database.ts`. It works only in the database of the run. Never change anything there that a user could do.
 - Take links from emails with `receiveLink`, which also checks where they lead.
 - Use `openBrowser` for somebody at another computer, and `context.newPage()` for another tab.
 - Find elements by role and label. After a click that opens a page, wait for its title before using it, because the previous page stays until the next one is ready.

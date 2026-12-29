@@ -2,7 +2,7 @@
 
 A workspace contains the people, infrastructure and work of one IT team. It is the tenant boundary. One account may have different roles in different workspaces. A workspace contains one shared board in the MVP. Filters such as My tasks and Unassigned are views of that board. A separate organization hierarchy can wait until multiple teams need shared administration.
 
-**State:** The API can create, rename, delete and restore workspaces, manage members, transfer the ownership, and invite people by email. The [application](application.md) can create, list, open and switch workspaces, and shows the role of the user. Pages for everything else are planned. The link in an invitation leads to a page that does not exist yet, so people can join through the API only. The [workspace architecture](workspace-architecture.md) explains the design and the next phases, and the [backend guide](backend.md#workspaces) the endpoints.
+**State:** The API can create, rename, delete and restore workspaces, manage members, transfer the ownership, and invite people by email. The [application](application.md) can create, list, open and switch workspaces, manage [members and invitations](members-and-invitations.md), leave a workspace, and accept or decline invitations. Renaming, transferring, deleting and restoring have no pages yet. The [workspace architecture](workspace-architecture.md) explains the design.
 
 ## Implemented
 
@@ -24,7 +24,7 @@ A workspace contains the people, infrastructure and work of one IT team. It is t
 
 ## Planned
 
-1. **Pages** for invitations, members and settings.
+1. **Pages** for the settings, the transfer, the deletion and the recovery.
 2. **Messages** about a removal, a transfer or a deletion follow with the notifications.
 3. **Subscriptions** for live updates end when somebody switches the workspace. The membership is checked for every subscription.
 
