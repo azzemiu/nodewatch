@@ -3,8 +3,9 @@ import { type ComponentProps, type ReactNode, useRef, useState } from 'react';
 import { FormField } from '@/components/form/form-field';
 import { SubmitButton } from '@/components/form/submit-button';
 import { getFieldErrors } from '@/lib/describe-error';
+import { UnknownOutcomeError } from '@/lib/outcome';
 import { useFailure } from '@/lib/use-failure';
-import { UnknownOutcomeError, useCreateWorkspace } from '@/lib/workspaces/use-workspaces';
+import { useCreateWorkspace } from '@/lib/workspaces/use-workspaces';
 import { checkWorkspaceName, normalizeWorkspaceName } from './workspace-rules';
 
 const describeUnknown = ({ wasChecked }: UnknownOutcomeError) =>

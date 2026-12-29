@@ -3,7 +3,7 @@ import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router';
 import { Panel } from '@/components/shared/app-page';
 import { ROLE_NAMES, workspacePath } from '@/lib/workspaces/describe-workspace';
-import { formatDay } from './format-day';
+import { formatDay } from '@/lib/format-day';
 
 /** All workspaces of the user. The whole row is the link. */
 export function WorkspaceList({ workspaces }: { workspaces: WorkspaceResponse[] }) {

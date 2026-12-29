@@ -3,7 +3,7 @@ import { Check } from 'lucide-react';
 import { type ReactNode, useId } from 'react';
 import { Panel } from '@/components/shared/app-page';
 import { ROLE_NAMES } from '@/lib/workspaces/describe-workspace';
-import { formatDay } from './format-day';
+import { formatDay } from '@/lib/format-day';
 
 /** Words for what the API reports. Which role has what is decided there. */
 const ABILITIES: Record<WorkspacePermission, string> = {

@@ -8,7 +8,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/lib/api/api-error';
 import { authApi } from '@/lib/auth/auth-api';
 import { authKeys, useAuth, useAuthSession } from '@/lib/auth/use-auth';
-import { useAction } from './use-action';
+import { useAction } from '@/lib/use-action';
 
 export function useSignIn() {
   return useAction(useAuthSession().signIn);

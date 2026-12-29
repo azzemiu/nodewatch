@@ -2,7 +2,7 @@ import { useLayoutEffect } from 'react';
 import { ApiError } from '@/lib/api/api-error';
 import { forgetLinkToken, readLinkToken } from '@/lib/link-token';
 import { useAcceptedAt, useKeepAcceptance } from './use-acceptance';
-import type { useAction } from './use-action';
+import type { useAction } from '@/lib/use-action';
 
 /** `invalid` stands for unknown, used, replaced and expired links. The API does not say more. */
 export type LinkStatus = 'ready' | 'pending' | 'done' | 'invalid' | 'missing';

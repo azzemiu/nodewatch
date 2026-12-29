@@ -1,4 +1,5 @@
 import type { RegisterRequest } from '@nodewatch/shared';
+import { checkEmail } from '@/lib/check-email';
 
 /*
  * The rules of the API for accounts (`apps/api/src/modules/auth/dto/account.dto.ts`), as far as
@@ -10,13 +11,6 @@ export const PASSWORD_MAX_LENGTH = 128;
 /** The API sends one message of a kind to an account in this time (`EMAIL_RESEND_COOLDOWN`). */
 export const EMAIL_PAUSE_SECONDS = 60;
 const NAME_MAX_LENGTH = 100;
-const EMAIL_MAX_LENGTH = 254;
-
-const NO_EMAIL = 'Enter your email address.';
-export const INVALID_EMAIL = 'Use the form name@example.com.';
-
-/** Finds typing mistakes only. The API has the exact rule. */
-const isEmail = (text: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text);
 
 /** Counts like the API: an emoji is one character, and signs that only change its look are none. */
 export function countCharacters(text: string): number {
@@ -40,14 +34,6 @@ function checkName(name: string, which: 'first' | 'last'): string | undefined {
   if (countCharacters(name) > NAME_MAX_LENGTH) return `Use up to ${NAME_MAX_LENGTH} characters.`;
   // Every script is allowed, but nothing invisible that comes with copied text.
   return /\p{Cc}/u.test(name) ? 'Remove hidden characters.' : undefined;
-}
-
-/** The address must already be trimmed. */
-export function checkEmail(email: string): string | undefined {
-  if (email === '') return NO_EMAIL;
-  if (!isEmail(email)) return INVALID_EMAIL;
-  if (email.length > EMAIL_MAX_LENGTH) return `Use up to ${EMAIL_MAX_LENGTH} characters.`;
-  return /^[\x21-\x7e]*$/.test(email) ? undefined : 'Use an address without accents or symbols.';
 }
 
 function checkPassword(password: string): string | undefined {

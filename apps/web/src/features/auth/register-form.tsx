@@ -1,6 +1,7 @@
 import type { RegisterRequest } from '@nodewatch/shared';
+import { INVALID_EMAIL } from '@/lib/check-email';
 import { getFieldErrors } from '@/lib/describe-error';
-import { checkRegistration, INVALID_EMAIL, type RegistrationEntries } from './account-rules';
+import { checkRegistration, type RegistrationEntries } from './account-rules';
 import { AuthHeading } from './auth-heading';
 import { AuthLink } from './auth-link';
 import { FormField } from '@/components/form/form-field';
