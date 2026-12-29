@@ -26,10 +26,10 @@ jobs:
       NODEWATCH_DATABASE_URL: postgresql://nodewatch:ci-only@127.0.0.1:5432/nodewatch
       TEST_DATABASE_URL: postgresql://nodewatch:ci-only@127.0.0.1:5432/postgres
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
