@@ -24,7 +24,8 @@ export function defineConstraintTests(db) {
       ('${user}','engineer@example.test','Test','Engineer'), ('${owner}','owner@example.test','Test','Owner');
     INSERT INTO "Membership" VALUES
       ('${a}', '${user}', 'MEMBER'), ('${a}', '${owner}', 'OWNER'), ('${b}', '${owner}', 'OWNER');
-    INSERT INTO "Asset" ("workspaceId",id,name,kind) VALUES ('${a}','${asset}','Portal','SERVICE');
+    INSERT INTO "WorkspaceCounter" VALUES ('${a}', 100), ('${b}', 100);
+    INSERT INTO "Asset" ("workspaceId",id,"inventoryNumber",name,type) VALUES ('${a}','${asset}',1,'Portal','WEBSITE');
     INSERT INTO "Monitor" ("workspaceId","assetId",url) VALUES ('${a}','${asset}','https://portal.example.test');
     INSERT INTO "Incident" ("workspaceId","assetId",id,title) VALUES ('${a}','${asset}','${incident}','Offline');
     INSERT INTO "Task" ("workspaceId",id,title,kind,"assetId","incidentId","assigneeId")
@@ -153,7 +154,7 @@ export function defineConstraintTests(db) {
   test('a viewer cannot receive work, but keeps finished tasks', async () => {
     const setRole = 'UPDATE "Membership" SET role = $1 WHERE "workspaceId" = $2 AND "userId" = $3';
     const task = `INSERT INTO "Task" ("workspaceId",id,title,"assigneeId") VALUES ($1,$2,'T',$3)`;
-    const assetOf = `INSERT INTO "Asset" ("workspaceId",id,name,kind,"ownerId") VALUES ($1,$2,'S','SERVER',$3)`;
+    const assetOf = `INSERT INTO "Asset" ("workspaceId",id,"inventoryNumber",name,type,"ownerId") VALUES ($1,$2,2,'S','SERVER',$3)`;
     await db.query(task, [a, id(18), user]);
     await db.query(task, [a, id(19), null]);
     await db.query(assetOf, [a, id(20), null]);

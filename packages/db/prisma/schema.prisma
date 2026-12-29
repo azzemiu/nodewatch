@@ -31,6 +31,16 @@ enum WorkspaceEventType {
   INVITATION_REVOKED
   INVITATION_ACCEPTED
   INVITATION_DECLINED
+  ASSET_CREATED
+  ASSET_UPDATED
+  ASSET_RESPONSIBLE_CHANGED
+  ASSET_STATUS_CHANGED
+  ASSET_CRITICALITY_CHANGED
+  ASSET_LOCATION_CHANGED
+  ASSET_ARCHIVED
+  ASSET_RESTORED
+  RELATIONSHIP_ADDED
+  RELATIONSHIP_REMOVED
 }
 
 /// What is known about the latest email of an invitation.
@@ -53,13 +63,78 @@ enum WorkspaceEventTarget {
   /// The ID is that of the account.
   MEMBER
   INVITATION
+  ASSET
 }
 
-enum AssetKind {
-  SERVICE
+/// What an asset is. The category, the label and the fields of each type are defined in
+/// packages/domain/src/assets/asset-types.ts.
+enum AssetType {
   SERVER
-  COMPUTER
-  NETWORK_DEVICE
+  DESKTOP
+  LAPTOP
+  ROUTER
+  SWITCH
+  FIREWALL
+  ACCESS_POINT
+  PRINTER
+  CAMERA
+  STORAGE
+  UPS
+  OTHER_HARDWARE
+  VIRTUAL_MACHINE
+  CONTAINER
+  KUBERNETES_CLUSTER
+  CLOUD_INSTANCE
+  OTHER_VIRTUAL
+  WEBSITE
+  API
+  DATABASE
+  APPLICATION
+  DNS
+  MAIL
+  WORKER
+  OTHER_SERVICE
+}
+
+/// Whether an asset is in use, as a person says. Neither its health nor whether it is archived.
+enum AssetStatus {
+  ACTIVE
+  MAINTENANCE
+  INACTIVE
+  RETIRED
+}
+
+/// How bad it is when the asset fails.
+enum AssetCriticality {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum AssetEnvironment {
+  PRODUCTION
+  STAGING
+  DEVELOPMENT
+  TESTING
+  OTHER
+}
+
+enum AddressKind {
+  HOSTNAME
+  /// IPv4 or IPv6.
+  IP
+  MAC
+  URL
+}
+
+/// Read from the source to the target, for example "source depends on target".
+enum RelationshipType {
+  DEPENDS_ON
+  RUNS_ON
+  PART_OF
+  /// Has no direction. The smaller ID is always the source.
+  CONNECTED_TO
 }
 
 enum Health {
@@ -108,6 +183,8 @@ model User {
   sessions                Session[]
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens     PasswordResetToken[]
+  createdAssets           Asset[]
+  createdRelationships    AssetRelationship[]
 }
 
 /// Separate from User, so that ordinary account queries cannot return the hash.
@@ -200,6 +277,9 @@ model Workspace {
   invitations WorkspaceInvitation[]
   assets      Asset[]
   tasks       Task[]
+  counter     WorkspaceCounter?
+  locations   Location[]
+  tags        Tag[]
 }
 
 /// The role is the only record of who owns a workspace. The index one_workspace_owner allows one
@@ -238,6 +318,7 @@ model WorkspaceEvent {
 
   @@id([workspaceId, id])
   @@index([workspaceId, createdAt])
+  @@index([workspaceId, targetType, targetId, createdAt, id])
 }
 
 /// An offer to join, bound to an address. Its status follows from the timestamps. An index cannot
@@ -271,19 +352,160 @@ model WorkspaceInvitation {
   @@index([delivery, deliveryChangedAt])
 }
 
+/// The latest number that was given in a workspace. It only grows, which the trigger
+/// workspace_counter_only_grows enforces, so a number is never given twice.
+model WorkspaceCounter {
+  workspaceId         String    @id @db.Uuid
+  lastInventoryNumber Int       @default(0)
+  workspace           Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+}
+
+/// Something that a team takes care of. The health is not stored here, because only monitoring may
+/// decide about it. The CHECK constraints asset_name_valid, asset_texts_valid and asset_specs_valid
+/// limit the texts and the size.
 model Asset {
-  workspaceId String      @db.Uuid
-  id          String      @default(uuid()) @db.Uuid
-  name        String
-  kind        AssetKind
-  /// Never a viewer when it is set, see the trigger asset_owner_can_work.
-  ownerId     String?     @db.Uuid
-  workspace   Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  owner       Membership? @relation(fields: [workspaceId, ownerId], references: [workspaceId, userId], onDelete: Restrict, onUpdate: Restrict)
-  monitor     Monitor?
-  tasks       Task[]
+  workspaceId             String              @db.Uuid
+  id                      String              @default(uuid()) @db.Uuid
+  /// Shown as A-142. Taken from WorkspaceCounter and never changed, see the trigger asset_number_stable.
+  inventoryNumber         Int
+  /// The number that the organization uses itself, as it was entered.
+  externalInventoryNumber String?
+  /// Decides whether two external numbers are the same. Set with the number, see packages/domain.
+  externalInventoryKey    String?
+  name                    String
+  description             String?
+  type                    AssetType
+  status                  AssetStatus         @default(ACTIVE)
+  criticality             AssetCriticality    @default(MEDIUM)
+  /// Empty means that nobody said.
+  environment             AssetEnvironment?
+  /// The responsible member. Never a viewer when it is set, see the trigger asset_owner_can_work.
+  ownerId                 String?             @db.Uuid
+  locationId              String?             @db.Uuid
+  manufacturer            String?
+  model                   String?
+  serialNumber            String?
+  /// Fields of the type, checked by packages/domain. The database checks only that it is a small object.
+  specs                   Json                @default("{}")
+  /// The version of the definitions that specs was written with.
+  specsVersion            Int                 @default(1)
+  /// Every change has to add 1, which the trigger asset_version_counts enforces.
+  version                 Int                 @default(1)
+  /// An account and not a membership, so that it stays when the person leaves. Empty means unknown.
+  createdById             String?             @db.Uuid
+  createdAt               DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime            @default(now()) @updatedAt @db.Timestamptz(3)
+  statusChangedAt         DateTime            @default(now()) @db.Timestamptz(3)
+  /// Set while the asset is archived. It says nothing about the status, which stays as it was.
+  archivedAt              DateTime?           @db.Timestamptz(3)
+  workspace               Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  owner                   Membership?         @relation(fields: [workspaceId, ownerId], references: [workspaceId, userId], onDelete: Restrict, onUpdate: Restrict)
+  location                Location?           @relation(fields: [workspaceId, locationId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy               User?               @relation(fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  monitor                 Monitor?
+  tasks                   Task[]
+  addresses               AssetAddress[]
+  tags                    AssetTag[]
+  outgoing                AssetRelationship[] @relation("source")
+  incoming                AssetRelationship[] @relation("target")
 
   @@id([workspaceId, id])
+  @@unique([workspaceId, inventoryNumber])
+  @@unique([workspaceId, externalInventoryKey])
+  @@index([workspaceId, name, id])
+  @@index([workspaceId, updatedAt, id])
+  @@index([workspaceId, ownerId])
+  @@index([workspaceId, locationId])
+}
+
+/// How an asset can be reached or recognized. Nothing opens these addresses. The same one may belong
+/// to several assets, because private networks repeat between places. The CHECK constraint
+/// asset_address_valid accepts only the canonical form.
+model AssetAddress {
+  workspaceId String      @db.Uuid
+  id          String      @default(uuid()) @db.Uuid
+  assetId     String      @db.Uuid
+  kind        AddressKind
+  value       String
+  /// Only for host names and IP addresses. A URL contains its own.
+  port        Int?
+  /// A short note, such as "Management".
+  label       String?
+  /// From 0 to 19. The first one is the primary address.
+  position    Int
+  asset       Asset       @relation(fields: [workspaceId, assetId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([workspaceId, id])
+  @@unique([workspaceId, assetId, position])
+  @@unique([workspaceId, assetId, value, port])
+  @@unique([workspaceId, assetId, value], map: "one_address_without_port", where: raw("\"port\" IS NULL"))
+}
+
+/// A place, maybe inside of another one. The trigger location_tree_valid refuses circles and more
+/// than 6 levels.
+model Location {
+  workspaceId String     @db.Uuid
+  id          String     @default(uuid()) @db.Uuid
+  parentId    String?    @db.Uuid
+  name        String
+  /// The name for comparisons, made by nameKey in packages/domain.
+  nameKey     String
+  createdAt   DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime   @default(now()) @updatedAt @db.Timestamptz(3)
+  workspace   Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  parent      Location?  @relation("tree", fields: [workspaceId, parentId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Restrict)
+  children    Location[] @relation("tree")
+  assets      Asset[]
+
+  @@id([workspaceId, id])
+  @@unique([workspaceId, parentId, nameKey])
+  @@unique([workspaceId, nameKey], map: "one_root_location_name", where: raw("\"parentId\" IS NULL"))
+}
+
+model Tag {
+  workspaceId String     @db.Uuid
+  id          String     @default(uuid()) @db.Uuid
+  name        String
+  /// The name for comparisons, made by nameKey in packages/domain.
+  nameKey     String
+  createdAt   DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime   @default(now()) @updatedAt @db.Timestamptz(3)
+  workspace   Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  assets      AssetTag[]
+
+  @@id([workspaceId, id])
+  @@unique([workspaceId, nameKey])
+}
+
+model AssetTag {
+  workspaceId String @db.Uuid
+  assetId     String @db.Uuid
+  tagId       String @db.Uuid
+  asset       Asset  @relation(fields: [workspaceId, assetId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Restrict)
+  tag         Tag    @relation(fields: [workspaceId, tagId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([workspaceId, assetId, tagId])
+  @@index([workspaceId, tagId, assetId])
+}
+
+/// One row for both directions. The CHECK constraint asset_relationship_valid refuses an asset that
+/// refers to itself and the second direction of CONNECTED_TO. The trigger asset_relationship_no_cycle
+/// refuses circles of RUNS_ON and of PART_OF.
+model AssetRelationship {
+  workspaceId String           @db.Uuid
+  id          String           @default(uuid()) @db.Uuid
+  type        RelationshipType
+  sourceId    String           @db.Uuid
+  targetId    String           @db.Uuid
+  createdById String           @db.Uuid
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  source      Asset            @relation("source", fields: [workspaceId, sourceId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Restrict)
+  target      Asset            @relation("target", fields: [workspaceId, targetId], references: [workspaceId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy   User             @relation(fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([workspaceId, id])
+  @@unique([workspaceId, sourceId, type, targetId])
+  @@index([workspaceId, targetId, type])
 }
 
 model Monitor {

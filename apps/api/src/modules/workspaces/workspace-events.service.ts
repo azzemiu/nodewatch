@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { DatabaseTransaction } from '@nodewatch/db';
+import type { AssetEvent } from '@nodewatch/domain';
 import type { UnassignedWork, WorkspaceRole } from '@nodewatch/shared';
 
 interface EventContext {
@@ -15,6 +16,10 @@ interface MemberEvent {
 
 interface InvitationEvent {
   invitationId: string;
+}
+
+interface AssetEventTarget {
+  assetId: string;
 }
 
 export type RevocationReason = 'REQUESTED' | 'INVITER_LOST_PERMISSION' | 'WORKSPACE_DELETED';
@@ -62,6 +67,8 @@ type WorkspaceEvent = EventContext &
         type: 'INVITATION_REVOKED';
         metadata: { role: WorkspaceRole; reason: RevocationReason };
       })
+    /** Defined together with the rules about who may see them. */
+    | (AssetEventTarget & AssetEvent)
   );
 
 function targetOf(event: WorkspaceEvent) {
@@ -69,6 +76,7 @@ function targetOf(event: WorkspaceEvent) {
   if ('invitationId' in event) {
     return { targetType: 'INVITATION', targetId: event.invitationId } as const;
   }
+  if ('assetId' in event) return { targetType: 'ASSET', targetId: event.assetId } as const;
   return { targetType: 'WORKSPACE', targetId: event.workspaceId } as const;
 }
 
@@ -84,6 +92,6 @@ export class WorkspaceEventsService {
       const { workspaceId, actorId, type, metadata } = event;
       return { workspaceId, actorId, type, metadata: { ...metadata }, ...targetOf(event) };
     });
-    await tx.workspaceEvent.createMany({ data });
+    if (data.length > 0) await tx.workspaceEvent.createMany({ data });
   }
 }

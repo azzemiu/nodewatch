@@ -13,6 +13,7 @@ import {
   access,
   config,
   create,
+  createAsset,
   db,
   hasCode,
   join,
@@ -365,9 +366,7 @@ describe('changes that need a lock', () => {
         await access.withLock(other, 'workspace:manage', async () => {});
         // Reading and working in the same workspace continue as well.
         assert.equal((await open(first.admin, first.workspaceId)).json['name'], 'Engineering');
-        await db.asset.create({
-          data: { workspaceId: first.workspaceId, name: 'Server', kind: 'SERVER' },
-        });
+        await createAsset(first.workspaceId);
         throw new Error('stop');
       }),
       /stop/,

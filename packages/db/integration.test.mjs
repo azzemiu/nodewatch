@@ -39,18 +39,24 @@ describe('migrations', () => {
     );
     assert.deepEqual(rows.map((row) => row.tablename).sort(), [
       'Asset',
+      'AssetAddress',
+      'AssetRelationship',
+      'AssetTag',
       'CheckResult',
       'EmailVerificationToken',
       'Incident',
+      'Location',
       'Membership',
       'Monitor',
       'PasswordCredential',
       'PasswordResetToken',
       'RefreshToken',
       'Session',
+      'Tag',
       'Task',
       'User',
       'Workspace',
+      'WorkspaceCounter',
       'WorkspaceEvent',
       'WorkspaceInvitation',
     ]);
@@ -79,7 +85,12 @@ describe('migrations', () => {
       'Workspace',
       'WorkspaceEvent',
       'WorkspaceInvitation',
+      'WorkspaceCounter',
       'Asset',
+      'AssetAddress',
+      'AssetRelationship',
+      'Location',
+      'Tag',
       'Monitor',
       'Incident',
       'Task',
@@ -195,6 +206,18 @@ describe('integrity verification detects', () => {
       `DROP INDEX one_primary_task;
        CREATE INDEX one_primary_task ON "Task" ("workspaceId", "incidentId") WHERE kind = 'PRIMARY'`,
       /one_primary_task has changed/,
+    ],
+    [
+      'an index on an expression, which Prisma does not report',
+      'CREATE INDEX hidden ON "Asset" ("workspaceId", (lower(name)))',
+      /hidden is not registered/,
+    ],
+    [
+      'a unique index that treats empty values as equal, which Prisma does not report',
+      `DROP INDEX "Location_workspaceId_parentId_nameKey_key";
+       CREATE UNIQUE INDEX "Location_workspaceId_parentId_nameKey_key"
+         ON "Location" ("workspaceId", "parentId", "nameKey") NULLS NOT DISTINCT`,
+      /parentId_nameKey_key is not registered/,
     ],
     [
       'a disabled trigger',

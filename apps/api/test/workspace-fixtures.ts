@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Type } from '@nestjs/common';
+import { reserveInventoryNumbers } from '@nodewatch/db';
 import { TestServer } from '@nodewatch/db/testing';
 import type { WorkspaceRole } from '@nodewatch/shared';
 import { AppModule } from '../src/app.module.js';
@@ -64,6 +65,18 @@ export async function stopFixtures(): Promise<void> {
   await mail.stop();
   await server.stop();
 }
+
+/** Writes an asset into the database, because there are no endpoints yet. */
+export const createAsset = (
+  workspaceId: string,
+  { ownerId = null, archivedAt = null }: { ownerId?: string | null; archivedAt?: Date | null } = {},
+) =>
+  db.$transaction(async (tx) => {
+    const inventoryNumber = await reserveInventoryNumbers(tx, workspaceId);
+    return tx.asset.create({
+      data: { workspaceId, inventoryNumber, name: 'Server', type: 'SERVER', ownerId, archivedAt },
+    });
+  });
 
 export interface Person {
   id: string;

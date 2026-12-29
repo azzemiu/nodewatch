@@ -84,13 +84,28 @@ The migration `20261228064200_workspace_foundation` stops with "Some workspaces 
 
 The migration also stops when a name is empty, longer than 60 characters or has spaces at the ends. Correct the name and continue with step 3.
 
+### Existing assets
+
+The migration `20261229090000_asset_foundation` stops with "Some asset names" when a name of an asset breaks the new rules. It changes nothing then. Correct the names, and run the two commands of step 3 with the name of this migration. Everything else is converted, see the [asset architecture](assets-architecture.md#migration).
+
+**Before the upgrade**, note which assets are computers and which are network devices. Both become "Other hardware", and the database does not know the difference afterwards. No application could create assets at that time, so this concerns only rows that somebody wrote into the database. Run this query with pgAdmin or `psql`, keep the result, and choose the exact types later. An empty result means that nothing is lost.
+
+```sql
+SELECT "workspaceId", id, name, kind
+FROM "Asset"
+WHERE kind::"AssetKind" IN ('COMPUTER', 'NETWORK_DEVICE')
+ORDER BY "workspaceId", name, id;
+```
+
+The IDs stay the same, so the result still fits after the upgrade.
+
 ## Integrity verification
 
-Prisma detects drift in tables, columns, keys and indexes, but not in CHECK constraints and triggers. `npm run db:verify` therefore runs three checks:
+Prisma detects drift in tables, columns, keys and indexes, but not in CHECK constraints, triggers, indexes on expressions and `NULLS NOT DISTINCT`. `npm run db:verify` therefore runs three checks:
 
 1. `prisma migrate status` finds pending or failed migrations.
 2. `prisma migrate diff` compares the database with the Prisma schema.
-3. `scripts/verify.mjs` compares every CHECK constraint, partial index and trigger with the expected definition, then tries to violate each rule.
+3. `scripts/verify.mjs` compares every CHECK constraint, trigger and special index (partial, on an expression, `NULLS NOT DISTINCT`) with the expected definition, then tries to violate each rule.
 
 The last step inserts temporary rows in one transaction and always rolls it back, so it is safe on a database with data. A CHECK constraint, partial index or trigger that is not listed in `scripts/constraints.mjs` is reported as well.
 

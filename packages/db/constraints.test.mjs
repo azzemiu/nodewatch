@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { after, before, describe, test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
+import { defineAssetTests } from './asset-cases.mjs';
 import { defineConstraintTests } from './constraint-cases.mjs';
 
 const MIGRATIONS = new URL('./prisma/migrations/', import.meta.url);
@@ -24,6 +25,17 @@ describe('constraints on PGlite', () => {
   after(() => db.close());
 
   defineConstraintTests(db);
+});
+
+describe('asset rules on PGlite', () => {
+  const db = new PGlite();
+
+  before(async () => {
+    for (const sql of await readMigrations()) await db.exec(sql);
+  });
+  after(() => db.close());
+
+  defineAssetTests(db);
 });
 
 describe('the workspace migrations', () => {

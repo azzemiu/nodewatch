@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, describe, test } from 'node:test';
 import type { WorkspaceRole } from '@nodewatch/shared';
+import { reserveInventoryNumbers } from '@nodewatch/db';
 import { WorkspaceEventsService } from '../../src/modules/workspaces/workspace-events.service.js';
 import { PASSWORD } from '../client.js';
 import { startApp } from '../support.js';
 import {
   config,
+  createAsset,
   db,
   join,
   list,
@@ -73,7 +75,10 @@ async function team(): Promise<{ workspace: string } & Record<WorkspaceRole, Per
 const addTask = (workspaceId: string, assignee: Person | null, state: 'TODO' | 'DONE' = 'TODO') =>
   db.task.create({ data: { workspaceId, title: 'Task', state, assigneeId: assignee?.id ?? null } });
 const addAsset = (workspaceId: string, owner: Person) =>
-  db.asset.create({ data: { workspaceId, name: 'Server', kind: 'SERVER', ownerId: owner.id } });
+  createAsset(workspaceId, { ownerId: owner.id });
+/** The latest event about a member. Those of the assets belong to the same change. */
+const lastMemberEvent = async (workspaceId: string) =>
+  (await eventsOf(workspaceId)).filter(({ targetType }) => targetType !== 'ASSET').at(-1);
 
 /** What must be true after any combination of requests. */
 async function assertConsistent(workspaceId: string, initial: Map<string, WorkspaceRole>) {
@@ -404,7 +409,7 @@ describe('work of a member', () => {
     await assert.rejects(addTask(workspace, MEMBER), /viewer cannot receive work/);
     await assert.rejects(addAsset(workspace, MEMBER), /viewer cannot receive work/);
 
-    const event = (await eventsOf(workspace)).at(-1);
+    const event = await lastMemberEvent(workspace);
     assert.equal(event?.type, 'MEMBER_ROLE_CHANGED');
     assert.equal(event.actorId, OWNER.id);
     assert.equal(event.targetType, 'MEMBER');
@@ -469,7 +474,7 @@ describe('work of a member', () => {
       // Unknown stays unknown. The assignee may not be the person who finished it.
       assert.equal((await task(done.id)).completedById, null);
       assert.equal((await task(finishedByOther.id)).completedById, ADMIN.id);
-      const event = (await eventsOf(workspace)).at(-1);
+      const event = await lastMemberEvent(workspace);
       assert.equal(event?.type, how === 'removed' ? 'MEMBER_REMOVED' : 'MEMBER_LEFT');
       assert.equal(event.actorId, how === 'removed' ? OWNER.id : MEMBER.id);
       assert.equal(event.targetId, MEMBER.id);
@@ -513,7 +518,7 @@ describe('transferring the ownership', () => {
     assert.equal((await open(MEMBER, workspace)).json['role'], 'OWNER');
     assert.equal(await db.task.count({ where: { assigneeId: OWNER.id } }), 1);
 
-    const event = (await eventsOf(workspace)).at(-1);
+    const event = await lastMemberEvent(workspace);
     assert.equal(event?.type, 'OWNERSHIP_TRANSFERRED');
     assert.equal(event.actorId, OWNER.id);
     assert.equal(event.targetId, MEMBER.id);
@@ -613,6 +618,58 @@ describe('transferring the ownership', () => {
       await app.close();
     }
   });
+});
+
+test('every asset tells why nobody is responsible any more', async () => {
+  for (const [reason, end] of [
+    ['MEMBER_REMOVED', (w, { OWNER, MEMBER }) => remove(OWNER, w, MEMBER.id)],
+    ['MEMBER_LEFT', (w, { MEMBER }) => leave(MEMBER, w)],
+    ['MEMBER_BECAME_VIEWER', (w, { OWNER, MEMBER }) => setRole(OWNER, w, MEMBER.id, 'VIEWER')],
+  ] as [string, (w: string, people: Record<WorkspaceRole, Person>) => ReturnType<typeof leave>][]) {
+    const { workspace, ...people } = await team();
+    const { OWNER, ADMIN, MEMBER } = people;
+    const own = [
+      await createAsset(workspace, { ownerId: MEMBER.id }),
+      await createAsset(workspace, { ownerId: MEMBER.id, archivedAt: new Date() }),
+    ];
+    const other = await createAsset(workspace, { ownerId: ADMIN.id });
+
+    assert.ok((await end(workspace, people)).status < 300);
+    const events = (await eventsOf(workspace)).filter(({ targetType }) => targetType === 'ASSET');
+    assert.deepEqual(events.map(({ targetId }) => targetId).sort(), own.map(({ id }) => id).sort());
+    for (const { type, actorId, metadata } of events) {
+      assert.equal(type, 'ASSET_RESPONSIBLE_CHANGED');
+      assert.equal(actorId, reason === 'MEMBER_LEFT' ? MEMBER.id : OWNER.id);
+      assert.deepEqual(metadata, { previousId: MEMBER.id, responsibleId: null, reason });
+    }
+    // An archived asset is no work that somebody has to give to another person.
+    const { metadata } = (await lastMemberEvent(workspace)) ?? {};
+    assert.equal((metadata as { assetsWithoutOwner: number }).assetsWithoutOwner, 1);
+    // A form that is still open must notice the change.
+    const versions = await db.asset.findMany({ where: { workspaceId: workspace } });
+    for (const { id, version, ownerId } of versions) {
+      const isOther = id === other.id;
+      assert.deepEqual([version, ownerId], isOther ? [1, ADMIN.id] : [2, null]);
+    }
+  }
+});
+
+test('a member with very many assets can be removed', async () => {
+  const { workspace, OWNER, MEMBER } = await team();
+  const COUNT = 10_000;
+  await db.$transaction(async (tx) => {
+    const first = await reserveInventoryNumbers(tx, workspace, COUNT);
+    await tx.asset.createMany({
+      data: Array.from({ length: COUNT }, (_, index) => ({
+        ...{ workspaceId: workspace, name: `Asset ${index}`, type: 'SERVER' as const },
+        ...{ inventoryNumber: first + index, ownerId: MEMBER.id },
+      })),
+    });
+  });
+  const { status, json } = await remove(OWNER, workspace, MEMBER.id);
+  assert.deepEqual([status, json['assetsWithoutOwner']], [200, COUNT]);
+  const type = 'ASSET_RESPONSIBLE_CHANGED';
+  assert.equal(await db.workspaceEvent.count({ where: { workspaceId: workspace, type } }), COUNT);
 });
 
 test('a change without its event is rolled back completely', async (t) => {

@@ -8,6 +8,7 @@ import { startApp } from '../support.js';
 import {
   accept,
   config,
+  createAsset,
   db,
   eventsOf,
   invitationEmails,
@@ -209,9 +210,7 @@ test('E: a removed member loses the work, and the history stays true', async () 
     data: { workspaceId, title: 'Finished', state: 'DONE', assigneeId, completedById: assigneeId },
   });
   const unfinished = await db.task.create({ data: { workspaceId, title: 'Open', assigneeId } });
-  const asset = await db.asset.create({
-    data: { workspaceId, name: 'Server', kind: 'SERVER', ownerId: member.id },
-  });
+  const asset = await createAsset(workspaceId, { ownerId: member.id });
   const removed = await send(owner, 'DELETE', memberPath(workspaceId, member));
   assert.deepEqual(removed.json, { unassignedTasks: 1, assetsWithoutOwner: 1 });
   const taskOf = (id: string) => db.task.findFirstOrThrow({ where: { id } });

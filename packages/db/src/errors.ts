@@ -41,7 +41,11 @@ const UNAVAILABLE_MESSAGES = [
 function driverCause(error: Prisma.PrismaClientKnownRequestError) {
   const adapterError = error.meta?.['driverAdapterError'];
   if (!(adapterError instanceof Error)) return {};
-  return (adapterError.cause ?? {}) as { kind?: string; originalCode?: string };
+  return (adapterError.cause ?? {}) as {
+    kind?: string;
+    originalCode?: string;
+    constraint?: { index?: string };
+  };
 }
 
 /** Whether a query failed because PostgreSQL could not be used, not because of the query. */
@@ -71,7 +75,13 @@ export function isTransactionConflict(error: unknown): boolean {
   );
 }
 
-/** Whether a write failed because a row with the same unique values exists. */
-export function isUniqueViolation(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
+/**
+ * Whether a write failed because a row with the same unique values exists. A table can have several
+ * unique indexes that mean different things, so name the one that you want to explain.
+ */
+export function isUniqueViolation(error: unknown, index?: string): boolean {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') {
+    return false;
+  }
+  return index === undefined || driverCause(error).constraint?.index === index;
 }

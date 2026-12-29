@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { DatabaseTransaction } from '@nodewatch/db';
 import { canManageRole, hasPermission } from '@nodewatch/domain';
-import type { UnassignedWork, WorkspaceRole } from '@nodewatch/shared';
+import type { ResponsibilityReason, UnassignedWork, WorkspaceRole } from '@nodewatch/shared';
 import { parseUuid } from '../../../common/validation/uuid.js';
 import { ReauthenticationService } from '../../auth/services/reauthentication.service.js';
 import {
@@ -60,7 +60,11 @@ export class MembersService {
       let work = NO_WORK;
       if (role !== previousRole) {
         if (!hasPermission(role, 'work:receive')) {
-          work = await this.unassign(workspaceId, memberId, 'unfinished', tx);
+          work = await this.unassign(
+            { workspaceId, actorId, memberId },
+            'MEMBER_BECAME_VIEWER',
+            tx,
+          );
         }
         await tx.membership.update({
           where: { workspaceId_userId: { workspaceId, userId: memberId } },
@@ -190,7 +194,7 @@ export class MembersService {
     tx: DatabaseTransaction,
   ): Promise<UnassignedWork> {
     const { workspaceId, actorId, memberId, previousRole } = change;
-    const work = await this.unassign(workspaceId, memberId, 'all', tx);
+    const work = await this.unassign(change, type, tx);
     await tx.membership.delete({
       where: { workspaceId_userId: { workspaceId, userId: memberId } },
       select: { userId: true },
@@ -206,26 +210,47 @@ export class MembersService {
   /**
    * Takes tasks and assets from a locked member. This never says who finished a task, because the
    * assignee may be somebody else. One statement decides for each task, so one that is finished
-   * meanwhile is treated correctly.
+   * meanwhile is treated correctly. A new Viewer keeps finished tasks.
+   *
+   * Archived assets are taken as well, but are no work that somebody has to give to another person.
+   * Each asset gets an event, because its own history must tell why nobody is responsible.
    */
   private async unassign(
-    workspaceId: string,
-    memberId: string,
-    tasks: 'unfinished' | 'all',
+    { workspaceId, actorId, memberId }: { workspaceId: string; actorId: string; memberId: string },
+    reason: Exclude<ResponsibilityReason, 'REQUESTED'>,
     tx: DatabaseTransaction,
   ): Promise<UnassignedWork> {
     const [counted] = await tx.$queryRaw<{ unassignedTasks: number }[]>`
       WITH changed AS (
         UPDATE "Task" SET "assigneeId" = NULL
         WHERE "workspaceId" = ${workspaceId}::uuid AND "assigneeId" = ${memberId}::uuid
-          AND (${tasks === 'all'} OR state <> 'DONE')
+          AND (${reason !== 'MEMBER_BECAME_VIEWER'} OR state <> 'DONE')
         RETURNING state
       )
       SELECT count(*) FILTER (WHERE state <> 'DONE')::int AS "unassignedTasks" FROM changed`;
-    const { count } = await tx.asset.updateMany({
-      where: { workspaceId, ownerId: memberId },
-      data: { ownerId: null },
-    });
-    return { unassignedTasks: counted?.unassignedTasks ?? 0, assetsWithoutOwner: count };
+    // Locked in the order of their IDs, like all changes of several assets.
+    const assets = await tx.$queryRaw<{ id: string; isArchived: boolean }[]>`
+      WITH taken AS (
+        SELECT id FROM "Asset"
+        WHERE "workspaceId" = ${workspaceId}::uuid AND "ownerId" = ${memberId}::uuid
+        ORDER BY id FOR UPDATE
+      )
+      UPDATE "Asset" a SET "ownerId" = NULL, version = a.version + 1, "updatedAt" = now()
+      FROM taken WHERE a."workspaceId" = ${workspaceId}::uuid AND a.id = taken.id
+      RETURNING a.id, a."archivedAt" IS NOT NULL AS "isArchived"`;
+    await this.events.record(
+      assets.map(({ id }) => ({
+        type: 'ASSET_RESPONSIBLE_CHANGED',
+        workspaceId,
+        actorId,
+        assetId: id,
+        metadata: { previousId: memberId, responsibleId: null, reason },
+      })),
+      tx,
+    );
+    return {
+      unassignedTasks: counted?.unassignedTasks ?? 0,
+      assetsWithoutOwner: assets.filter(({ isArchived }) => !isArchived).length,
+    };
   }
 }
