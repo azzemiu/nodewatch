@@ -1,6 +1,6 @@
 import { EMAIL_PAUSE_SECONDS } from './account-rules';
 import type { EmailRequestFormProps } from './email-request-form';
-import { useForgotPassword, useResendVerification } from './use-account-actions';
+import { useConfirmEmail, useForgotPassword, useResendVerification } from './use-account-actions';
 
 export type EmailRequestState = Pick<
   EmailRequestFormProps,
@@ -13,7 +13,15 @@ export type EmailRequestState = Pick<
  * verification and recovery separately, but with the same pause.
  */
 function useEmailRequest(
-  { run, isPending, error, data, settledAt }: ReturnType<typeof useResendVerification>,
+  {
+    run,
+    isPending,
+    error,
+    data,
+    settledAt,
+  }: Omit<ReturnType<typeof useResendVerification>, 'run' | 'reset'> & {
+    run: (request: { email: string }) => Promise<boolean>;
+  },
   sentAt: number | undefined,
 ): EmailRequestState & { settledAt: number | undefined } {
   const isAccepted = data !== undefined;
@@ -32,3 +40,9 @@ export const useVerificationRequest = (sentAt?: number) =>
   useEmailRequest(useResendVerification(), sentAt);
 
 export const useRecoveryRequest = (sentAt?: number) => useEmailRequest(useForgotPassword(), sentAt);
+
+/** For the address of the signed-in user, whatever the form passes on. */
+export function useConfirmationRequest() {
+  const { run, ...action } = useConfirmEmail();
+  return useEmailRequest({ ...action, run: () => run() }, undefined);
+}

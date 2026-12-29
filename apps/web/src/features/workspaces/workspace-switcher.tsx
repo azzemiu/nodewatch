@@ -148,6 +148,8 @@ interface WorkspaceSwitcherProps {
   /** Runs before a link opens another page. */
   onLeave?: () => void;
   onCloseAutoFocus?: ComponentProps<typeof PopoverContent>['onCloseAutoFocus'];
+  /** Another link above the others. Gets their look, and what to call when it is used. */
+  renderLink?: (props: { className: string; onClick: () => void }) => ReactNode;
   /** The button. */
   children: ReactNode;
 }
@@ -160,6 +162,7 @@ export function WorkspaceSwitcher({
   side,
   onLeave,
   onCloseAutoFocus,
+  renderLink,
   children,
 }: WorkspaceSwitcherProps) {
   const leave = () => {
@@ -179,6 +182,7 @@ export function WorkspaceSwitcher({
       >
         <Workspaces currentId={currentId} onLeave={leave} />
         <div className="border-t p-1.5">
+          {renderLink?.({ className: ROW, onClick: leave })}
           <Link to={NEW_WORKSPACE_PATH} onClick={leave} className={ROW}>
             <Plus aria-hidden="true" className="size-4 text-muted-foreground" />
             Create workspace

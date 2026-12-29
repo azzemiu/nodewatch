@@ -4,6 +4,7 @@ import { useCurrentUser } from '@/lib/auth/use-auth';
 import { usePageTitle } from '@/lib/use-page-title';
 import { useWorkspaces } from '@/lib/workspaces/use-workspaces';
 import { CreateWorkspace } from './create-workspace';
+import { ReceivedInvitations } from './received-invitations';
 
 /** For people without a workspace, new or not. */
 export function StartPage() {
@@ -18,6 +19,8 @@ export function StartPage() {
       title={user ? `Welcome, ${user.firstName}` : 'Welcome'}
       description="Everything in Nodewatch belongs to a workspace. Create one for your team to begin."
     >
+      {/* First, so that nobody who was invited creates an empty workspace by mistake. */}
+      <ReceivedInvitations isMain />
       <CreateWorkspace />
       <section aria-labelledby="about-workspaces">
         <h2 id="about-workspaces" className="type-h3 mb-3">
@@ -36,8 +39,8 @@ export function StartPage() {
           </dd>
           <dt className="font-medium">Missing one?</dt>
           <dd className="text-muted-foreground max-sm:-mt-3">
-            If you used a workspace before, it was deleted or your access was removed. Ask its
-            owner. Invitations cannot be accepted here yet.
+            Invitations for your email address appear above. If you used a workspace before, it was
+            deleted or your access was removed, so ask its owner.
           </dd>
         </dl>
       </section>

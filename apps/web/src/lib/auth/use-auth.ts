@@ -66,6 +66,6 @@ export function useCurrentUser({ sharesRecent = false } = {}) {
 
 /** Undefined until the profile is loaded, and without a user. */
 export function useIsEmailVerified(): boolean | undefined {
-  const { data } = useCurrentUser();
+  const { data } = useCurrentUser({ sharesRecent: true });
   return data && data.emailVerifiedAt !== null;
 }

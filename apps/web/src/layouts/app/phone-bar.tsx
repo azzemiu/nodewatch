@@ -16,6 +16,7 @@ import { useCurrentUser } from '@/lib/auth/use-auth';
 import { ACCOUNT_PATH } from './account-menu';
 import { SETTINGS } from './destinations';
 import { Destinations, Entry, SwitcherLabel } from './sidebar';
+import { InvitationsLink } from './invitations-link';
 import type { Leaving } from './use-leaving';
 import type { ShownWorkspace } from './use-shown-workspace';
 
@@ -58,6 +59,7 @@ export function PhoneBar({ shown, onSignOut, isSigningOut, leaving }: PhoneBarPr
         side="bottom"
         onLeave={leaving.leave}
         onCloseAutoFocus={leaving.onCloseAutoFocus}
+        renderLink={(props) => <InvitationsLink {...props} />}
       >
         <button
           type="button"

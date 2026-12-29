@@ -112,6 +112,10 @@ export const routes: RouteObject[] = [
                   Component: (await import('@/pages/verify-email-page')).VerifyEmailPage,
                 }),
               },
+              {
+                path: 'invite',
+                lazy: async () => ({ Component: (await import('@/pages/invite-page')).InvitePage }),
+              },
             ],
           },
         ],

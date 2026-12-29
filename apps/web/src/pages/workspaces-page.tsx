@@ -9,6 +9,7 @@ import { describeError } from '@/lib/describe-error';
 import { usePageTitle } from '@/lib/use-page-title';
 import { NEW_WORKSPACE_PATH } from '@/lib/workspaces/describe-workspace';
 import { useWorkspaces } from '@/lib/workspaces/use-workspaces';
+import { ReceivedInvitations } from './received-invitations';
 
 export function WorkspacesPage() {
   usePageTitle('Your workspaces');
@@ -36,6 +37,7 @@ export function WorkspacesPage() {
         description="Open one to continue. Each has its own members and data."
         actions={workspaces?.length ? create : undefined}
       >
+        <ReceivedInvitations />
         {!workspaces ? (
           <Panel>
             <ErrorState title="Your workspaces could not be loaded" {...retry}>

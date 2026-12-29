@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import { ROLE_NAMES } from '@/lib/workspaces/describe-workspace';
 import { AccountMenu, Initials } from './account-menu';
 import { type Destination, GROUPS, SETTINGS } from './destinations';
+import { InvitationsLink } from './invitations-link';
 import type { Leaving } from './use-leaving';
 import type { ShownWorkspace } from './use-shown-workspace';
 
@@ -202,6 +203,7 @@ export function Sidebar({
         side={side}
         onLeave={leaving.leave}
         onCloseAutoFocus={leaving.onCloseAutoFocus}
+        renderLink={(props) => <InvitationsLink {...props} />}
       >
         <Hint text={workspace?.name ?? 'Workspaces'} isOn={isCompact}>
           <button

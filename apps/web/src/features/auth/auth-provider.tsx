@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useEffect } from 'react';
 import type { AuthSession } from '@/lib/auth/auth-session';
 import { AuthContext } from '@/lib/auth/use-auth';
+import { forgetLinkToken } from '@/lib/link-token';
 import { forgetLastWorkspace } from '@/lib/workspaces/last-workspace';
 
 interface AuthProviderProps {
@@ -23,6 +24,8 @@ export function AuthProvider({ session, children }: AuthProviderProps) {
         if (state.status === 'authenticated') forgetLastWorkspace(state.userId);
         queryClient.removeQueries({ predicate: ({ meta }) => meta?.['isPublic'] !== true });
         queryClient.getMutationCache().clear();
+        // An invitation that this person has opened is not for the next one.
+        forgetLinkToken('/invite');
       }),
     [session, queryClient],
   );

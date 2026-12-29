@@ -9,6 +9,7 @@ import { ApiError } from '@/lib/api/api-error';
 import { authApi } from '@/lib/auth/auth-api';
 import { authKeys, useAuth, useAuthSession } from '@/lib/auth/use-auth';
 import { useAction } from '@/lib/use-action';
+import { receivedKey } from '@/lib/workspaces/workspace-cache';
 
 export function useSignIn() {
   return useAction(useAuthSession().signIn);
@@ -41,6 +42,8 @@ export function useVerifyEmail() {
       const state = session.getState();
       if (state.status === 'authenticated') {
         void queryClient.invalidateQueries({ queryKey: authKeys.user(state.userId) });
+        // They depend on when the address was confirmed.
+        void queryClient.invalidateQueries({ queryKey: receivedKey(state.userId) });
       }
     }
   });
@@ -50,6 +53,12 @@ export function useVerifyEmail() {
 export function useResendVerification() {
   const { publicApi } = useAuthSession();
   return useAction((data: EmailRequest) => authApi.resendVerification(publicApi, data));
+}
+
+/** For the signed-in user, whose address is verified but was confirmed too long ago. */
+export function useConfirmEmail() {
+  const session = useAuthSession();
+  return useAction(() => authApi.confirmEmail(session.api));
 }
 
 /** The answer does not say whether the address has an account. */

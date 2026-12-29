@@ -99,6 +99,9 @@ export const authApi = {
   // Need an access token
   getCurrentUser: (http: HttpMethods, options?: RequestOptions) =>
     http.get('/auth/me', { ...options, ...COOKIE, schema: userProfileSchema }),
+  /** Sends a link to the verified address of the user, for proving it again. */
+  confirmEmail: (http: HttpMethods) =>
+    http.post('/auth/confirm-email', { ...COOKIE, schema: messageSchema }),
   listSessions: (http: HttpMethods, options?: RequestOptions) =>
     http.get('/auth/sessions', { ...options, ...COOKIE, schema: sessionsSchema }),
 
