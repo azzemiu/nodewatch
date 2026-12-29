@@ -9,6 +9,7 @@ import { describeError } from '@/lib/describe-error';
 import { usePageTitle } from '@/lib/use-page-title';
 import { NEW_WORKSPACE_PATH } from '@/lib/workspaces/describe-workspace';
 import { useWorkspaces } from '@/lib/workspaces/use-workspaces';
+import { DeletedLink } from './deleted-link';
 import { ReceivedInvitations } from './received-invitations';
 
 export function WorkspacesPage() {
@@ -53,6 +54,9 @@ export function WorkspacesPage() {
             </EmptyState>
           </Panel>
         )}
+        <p className="type-small text-muted-foreground">
+          Missing one that you owned? Look at your <DeletedLink />.
+        </p>
       </AppPage>
     </>
   );

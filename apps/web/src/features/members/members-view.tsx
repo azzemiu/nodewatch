@@ -9,12 +9,12 @@ import { EmptyState, ErrorState } from '@/components/shared/states';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { describeError } from '@/lib/describe-error';
-import { useSettled } from '@/lib/use-settled';
 import { useCurrentWorkspace } from '@/lib/workspaces/current-workspace';
 import { ROLE_NAMES } from '@/lib/workspaces/describe-workspace';
 import { useUserId } from '@/lib/workspaces/workspace-cache';
 import { MemberDetails } from './member-details';
 import { type MemberActions, type MemberRights, MemberTable } from './member-table';
+import { SEARCH_MAX_LENGTH, useMemberSearch } from './use-member-search';
 import { useMembers } from './use-members';
 
 const ROLE_FILTER: { id: WorkspaceRole | 'ALL'; label: string }[] = [
@@ -24,9 +24,6 @@ const ROLE_FILTER: { id: WorkspaceRole | 'ALL'; label: string }[] = [
   { id: 'MEMBER', label: ROLE_NAMES.MEMBER },
   { id: 'VIEWER', label: ROLE_NAMES.VIEWER },
 ];
-/** The limit of the API. */
-const SEARCH_MAX_LENGTH = 100;
-const TYPING_PAUSE_MS = 250;
 
 interface MembersViewProps extends Omit<MemberActions, 'onOpen'> {
   memberId: string | undefined;
@@ -40,14 +37,8 @@ export function MembersView({ memberId, onOpen, onInvite, ...actions }: MembersV
   const userId = useUserId();
   const { may, mayManage } = useCurrentWorkspace();
   const seesEmails = may('members:view-emails');
-  const [text, setText] = useState('');
+  const { text, setText, isTooLong, search } = useMemberSearch();
   const [role, setRole] = useState<WorkspaceRole | 'ALL'>('ALL');
-  // Pasted text can contain signs that nobody sees and the API rejects.
-  const entry = text.replace(/\p{Cc}/gu, ' ').trim();
-  const isTooLong = [...entry].length > SEARCH_MAX_LENGTH;
-  const settled = useSettled(isTooLong ? '' : entry, TYPING_PAUSE_MS);
-  // Without a text, there is nothing to wait for.
-  const search = entry === '' ? '' : settled;
   const list = useMembers({ search, role: role === 'ALL' ? undefined : role });
   const { members, error, isPlaceholderData, isFetching, hasNextPage } = list;
   const isFiltered = search !== '' || role !== 'ALL';
@@ -84,7 +75,7 @@ export function MembersView({ memberId, onOpen, onInvite, ...actions }: MembersV
           />
         </div>
         <Pick label="Role" value={role} options={ROLE_FILTER} onChange={setRole} />
-        {(entry !== '' || role !== 'ALL') && (
+        {(text.trim() !== '' || role !== 'ALL') && (
           <Button variant="ghost" className="pointer-coarse:h-11" onClick={clear}>
             Clear
           </Button>

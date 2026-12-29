@@ -179,6 +179,13 @@ export const routes: RouteObject[] = [
                       Component: (await import('@/pages/account/invitations-page')).InvitationsPage,
                     }),
                   },
+                  {
+                    path: 'deleted-workspaces',
+                    lazy: async () => ({
+                      Component: (await import('@/pages/account/deleted-workspaces-page'))
+                        .DeletedWorkspacesPage,
+                    }),
+                  },
                 ],
               },
               {
@@ -222,6 +229,14 @@ export const routes: RouteObject[] = [
                             lazy: async () => ({
                               Component: (await import('@/pages/workspace-settings/roles-page'))
                                 .RolesPage,
+                            }),
+                          },
+                          {
+                            path: 'danger-zone',
+                            lazy: async () => ({
+                              Component: (
+                                await import('@/pages/workspace-settings/danger-zone-page')
+                              ).DangerZonePage,
                             }),
                           },
                         ],

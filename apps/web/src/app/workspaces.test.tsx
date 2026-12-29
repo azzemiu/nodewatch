@@ -35,6 +35,7 @@ beforeAll(() =>
     import('@/layouts/workspace-settings-layout'),
     import('@/pages/workspace-settings/general-page'),
     import('@/pages/workspace-settings/roles-page'),
+    import('@/pages/workspace-settings/danger-zone-page'),
     import('@/pages/account/appearance-page'),
     import('@/layouts/auth-layout'),
     import('@/layouts/workspace-layout'),
@@ -430,12 +431,12 @@ test('a new role is noticed when the user comes back', async () => {
   server.rememberUser();
   const { router } = open(`/w/${harbor.id}`);
   await title('Harbor');
-  await act(() => router.navigate(`/w/${harbor.id}/settings`));
-  await screen.findByRole('textbox', { name: 'Name' });
+  await act(() => router.navigate(`/w/${harbor.id}/settings/danger-zone`));
+  await screen.findByRole('button', { name: 'Delete workspace' });
   harbor.roles.set('alex', 'VIEWER');
   comeBack();
   await screen.findByRole('button', { name: /^Harbor ?Viewer/ });
-  expect(screen.queryByRole('textbox', { name: 'Name' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Delete workspace' })).toBeNull();
 });
 
 test('a failed check keeps the page and says that it may be old', async () => {

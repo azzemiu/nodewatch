@@ -3,6 +3,7 @@ import type {
   MemberListResponse,
   MemberResponse,
   UnassignedWork,
+  WorkspaceResponse,
 } from '@nodewatch/shared';
 import {
   type InfiniteData,
@@ -12,20 +13,21 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
 import { ApiError } from '@/lib/api/api-error';
 import { useAuthSession } from '@/lib/auth/use-auth';
 import { withKnownOutcome } from '@/lib/outcome';
+import { useSeriousAction } from '@/lib/use-serious-action';
 import { useSingleMutation } from '@/lib/use-single-mutation';
 import { useCurrentWorkspace } from '@/lib/workspaces/current-workspace';
-import { forgetLastWorkspace } from '@/lib/workspaces/last-workspace';
+import { useWorkspaceExit } from '@/lib/workspaces/use-workspace-exit';
 import { workspaceApi } from '@/lib/workspaces/workspace-api';
 import {
   checkAccess,
   FRESH_MS,
   isWorkspaceMissing,
+  isWrongPassword,
   ONLINE,
-  updateList,
+  replaceWorkspace,
   useUserId,
   workspaceKeys,
 } from '@/lib/workspaces/workspace-cache';
@@ -222,15 +224,7 @@ export function useLeaveWorkspace(onLeft: () => Promise<void> | void) {
   const queryClient = useQueryClient();
   const userId = useUserId();
   const { id } = useCurrentWorkspace().workspace;
-  const hasLeft = useRef(false);
-  // The page stays until the next one is ready, even after the address has changed. Without its
-  // data, it would ask for it again, and again after each rejection.
-  useEffect(
-    () => () => {
-      if (hasLeft.current) queryClient.removeQueries({ queryKey: workspaceKeys.one(userId, id) });
-    },
-    [queryClient, userId, id],
-  );
+  const exit = useWorkspaceExit(id);
   return useSingleMutation({
     networkMode: 'always',
     mutationFn: () =>
@@ -250,14 +244,7 @@ export function useLeaveWorkspace(onLeft: () => Promise<void> | void) {
         },
       ),
     onError: (error) => checkAccess(queryClient, userId, id, error),
-    onSuccess: async () => {
-      // First, because the next page chooses among the workspaces that are left.
-      updateList(queryClient, userId, (list) => list.filter((entry) => entry.id !== id));
-      forgetLastWorkspace(userId, id);
-      hasLeft.current = true;
-      await onLeft();
-      void queryClient.invalidateQueries({ queryKey: workspaceKeys.list(userId) });
-    },
+    onSuccess: () => exit(onLeft),
   });
 }
 
@@ -283,5 +270,40 @@ export function useOwner({ isNeeded }: { isNeeded: boolean }) {
     },
     enabled: isNeeded,
     ...ONLINE,
+  });
+}
+
+/** Makes another member the owner. The user becomes an admin and cannot take it back. */
+export function useTransferOwnership(
+  onTransferred: (member: MemberResponse, workspace: WorkspaceResponse) => void,
+) {
+  const session = useAuthSession();
+  const queryClient = useQueryClient();
+  const userId = useUserId();
+  const { id } = useCurrentWorkspace().workspace;
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: workspaceKeys.one(userId, id) });
+  };
+  return useSeriousAction({
+    change: (
+      member: MemberResponse,
+      confirmation: { workspaceName: string; currentPassword: string },
+    ) => workspaceApi.transfer(session.api, id, { userId: member.userId, ...confirmation }),
+    check: async (member) => {
+      const [workspace, { role }] = await Promise.all([
+        workspaceApi.get(session.api, id),
+        memberApi.get(session.api, id, member.userId),
+      ]);
+      return role === 'OWNER' ? workspace : undefined;
+    },
+    onDone: async (workspace, member) => {
+      await replaceWorkspace(queryClient, userId, workspace);
+      refresh();
+      onTransferred(member, workspace);
+    },
+    onFailed: (error) => {
+      // The name, the role or the member may have changed. A wrong password says nothing new.
+      if (!isWrongPassword(error)) refresh();
+    },
   });
 }

@@ -40,3 +40,4 @@ export const workspacePath = (workspaceId: string) => `/w/${workspaceId}`;
 export const membersPath = (workspaceId: string) => `${workspacePath(workspaceId)}/members`;
 export const settingsPath = (workspaceId: string) => `${workspacePath(workspaceId)}/settings`;
 export const rolesPath = (workspaceId: string) => `${settingsPath(workspaceId)}/roles`;
+export const dangerZonePath = (workspaceId: string) => `${settingsPath(workspaceId)}/danger-zone`;

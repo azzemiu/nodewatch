@@ -8,11 +8,11 @@ import { RenameForm } from '@/features/workspace-settings/rename-form';
 import { formatDay } from '@/lib/format-day';
 import { usePageTitle } from '@/lib/use-page-title';
 import { useCurrentWorkspace } from '@/lib/workspaces/current-workspace';
-import { membersPath, ROLE_NAMES } from '@/lib/workspaces/describe-workspace';
+import { dangerZonePath, membersPath, ROLE_NAMES } from '@/lib/workspaces/describe-workspace';
 
 export function GeneralSettingsPage() {
   usePageTitle('General settings');
-  const { workspace } = useCurrentWorkspace();
+  const { workspace, may } = useCurrentWorkspace();
   return (
     <>
       <SettingsSection title="General">
@@ -40,6 +40,11 @@ export function GeneralSettingsPage() {
           <RoomyButton asChild variant="outline">
             <Link to={membersPath(workspace.id)}>Members</Link>
           </RoomyButton>
+          {may('ownership:transfer') && (
+            <RoomyButton asChild variant="outline">
+              <Link to={dangerZonePath(workspace.id)}>Transfer the ownership</Link>
+            </RoomyButton>
+          )}
         </div>
       </SettingsSection>
     </>

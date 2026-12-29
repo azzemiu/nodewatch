@@ -1,5 +1,6 @@
 import type { InvitableRole, MemberResponse } from '@nodewatch/shared';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { FormMessage } from '@/components/form/form-message';
 import { Choice } from '@/components/shared/choice';
@@ -16,7 +17,12 @@ import {
 import { useFailure } from '@/lib/use-failure';
 import { useReturnFocus } from '@/lib/use-return-focus';
 import { useCurrentWorkspace } from '@/lib/workspaces/current-workspace';
-import { ASSIGNABLE_ROLES, fullName, ROLE_NAMES } from '@/lib/workspaces/describe-workspace';
+import {
+  dangerZonePath,
+  ASSIGNABLE_ROLES,
+  fullName,
+  ROLE_NAMES,
+} from '@/lib/workspaces/describe-workspace';
 import { describeWork } from './describe-work';
 import { isMemberMissing, useChangeRole, useLeaveWorkspace, useRemoveMember } from './use-members';
 
@@ -202,7 +208,15 @@ export function LeaveDialog({
       >
         <p>
           A workspace always has exactly one owner, so you cannot leave it before you hand the
-          ownership to another member. That is not possible on this page yet.
+          ownership to another member.
+        </p>
+        <p>
+          <Link
+            to={dangerZonePath(workspace.id)}
+            className="inline-flex items-center text-foreground underline underline-offset-4 pointer-coarse:min-h-11"
+          >
+            Transfer the ownership
+          </Link>
         </p>
       </ConfirmDialog>
     );

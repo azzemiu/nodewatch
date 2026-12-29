@@ -1,4 +1,5 @@
 import { Navigate } from 'react-router';
+import { DeletedLink } from './deleted-link';
 import { AppPage } from '@/components/shared/app-page';
 import { useCurrentUser } from '@/lib/auth/use-auth';
 import { usePageTitle } from '@/lib/use-page-title';
@@ -40,7 +41,8 @@ export function StartPage() {
           <dt className="font-medium">Missing one?</dt>
           <dd className="text-muted-foreground max-sm:-mt-3">
             Invitations for your email address appear above. If you used a workspace before, it was
-            deleted or your access was removed, so ask its owner.
+            deleted or your access was removed, so ask its owner. What you have owned is in your{' '}
+            <DeletedLink />.
           </dd>
         </dl>
       </section>

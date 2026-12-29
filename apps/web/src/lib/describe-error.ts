@@ -19,6 +19,10 @@ const BY_CODE: Record<string, string> = {
   PERMISSION_DENIED: 'Your role in this workspace does not allow this.',
   MEMBER_NOT_FOUND: 'This person is not a member of this workspace any more.',
   OWN_MEMBERSHIP: 'You cannot change your own membership. You can leave the workspace instead.',
+  MEMBER_NOT_VERIFIED:
+    'This person has not verified their email address yet. Choose somebody else.',
+  CONFIRMATION_MISMATCH: 'This is not the current name of the workspace.',
+  RECOVERY_PERIOD_OVER: 'The time to restore this workspace is over.',
   OWNER_CANNOT_LEAVE: 'The owner cannot leave the workspace. Ownership must be transferred first.',
   OWNER_IS_ONLY_MEMBER: 'You are the only member, so you cannot leave this workspace.',
   ALREADY_MEMBER: 'This person is already a member of this workspace.',

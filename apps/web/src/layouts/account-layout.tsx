@@ -3,6 +3,7 @@ import { SettingsLayout } from '@/components/shared/settings-layout';
 import {
   ACCOUNT_PATH,
   APPEARANCE_PATH,
+  DELETED_WORKSPACES_PATH,
   RECEIVED_INVITATIONS_PATH,
   SECURITY_PATH,
 } from '@/lib/account-paths';
@@ -13,6 +14,7 @@ const LINKS = [
   { label: 'Security', path: SECURITY_PATH },
   { label: 'Appearance', path: APPEARANCE_PATH },
   { label: 'Invitations', path: RECEIVED_INVITATIONS_PATH },
+  { label: 'Deleted workspaces', path: DELETED_WORKSPACES_PATH },
   { label: 'Your workspaces', path: WORKSPACES_PATH, isElsewhere: true },
 ];
 
