@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { preloadStartPage } from './config/preload-start-page.ts';
+import { shareRadix } from './config/share-radix.ts';
 import { DEFAULT_ENV, parseEnv } from './src/lib/env.ts';
 
 // The API accepts requests from this origin only, so another port would not work.
@@ -21,7 +22,7 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     root,
-    plugins: [react(), tailwindcss(), preloadStartPage()],
+    plugins: [react(), tailwindcss(), preloadStartPage(), shareRadix()],
     resolve: { alias: { '@': `${root}/src` } },
     server,
     preview: server,
