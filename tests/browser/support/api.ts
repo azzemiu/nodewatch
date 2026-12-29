@@ -60,19 +60,38 @@ export async function createPerson(firstName: string): Promise<Person> {
 export const createWorkspace = (owner: Person, name: string): Promise<Workspace> =>
   owner.send('POST', '/workspaces', { name });
 
-/** Invites somebody, who accepts. */
+export const invite = (
+  sender: Person,
+  { id }: Workspace,
+  { email }: Pick<Account, 'email'>,
+  role: Role = 'MEMBER',
+): Promise<{ id: string }> => sender.send('POST', `/workspaces/${id}/invitations`, { email, role });
+
+/** The roles by address, as the API sees them. */
+export async function readRoles(
+  reader: Person,
+  { id }: Workspace,
+): Promise<Record<string, string>> {
+  const { items } = await reader.send<{ items: { email: string; role: string }[] }>(
+    'GET',
+    `/workspaces/${id}/members`,
+  );
+  return Object.fromEntries(items.map(({ email, role }) => [email, role]));
+}
+
+/** Invites somebody, who accepts. Only the link of the email would make them an admin directly. */
 export async function addMember(
   owner: Person,
-  { id }: Workspace,
+  workspace: Workspace,
   person: Person,
   role: Role,
 ): Promise<void> {
-  const { email } = person;
-  const invitation = await owner.send<{ id: string }>('POST', `/workspaces/${id}/invitations`, {
-    email,
-    role,
-  });
+  const first = role === 'ADMIN' ? 'MEMBER' : role;
+  const invitation = await invite(owner, workspace, person, first);
   await person.send('POST', `/invitations/${invitation.id}/accept`);
+  if (role !== first) {
+    await owner.send('PATCH', `/workspaces/${workspace.id}/members/${person.id}`, { role });
+  }
 }
 
 export const removeMember = (owner: Person, { id }: Workspace, person: Person): Promise<void> =>

@@ -3,6 +3,9 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { docker, REPOSITORY, waitUntilAnswers } from './processes.js';
 
+/** Addresses of tests. The mail server rejects all others, as with a mistyped address. */
+const ACCEPTED = String.raw`@example\.test$`;
+
 /**
  * Starts a Mailpit container of its own, so that the inbox of the developer stays as it is.
  * It relays nothing, and its messages disappear with it.
@@ -17,6 +20,7 @@ export async function startMail(
   const name = `nodewatch-test-mail-${randomBytes(4).toString('hex')}`;
   await docker(
     ...['run', '--detach', '--rm', '--name', name, '--env', 'MP_DISABLE_VERSION_CHECK=true'],
+    ...['--env', `MP_SMTP_ALLOWED_RECIPIENTS=${ACCEPTED}`],
     ...['--publish', '127.0.0.1::1025', '--publish', '127.0.0.1::8025', image],
   );
   onCleanUp(async () => {

@@ -37,7 +37,7 @@ export default async function setup(): Promise<() => Promise<void>> {
       onCleanUp,
     });
     await startWeb({ port: webPort, apiUrl, onCleanUp });
-    publishAddresses({ web: webUrl, api: apiUrl, mail: mail.url });
+    publishAddresses({ web: webUrl, api: apiUrl, mail: mail.url, database: databaseUrl });
     return cleanUp;
   } catch (error) {
     await cleanUp();

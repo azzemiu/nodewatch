@@ -1,4 +1,3 @@
-import type { Page } from '@playwright/test';
 import { inventPerson } from '../support/accounts.js';
 import {
   addMember,
@@ -10,6 +9,7 @@ import {
 import { receiveLink } from '../support/mailbox.js';
 import {
   button,
+  comeBack,
   enterCredentials,
   expectTitle,
   field,
@@ -24,10 +24,6 @@ import {
 import { expect, test } from '../support/test.js';
 
 const MISSING = 'This workspace is not available';
-
-/** As when somebody comes back to the tab. */
-const comeBack = (page: Page) =>
-  page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })));
 
 test('a new user registers, verifies the address and creates a workspace', async ({ page }) => {
   const sam = inventPerson('Sam');

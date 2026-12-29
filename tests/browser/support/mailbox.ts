@@ -12,6 +12,9 @@ interface Message {
 const LINKS = {
   'verify-email': 'Verify your',
   'reset-password': 'Reset your',
+  invite: 'You are invited',
+  // Leads to the same page as the first verification.
+  'confirm-email': 'Confirm your',
 } as const;
 type LinkKind = keyof typeof LINKS;
 
@@ -38,7 +41,9 @@ export async function receiveLink(address: string, kind: LinkKind, count = 1): P
   const link = new URL(/https?:\S+\?token=\S+/.exec(Text)?.[0] ?? '');
   keepSecret(link.searchParams.get('token') ?? '');
   // The API builds the address, and the web application must have the page.
-  expect(link.origin + link.pathname).toBe(`${readAddress('web')}/${kind}`);
+  expect(link.origin + link.pathname).toBe(
+    `${readAddress('web')}/${kind === 'confirm-email' ? 'verify-email' : kind}`,
+  );
   return link.href;
 }
 

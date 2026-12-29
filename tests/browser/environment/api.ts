@@ -17,7 +17,7 @@ interface ApiOptions {
 }
 
 /** Only databases that `TestServer` has created have such a name. */
-function requireDisposable(databaseUrl: string): void {
+export function requireDisposable(databaseUrl: string): void {
   if (!/^\/nodewatch_test_[0-9a-f]{12}$/.test(new URL(databaseUrl).pathname)) {
     throw new Error('Browser tests work only in a database that was created for them');
   }

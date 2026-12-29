@@ -51,6 +51,16 @@ export async function signOut(page: Page): Promise<void> {
   await page.getByRole('menuitem', { name: 'Sign out' }).click();
 }
 
+/** As when somebody comes back to the tab. */
+export const comeBack = (page: Page) =>
+  page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })));
+
+/** Opens the menu in the row of a member. */
+export async function chooseFor(page: Page, name: string, action: string): Promise<void> {
+  await page.getByRole('button', { name: `Actions for ${name}` }).click();
+  await page.getByRole('menuitem', { name: action }).click();
+}
+
 export async function switchTo(page: Page, name: string): Promise<void> {
   await switcher(page).click();
   const panel = page.getByRole('dialog', { name: 'Workspaces' });
