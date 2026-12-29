@@ -2,8 +2,8 @@ import { LayoutGrid, Plus } from 'lucide-react';
 import { Link } from 'react-router';
 import { AppPage, PagePlaceholder, Panel } from '@/components/shared/app-page';
 import { Notice } from '@/components/shared/notice';
+import { RoomyButton } from '@/components/shared/roomy-button';
 import { EmptyState, ErrorState } from '@/components/shared/states';
-import { Button } from '@/components/ui/button';
 import { WorkspaceList } from '@/features/workspaces/workspace-list';
 import { describeError } from '@/lib/describe-error';
 import { usePageTitle } from '@/lib/use-page-title';
@@ -19,12 +19,12 @@ export function WorkspacesPage() {
 
   const retry = { onRetry: () => void refetch(), isRetrying: isFetching };
   const create = (
-    <Button asChild className="pointer-coarse:h-11">
+    <RoomyButton asChild>
       <Link to={NEW_WORKSPACE_PATH}>
         <Plus aria-hidden="true" />
         Create workspace
       </Link>
-    </Button>
+    </RoomyButton>
   );
   return (
     <>

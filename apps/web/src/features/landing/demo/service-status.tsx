@@ -1,4 +1,5 @@
 import { StatusBadge, StatusIndicator, type Status } from '@/components/shared/status';
+import { cn } from '@/lib/utils';
 import type { Health } from './scenario';
 import { Swap } from './swap';
 
@@ -30,7 +31,11 @@ export function HealthIndicator({ health, delay = 0 }: HealthProps) {
     <Swap id={health} delay={delay} from={[0, 4]} contentClassName="flex">
       <StatusIndicator
         status={status}
-        className={health === 'not-monitored' ? 'font-normal text-muted-foreground' : ''}
+        // Large text can need two lines on a phone.
+        className={cn(
+          'max-sm:whitespace-normal',
+          health === 'not-monitored' && 'font-normal text-muted-foreground',
+        )}
       >
         {label}
       </StatusIndicator>

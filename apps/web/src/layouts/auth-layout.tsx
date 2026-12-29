@@ -18,7 +18,7 @@ export function AuthLayout() {
   return (
     <div className="auth-page flex min-h-dvh flex-col">
       {/* In the corners on larger screens, so that it takes no height from the form. */}
-      <header className="flex shrink-0 items-center justify-between p-2 sm:p-4 md:absolute md:inset-x-0">
+      <header className="flex shrink-0 flex-wrap items-center justify-between p-2 sm:p-4 md:absolute md:inset-x-0">
         <Link to="/" className={LINK}>
           <ArrowLeft aria-hidden="true" className="size-4" />
           Start page

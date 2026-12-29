@@ -69,7 +69,7 @@ export function Overview() {
         <div
           role="group"
           aria-label="Moments of the outage"
-          className="relative flex h-11 justify-between lg:block"
+          className="relative flex min-h-11 flex-wrap justify-between gap-x-2 lg:block"
         >
           {MILESTONES.map(({ stage: milestone, label }, position) => (
             <button
@@ -90,7 +90,10 @@ export function Overview() {
             </button>
           ))}
         </div>
-        <div className="mt-3 overflow-hidden rounded-xl border bg-card shadow-lg" data-dashboard>
+        <div
+          className="@container mt-3 overflow-hidden rounded-xl border bg-card shadow-lg"
+          data-dashboard
+        >
           <div aria-hidden="true" inert>
             <DashboardPreview stage={stage} />
           </div>

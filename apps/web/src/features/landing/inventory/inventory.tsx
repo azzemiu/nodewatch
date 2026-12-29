@@ -156,17 +156,18 @@ export function Inventory() {
             const Icon = ICONS[item.kind];
             const isSelected = item === asset;
             return (
-              <li key={item.name} className="h-16">
+              <li key={item.name} className="min-h-16 lg:h-16">
                 <button
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => setSelected(item.name)}
-                  className="landing-stop flex size-full items-center gap-3 rounded-xl border bg-background px-3.5 text-left sm:gap-4 sm:px-4 lg:gap-2.5 lg:px-3 xl:gap-4 xl:px-4"
+                  className="landing-stop flex size-full min-h-16 items-center gap-3 rounded-xl border bg-background px-3.5 text-left max-[18rem]:flex-wrap max-[18rem]:py-3 sm:gap-4 sm:px-4 lg:gap-2.5 lg:px-3 xl:gap-4 xl:px-4"
                   data-active={isSelected}
                 >
                   <Icon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate leading-5 font-semibold">{item.name}</span>
+                  {/* Large text needs the whole width, below the icon and the owner. */}
+                  <span className="min-w-0 flex-1 max-[18rem]:order-last max-[18rem]:basis-full">
+                    <span className="block leading-5 font-semibold sm:truncate">{item.name}</span>
                     <span className="type-mono block truncate text-muted-foreground max-sm:hidden">
                       {item.address}
                     </span>
@@ -177,7 +178,7 @@ export function Inventory() {
                   <span className="hidden sm:block">
                     <HealthIndicator health={item.health} />
                   </span>
-                  <span className="flex shrink-0 lg:hidden">
+                  <span className="flex shrink-0 max-[18rem]:ml-auto lg:hidden">
                     <Initials person={item.owner} />
                     <span className="sr-only">
                       {item.owner ? `Owner: ${item.owner.name}` : 'No owner'}
@@ -223,10 +224,10 @@ export function Inventory() {
           ))}
         </div>
       </div>
-      <div className="mt-8 grid gap-x-12 gap-y-8 lg:mt-12 lg:grid-cols-[1fr_23rem]">
+      <div className="mt-8 grid grid-cols-1 gap-x-12 gap-y-8 lg:mt-12 lg:grid-cols-[1fr_23rem]">
         <p
           role="status"
-          className="min-h-[5.25rem] max-w-2xl text-lg leading-7 text-pretty sm:min-h-14"
+          className="min-h-[5.25rem] max-w-2xl text-lg leading-7 text-pretty wrap-break-word sm:min-h-14"
         >
           <Swap id={asset.name} from={[0, 6]}>
             {describe(asset)}

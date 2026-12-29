@@ -5,6 +5,7 @@ import { Panel } from '@/components/shared/app-page';
 import { OutdatedList, RowsPlaceholder } from '@/components/shared/list-states';
 import { Pick } from '@/components/shared/pick';
 import { ShowMore } from '@/components/shared/show-more';
+import { RoomyButton } from '@/components/shared/roomy-button';
 import { EmptyState, ErrorState } from '@/components/shared/states';
 import { Button } from '@/components/ui/button';
 import { describeError } from '@/lib/describe-error';
@@ -67,9 +68,9 @@ export function InvitationsView({ onInvite }: { onInvite: () => void }) {
                   : 'No invitations with this status'
             }
             action={
-              <Button variant="outline" className="pointer-coarse:h-11" onClick={onInvite}>
+              <RoomyButton variant="outline" onClick={onInvite}>
                 Invite somebody
-              </Button>
+              </RoomyButton>
             }
           >
             People accept with an account that has the invited email address.

@@ -5,6 +5,7 @@ import { Panel } from '@/components/shared/app-page';
 import { OutdatedList, RowsPlaceholder } from '@/components/shared/list-states';
 import { Pick } from '@/components/shared/pick';
 import { ShowMore } from '@/components/shared/show-more';
+import { RoomyButton } from '@/components/shared/roomy-button';
 import { EmptyState, ErrorState } from '@/components/shared/states';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -144,9 +145,9 @@ export function MembersView({ memberId, onOpen, onInvite, ...actions }: MembersV
           title="Nobody else is here yet"
           action={
             onInvite && (
-              <Button variant="outline" className="pointer-coarse:h-11" onClick={onInvite}>
+              <RoomyButton variant="outline" onClick={onInvite}>
                 Invite somebody
-              </Button>
+              </RoomyButton>
             )
           }
         >

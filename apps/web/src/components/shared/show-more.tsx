@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { RoomyButton } from './roomy-button';
 
 interface ShowMoreProps {
   /** What the next page contains, such as "members". */
@@ -18,15 +18,15 @@ export function ShowMore({ what, onClick, isLoading, problem }: ShowMoreProps) {
           {problem}
         </p>
       )}
-      <Button
+      <RoomyButton
         variant="outline"
         size="sm"
-        className="pointer-coarse:h-11"
+        className="min-h-8"
         isLoading={isLoading}
         onClick={onClick}
       >
         {problem === undefined ? `Show more ${what}` : 'Try again'}
-      </Button>
+      </RoomyButton>
     </div>
   );
 }

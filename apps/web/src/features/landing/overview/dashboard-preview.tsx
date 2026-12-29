@@ -116,7 +116,7 @@ function Figures({ scenario }: { scenario: Scenario }) {
     { label: 'Monitored assets', value: services.length, of: scenario.assets.length },
   ];
   return (
-    <div className="grid grid-cols-[1.2fr_1.15fr_1fr] gap-px border-b bg-border md:grid-cols-4">
+    <div className="grid grid-cols-[1.2fr_1.15fr_1fr] gap-px border-b bg-border md:grid-cols-4 @max-[15rem]:grid-cols-1">
       {figures.map(({ label, value, of, isAlert }) => (
         <div
           key={label}
@@ -148,15 +148,15 @@ function PortalPanel({ portal, progress }: { portal: Asset; progress: string | u
   const hasFailed = latest?.outcome === 'failure';
   return (
     <div className="flex min-w-0 flex-col bg-card p-4 md:col-span-2 lg:col-span-1">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+      <div className="flex items-start justify-between gap-3 @max-[15rem]:flex-col">
+        <div className="min-w-0 max-w-full">
           <div className="type-h4">{portal.name}</div>
           <div className="type-mono truncate text-muted-foreground">{portal.address}</div>
         </div>
         <HealthBadge health={portal.health} delay={CONSEQUENCE} />
       </div>
-      <div className="mt-4 mb-3 flex items-baseline justify-between gap-3">
-        <span className="type-caption whitespace-nowrap text-muted-foreground">
+      <div className="mt-4 mb-3 flex items-baseline justify-between gap-3 @max-[15rem]:flex-col @max-[15rem]:gap-0">
+        <span className="type-caption whitespace-nowrap text-muted-foreground @max-[15rem]:whitespace-normal">
           Response time, ms
         </span>
         {/* While the outage is in the balance, this explains why the status does not change yet. */}
@@ -179,7 +179,7 @@ function PortalPanel({ portal, progress }: { portal: Asset; progress: string | u
         <div className="mt-3">
           <CheckHistory service={portal} count={portal.checks.length} />
         </div>
-        <div className="type-caption mt-2 flex justify-between text-muted-foreground tabular-nums">
+        <div className="type-caption mt-2 flex justify-between text-muted-foreground tabular-nums @max-[15rem]:flex-wrap">
           <span>{portal.checks[0]?.id}</span>
           <span>One check per minute</span>
           <span>{latest?.id}</span>
@@ -337,7 +337,8 @@ interface DashboardProps {
 
 /**
  * A picture of the planned application, built from its real design. Nothing in it can be used,
- * so place it where assistive technology does not reach it, next to a description.
+ * so place it where assistive technology does not reach it, next to a description. The container
+ * around it is narrower than 15rem only with large text, for which some rows become columns.
  */
 export function DashboardPreview({ stage }: DashboardProps) {
   const { incidents, tasks, ...rest } = scenarioAt(stage);
@@ -353,7 +354,7 @@ export function DashboardPreview({ stage }: DashboardProps) {
     <div ref={dashboard} className="relative flex text-left">
       <Sidebar openIncidents={scenario.incidents.length} />
       <div className="min-w-0 flex-1">
-        <div className="flex h-14 items-center gap-3 border-b px-4">
+        <div className="flex h-14 items-center gap-3 border-b px-4 @max-[15rem]:h-auto @max-[15rem]:flex-wrap @max-[15rem]:gap-y-0 @max-[15rem]:py-3">
           <NodewatchLogo variant="mark" width={24} decorative className="md:hidden" />
           <span className="type-h3">Overview</span>
           <span className="type-caption ml-auto flex items-center gap-1.5 text-muted-foreground tabular-nums">

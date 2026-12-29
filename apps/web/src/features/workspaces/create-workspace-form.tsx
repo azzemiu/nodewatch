@@ -72,19 +72,21 @@ export function CreateWorkspaceForm({ onCreated, cancel }: CreateWorkspaceFormPr
         isLast
       />
       <div className="flex flex-col gap-3 sm:flex-row-reverse sm:items-center">
-        <SubmitButton
-          state={
-            create.isSuccess
-              ? 'done'
-              : create.isPending
-                ? 'pending'
-                : failure.seconds > 0
-                  ? 'blocked'
-                  : 'ready'
-          }
-          labels={['Create workspace', 'Creating…', 'Created']}
-          wait={{ label: 'Try again', seconds: failure.seconds }}
-        />
+        <div className="min-w-0 sm:flex-1">
+          <SubmitButton
+            state={
+              create.isSuccess
+                ? 'done'
+                : create.isPending
+                  ? 'pending'
+                  : failure.seconds > 0
+                    ? 'blocked'
+                    : 'ready'
+            }
+            labels={['Create workspace', 'Creating…', 'Created']}
+            wait={{ label: 'Try again', seconds: failure.seconds }}
+          />
+        </div>
         {cancel}
       </div>
       <p role="status" className="sr-only">

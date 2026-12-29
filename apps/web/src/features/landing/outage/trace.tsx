@@ -29,6 +29,11 @@ import {
 
 /** From this width on, the drawing is horizontal. The same as in landing.css. */
 const WIDE = 1024;
+/** What the texts beside a vertical drawing need. The smallest phones have just enough. */
+const LABEL_REMS = 9;
+/** With larger text than this, a text does not end before the next one begins. */
+const MAX_REM = 20;
+const readRem = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 
 /** All checks of the story. The scenario knows them once it has ended. */
 const CHECKS = scenarioAt('resolved').portal.checks.map(({ id, durationMs }) => ({
@@ -87,7 +92,40 @@ function At({
   );
 }
 
-function Checks({ frame, minute, stage }: { frame: Frame; minute: number; stage: Stage }) {
+/**
+ * What a line means, beside it. Large text has no room there on a phone, so it is below the
+ * drawing then, at a height that later steps do not change.
+ */
+function Label({
+  frame,
+  at: [along, across],
+  isBelow,
+  className,
+  children,
+}: {
+  frame: Frame;
+  at: [number, number];
+  isBelow: boolean;
+  /** The reserved height below the drawing. */
+  className: string;
+  children: ReactNode;
+}) {
+  if (isBelow) return <div className={cn('mt-4 px-4', className)}>{children}</div>;
+  return (
+    <At frame={frame} along={along} across={across}>
+      {children}
+    </At>
+  );
+}
+
+interface ChecksProps {
+  frame: Frame;
+  minute: number;
+  stage: Stage;
+  isLarge: boolean;
+}
+
+function Checks({ frame, minute, stage, isLarge }: ChecksProps) {
   const { isVertical, lanes, along, firstMinute } = frame;
   const previous = useRef(firstMinute);
   const [from, setFrom] = useState(firstMinute);
@@ -111,6 +149,8 @@ function Checks({ frame, minute, stage }: { frame: Frame; minute: number; stage:
             hasFailed
               ? 'flex size-3.5 -translate-1/2 items-center justify-center rounded-[4px] bg-white landing-on-white-critical lg:size-6 lg:rounded-md'
               : 'rounded-full bg-current',
+            // The minutes of a drawing on a phone keep their distance with large text.
+            hasFailed && isLarge && 'size-[14px]',
             !hasFailed &&
               (isVertical
                 ? 'left-2.5 h-1 origin-left -translate-y-1/2'
@@ -123,7 +163,9 @@ function Checks({ frame, minute, stage }: { frame: Frame; minute: number; stage:
             } as CSSProperties
           }
         >
-          {hasFailed && <X strokeWidth={4} className="size-2.5 lg:size-4" />}
+          {hasFailed && (
+            <X strokeWidth={4} className={isLarge ? 'size-[10px]' : 'size-2.5 lg:size-4'} />
+          )}
         </span>
       </At>
     );
@@ -181,8 +223,9 @@ export function Trace({ stage, isBare = false, className }: TraceProps) {
   const box = useRef<HTMLDivElement>(null);
   // The shape is known before the first measurement. Otherwise the height of the page would change
   // after the router has scrolled to the section that the address names.
-  const [{ width, isWide }, setSize] = useState(() => ({
+  const [{ width, isWide, rem }, setSize] = useState(() => ({
     width: window.innerWidth,
+    rem: readRem(),
     isWide: window.innerWidth >= WIDE,
   }));
   // The line is drawn when it appears, and not before its size is known.
@@ -195,6 +238,7 @@ export function Trace({ stage, isBare = false, className }: TraceProps) {
     const measure = () =>
       setSize({
         width: element.clientWidth || window.innerWidth,
+        rem: readRem(),
         // Includes the scrollbar, as the media queries in landing.css do.
         isWide: window.innerWidth >= WIDE,
       });
@@ -254,6 +298,7 @@ export function Trace({ stage, isBare = false, className }: TraceProps) {
   const labelWidth = isVertical
     ? { width: Math.min(width - beside - 4, 320) }
     : { width: 9 * step };
+  const isLarge = !isBare && isVertical && (rem > MAX_REM || width - beside < LABEL_REMS * rem);
 
   return (
     <div
@@ -261,7 +306,12 @@ export function Trace({ stage, isBare = false, className }: TraceProps) {
       data-trace={stage}
       data-resizing={isResizing}
       className={cn('landing-trace relative overflow-hidden', className)}
-      style={{ height: frame.height, '--travel': `${travelTo(stage)}ms` } as CSSProperties}
+      style={
+        {
+          [isLarge ? 'paddingTop' : 'height']: frame.height,
+          '--travel': `${travelTo(stage)}ms`,
+        } as CSSProperties
+      }
     >
       {width > 0 && (
         <>
@@ -291,7 +341,7 @@ export function Trace({ stage, isBare = false, className }: TraceProps) {
             />
           </svg>
           <div aria-hidden="true">
-            <Checks frame={frame} minute={minute} stage={stage} />
+            <Checks frame={frame} minute={minute} stage={stage} isLarge={isLarge} />
           </div>
 
           {!isBare && (
@@ -308,23 +358,27 @@ export function Trace({ stage, isBare = false, className }: TraceProps) {
                   <span
                     aria-hidden="true"
                     data-on={lane === 'task' ? task !== undefined : incident !== undefined}
-                    className="landing-station flex size-8 -translate-1/2 items-center justify-center rounded-full bg-white text-xs font-semibold landing-on-white lg:size-10 lg:text-sm"
+                    className={cn(
+                      'landing-station flex size-8 -translate-1/2 items-center justify-center rounded-full bg-white text-xs font-semibold landing-on-white lg:size-10 lg:text-sm',
+                      // Not wider than the distance of the lines.
+                      isLarge && 'size-[42px]',
+                    )}
                   >
                     {lane === 'task' ? (
                       task?.assignee?.initials
                     ) : (
-                      <CircleAlert className="size-5" />
+                      <CircleAlert className={isLarge ? 'size-[26px]' : 'size-5'} />
                     )}
                   </span>
                 </At>
               ))}
 
-              <At frame={frame} along={labels.service[0]} across={labels.service[1]}>
+              <Label frame={frame} at={labels.service} isBelow={isLarge} className="min-h-[5.5rem]">
                 <div
                   role="group"
                   aria-label="Service"
                   className="flex flex-col items-start gap-1 lg:flex-row lg:items-center lg:gap-3"
-                  style={isVertical ? labelWidth : undefined}
+                  style={isVertical && !isLarge ? labelWidth : undefined}
                 >
                   <span className="text-[0.9375rem] leading-5 font-semibold">{portal.name}</span>
                   <HealthBadge health={portal.health} delay={arrival} />
@@ -332,9 +386,14 @@ export function Trace({ stage, isBare = false, className }: TraceProps) {
                     <span className="type-small text-field-muted">{progress}</span>
                   </Swap>
                 </div>
-              </At>
-              <At frame={frame} along={labels.incident[0]} across={labels.incident[1]}>
-                <div role="group" aria-label="Incident" style={labelWidth}>
+              </Label>
+              <Label
+                frame={frame}
+                at={labels.incident}
+                isBelow={isLarge}
+                className="min-h-[4.5rem]"
+              >
+                <div role="group" aria-label="Incident" style={isLarge ? undefined : labelWidth}>
                   <Swap id={incident ? 'open' : 'none'} delay={incident ? 320 : 0} from={[0, -6]}>
                     {incident ? (
                       <span className="flex flex-col items-start gap-1 lg:flex-row lg:items-center lg:gap-3">
@@ -348,9 +407,9 @@ export function Trace({ stage, isBare = false, className }: TraceProps) {
                     )}
                   </Swap>
                 </div>
-              </At>
-              <At frame={frame} along={labels.task[0]} across={labels.task[1]}>
-                <div role="group" aria-label="Task" style={labelWidth}>
+              </Label>
+              <Label frame={frame} at={labels.task} isBelow={isLarge} className="min-h-[5rem]">
+                <div role="group" aria-label="Task" style={isLarge ? undefined : labelWidth}>
                   <Swap id={task ? 'given' : 'none'} delay={task ? 320 : 0} from={[0, -6]}>
                     {task ? (
                       <span className="flex flex-col items-start gap-x-3 gap-y-0.5 lg:flex-row lg:items-baseline">
@@ -368,7 +427,7 @@ export function Trace({ stage, isBare = false, className }: TraceProps) {
                     )}
                   </Swap>
                 </div>
-              </At>
+              </Label>
             </>
           )}
         </>

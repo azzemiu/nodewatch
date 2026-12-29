@@ -16,7 +16,7 @@ function Viewpoint({ person, onChange }: { person: Person; onChange: (person: Pe
   return (
     <fieldset className="min-w-0">
       <legend className="type-label mb-2 text-muted-foreground">Use the board as</legend>
-      <div className="grid grid-cols-3 gap-1 rounded-xl border bg-surface p-1 sm:inline-grid">
+      <div className="grid grid-cols-3 gap-1 rounded-xl border bg-surface p-1 max-[18rem]:grid-cols-1 sm:inline-grid">
         {TEAM.map((member) => (
           <label
             key={member.person.name}
@@ -75,11 +75,11 @@ function Card({ task, person, onAct }: CardProps) {
         )}
         {isIncidentTask ? `Incident: ${incident}` : 'Planned work'}
       </span>
-      <div className="mt-3 flex h-9 items-center gap-2 max-md:h-11 pointer-coarse:h-11">
+      <div className="mt-3 flex h-9 items-center gap-2 max-md:h-11 max-[18rem]:h-auto max-[18rem]:flex-col max-[18rem]:items-start pointer-coarse:h-11 max-[18rem]:pointer-coarse:h-auto">
         <Swap
           id={assignee?.initials ?? 'none'}
           from={[0, 4]}
-          className="min-w-0 flex-1"
+          className="min-w-0 flex-1 max-[18rem]:max-w-full"
           contentClassName="flex items-center gap-2"
         >
           {/* Three narrow columns have room for the name only. */}
@@ -165,7 +165,7 @@ export function TeamBoard() {
           )}
         </div>
       </div>
-      <div ref={area} className="relative mt-6 grid gap-3 md:grid-cols-3 lg:gap-4">
+      <div ref={area} className="relative mt-6 grid grid-cols-1 gap-3 md:grid-cols-3 lg:gap-4">
         {TASK_STATES.map((state) => {
           const tasks = board.tasks.filter((task) => task.state === state);
           return (

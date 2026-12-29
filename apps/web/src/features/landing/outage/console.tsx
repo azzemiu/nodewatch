@@ -142,10 +142,10 @@ export function Console({ simulation, className }: ConsoleProps) {
           )}
         </Swap>
       </div>
-      <div className="mt-3 flex gap-2 lg:mt-4">
+      <div className="mt-3 flex flex-wrap gap-2 lg:mt-4">
         <Button
           size="lg"
-          className="h-11 flex-1 text-[0.9375rem]"
+          className="h-auto min-h-11 max-w-full flex-1 text-[0.9375rem] max-[22.4rem]:px-3 max-[19rem]:basis-full max-[19rem]:whitespace-normal"
           aria-disabled={isBusy}
           onClick={onClick}
           onKeyDown={onKeyDown}
@@ -160,7 +160,7 @@ export function Console({ simulation, className }: ConsoleProps) {
         <Button
           size="lg"
           variant="secondary"
-          className="h-11"
+          className="h-auto min-h-11 max-[22.4rem]:px-3"
           aria-disabled={phase === 'ready'}
           onClick={reset}
         >

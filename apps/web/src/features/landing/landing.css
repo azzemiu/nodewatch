@@ -184,6 +184,23 @@
   }
 }
 
+/* Only large text makes a phone this narrow. The console would cover the drawing with it. */
+@media (max-width: 17.99rem) {
+  .landing-dock {
+    position: static;
+  }
+  .landing-told {
+    height: auto;
+    min-height: 9rem;
+  }
+}
+/* The narrowest phones have no room for the shorter sentence, whatever their height. */
+@media (max-width: 22.4rem) {
+  .landing-told [data-detail] {
+    display: none;
+  }
+}
+
 /* Copies of old content, which would otherwise repeat their animations. */
 .landing-ghost {
   position: absolute;

@@ -19,7 +19,7 @@ export function ServiceRow({ name, Icon, status, durationMs }: ServiceRowProps) 
           <p className="mt-0.5 text-sm text-muted-foreground">{status.detail}</p>
         </div>
       </div>
-      <div className="flex items-center gap-4 pl-8 text-sm sm:flex-col sm:items-end sm:gap-1 sm:pl-0">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pl-[min(2rem,12vw)] text-sm sm:flex-col sm:items-end sm:pl-0">
         <StatusIndicator status={status.status}>{status.label}</StatusIndicator>
         {durationMs !== undefined && (
           <p className="type-mono whitespace-nowrap text-muted-foreground">

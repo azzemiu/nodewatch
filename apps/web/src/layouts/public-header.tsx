@@ -127,7 +127,7 @@ export function PublicHeader() {
   if (isStart) return <StartHeader />;
   return (
     <header className="border-b bg-surface">
-      <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between px-4 sm:px-6">
+      <div className="mx-auto flex min-h-16 w-full max-w-5xl flex-wrap items-center justify-between px-4 sm:px-6">
         <Logo />
         <ThemeSwitch />
       </div>

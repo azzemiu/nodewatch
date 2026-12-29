@@ -3,7 +3,7 @@ import { UserPlus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { AppPage } from '@/components/shared/app-page';
-import { Button } from '@/components/ui/button';
+import { RoomyButton } from '@/components/shared/roomy-button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { InvitationsView } from '@/features/invitations/invitations-view';
 import { InviteDialog } from '@/features/invitations/invite-dialog';
@@ -78,18 +78,14 @@ export function MembersPage() {
         description={`Everybody who has access to ${workspace.name}.`}
         actions={
           <>
-            <Button
-              variant="outline"
-              className="pointer-coarse:h-11"
-              onClick={() => show({ type: 'leave' })}
-            >
+            <RoomyButton variant="outline" onClick={() => show({ type: 'leave' })}>
               Leave workspace
-            </Button>
+            </RoomyButton>
             {manages && (
-              <Button className="pointer-coarse:h-11" onClick={() => show({ type: 'invite' })}>
+              <RoomyButton onClick={() => show({ type: 'invite' })}>
                 <UserPlus aria-hidden="true" />
                 Invite
-              </Button>
+              </RoomyButton>
             )}
           </>
         }
