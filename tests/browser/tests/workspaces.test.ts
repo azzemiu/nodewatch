@@ -134,12 +134,13 @@ test('a removed member loses the open workspace, and everything of it', async ({
   await signInTo(page, bob);
   await expectTitle(page, 'Harbor');
   await expect(switcher(page)).toContainText('Viewer');
-  await expect(page.getByText('Create and change tasks')).toHaveCount(0);
+  await expect(page.getByText('Sees everything and changes nothing.')).toBeVisible();
 
   await ann.send('PATCH', `/workspaces/${harbor.id}/members/${bob.id}`, { role: 'MEMBER' });
   await comeBack(page);
   await expect(switcher(page)).toContainText('Member');
-  await expect(page.getByText('Create and change tasks')).toBeVisible();
+  await expect(page.getByText('Works on incidents and tasks')).toBeVisible();
+  await expect(page.getByText('Sees everything and changes nothing.')).toHaveCount(0);
 
   await removeMember(ann, harbor, bob);
   await comeBack(page);

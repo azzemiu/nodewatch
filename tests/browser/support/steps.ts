@@ -51,9 +51,19 @@ export async function signOut(page: Page): Promise<void> {
   await page.getByRole('menuitem', { name: 'Sign out' }).click();
 }
 
-/** As when somebody comes back to the tab. */
+/**
+ * As when somebody comes back to the tab. A page that was painted a moment ago does not listen yet,
+ * and nobody is that fast, so it finishes first.
+ */
 export const comeBack = (page: Page) =>
-  page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })));
+  page.evaluate(async () => {
+    for (let frame = 0; frame < 2; frame++) {
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => setTimeout(resolve));
+      });
+    }
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+  });
 
 /** Opens the menu in the row of a member. */
 export async function chooseFor(page: Page, name: string, action: string): Promise<void> {
@@ -83,4 +93,16 @@ export async function chooseNewPassword(page: Page, password: string): Promise<v
   await field(page, 'New password').fill(password);
   await field(page, 'Confirm new password').fill(password);
   await button(page, 'Reset password').click();
+}
+
+/** Fills in the open dialog of a transfer, deletion or restoration, and sends it. */
+export async function confirmWithPassword(
+  page: Page,
+  action: string,
+  { name, password }: { name?: string; password: string },
+): Promise<void> {
+  const dialog = page.getByRole('alertdialog');
+  if (name !== undefined) await dialog.getByLabel('Name of the workspace').fill(name);
+  await dialog.getByLabel('Your password', { exact: true }).fill(password);
+  await dialog.getByRole('button', { name: action, exact: true }).click();
 }

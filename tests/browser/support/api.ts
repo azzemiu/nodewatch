@@ -102,3 +102,22 @@ export const deleteWorkspace = (owner: Person, { id, name }: Workspace): Promise
     workspaceName: name,
     currentPassword: owner.password,
   });
+
+export const restoreWorkspace = (owner: Person, { id }: Workspace): Promise<Workspace> =>
+  owner.send('POST', `/deleted-workspaces/${id}/restore`, { currentPassword: owner.password });
+
+export const transferOwnership = (
+  owner: Person,
+  { id, name }: Workspace,
+  next: Person,
+): Promise<{ role: string }> =>
+  owner.send('POST', `/workspaces/${id}/transfer`, {
+    userId: next.id,
+    workspaceName: name,
+    currentPassword: owner.password,
+  });
+
+export const readWorkspace = (
+  reader: Person,
+  { id }: Workspace,
+): Promise<Workspace & { role: string }> => reader.send('GET', `/workspaces/${id}`);

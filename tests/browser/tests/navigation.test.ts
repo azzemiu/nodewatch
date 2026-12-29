@@ -18,6 +18,13 @@ async function press(page: Page, target: Locator): Promise<void> {
   // Nobody hits what still slides in. Whether something covers it is what these tests are about,
   // so nothing else is checked.
   await target.evaluate(async (element) => {
+    // On a busy computer, a menu stands still for some frames before it starts to slide in.
+    for (let part: Element | null = element; part; part = part.parentElement) {
+      const running = part
+        .getAnimations()
+        .filter(({ effect }) => effect?.getComputedTiming().endTime !== Infinity);
+      await Promise.allSettled(running.map(({ finished }) => finished));
+    }
     const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
     for (let last = ''; ; await nextFrame()) {
       const { x, y } = element.getBoundingClientRect();
