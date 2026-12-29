@@ -228,14 +228,16 @@ export class MembersService {
         RETURNING state
       )
       SELECT count(*) FILTER (WHERE state <> 'DONE')::int AS "unassignedTasks" FROM changed`;
-    // Locked in the order of their IDs, like all changes of several assets.
+    // Locked in the order of their IDs, like all changes of several assets. The time is taken after
+    // waiting for the lock, and `now()` would be the start of the transaction.
     const assets = await tx.$queryRaw<{ id: string; isArchived: boolean }[]>`
       WITH taken AS (
         SELECT id FROM "Asset"
         WHERE "workspaceId" = ${workspaceId}::uuid AND "ownerId" = ${memberId}::uuid
         ORDER BY id FOR UPDATE
       )
-      UPDATE "Asset" a SET "ownerId" = NULL, version = a.version + 1, "updatedAt" = now()
+      UPDATE "Asset" a SET "ownerId" = NULL, version = a.version + 1,
+        "updatedAt" = greatest(a."updatedAt", clock_timestamp())
       FROM taken WHERE a."workspaceId" = ${workspaceId}::uuid AND a.id = taken.id
       RETURNING a.id, a."archivedAt" IS NOT NULL AS "isArchived"`;
     await this.events.record(

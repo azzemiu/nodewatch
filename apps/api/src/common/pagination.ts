@@ -7,6 +7,16 @@ export function encodeCursor(position: string[]): string {
 }
 
 /**
+ * Whether a value of a cursor is a time as `toISOString` writes it. Other times, such as February 30
+ * or the year 0, would reach the database and fail there.
+ */
+export function isTimestamp(value: string | undefined): value is string {
+  if (value === undefined || !/^[1-9]\d{3}-/.test(value)) return false;
+  const time = new Date(value);
+  return !Number.isNaN(time.getTime()) && time.toISOString() === value;
+}
+
+/**
  * @param isValid Checks the number and the format of the values, which come from the client.
  * @throws {ApiException} when this API has not written the cursor.
  */

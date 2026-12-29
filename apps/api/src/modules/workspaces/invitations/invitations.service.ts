@@ -7,9 +7,9 @@ import {
   rolesNotOfferedBy,
 } from '@nodewatch/domain';
 import type { InvitableRole, InvitationStatus, WorkspaceRole } from '@nodewatch/shared';
-import { isISO8601, isUUID } from 'class-validator';
+import { isUUID } from 'class-validator';
 import { RateLimitedException } from '../../../common/errors/api-exception.js';
-import { decodeCursor, encodeCursor } from '../../../common/pagination.js';
+import { decodeCursor, encodeCursor, isTimestamp } from '../../../common/pagination.js';
 import { digest, generateToken } from '../../../common/security/token.js';
 import { AppConfig, type InvitationConfig } from '../../../config/app-config.js';
 import { DatabaseService } from '../../../database/database.service.js';
@@ -106,7 +106,7 @@ export class InvitationsService {
     const [createdAt, id] = cursor
       ? decodeCursor<[string, string]>(
           cursor,
-          ([time, id, ...rest]) => isISO8601(time, { strict: true }) && isUUID(id) && !rest.length,
+          ([time, id, ...rest]) => isTimestamp(time) && isUUID(id) && !rest.length,
         )
       : [];
     const rows = await this.database.client.workspaceInvitation.findMany({

@@ -301,7 +301,11 @@ describe('the list of invitations', () => {
     assert.ok(stillPending.some(({ id }) => id === pending));
 
     const forged = Buffer.from(`["now","${randomUUID()}"]`).toString('base64url');
-    for (const query of ['status=OPEN', 'limit=0', 'cursor=x', `cursor=${forged}`, 'email=a']) {
+    const impossible = Buffer.from(
+      JSON.stringify(['0000-01-01T00:00:00.000Z', randomUUID()]),
+    ).toString('base64url');
+    const cursors = ['cursor=x', `cursor=${forged}`, `cursor=${impossible}`];
+    for (const query of ['status=OPEN', 'limit=0', ...cursors, 'email=a']) {
       const path = `workspaces/${workspace}/invitations?${query}`;
       assertError(await send(OWNER, 'GET', path), 400, 'VALIDATION_ERROR', query);
     }
