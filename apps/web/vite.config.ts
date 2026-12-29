@@ -26,6 +26,21 @@ export default defineConfig(({ command, mode }) => {
     resolve: { alias: { '@': `${root}/src` } },
     server,
     preview: server,
+    build: {
+      rolldownOptions: {
+        output: {
+          // The framework changes only with its updates, so browsers keep it when the rest changes.
+          codeSplitting: {
+            groups: [
+              {
+                name: 'framework',
+                test: /[\\/]node_modules[\\/](?:react|react-dom|react-router|scheduler)[\\/]/,
+              },
+            ],
+          },
+        },
+      },
+    },
     test: {
       environment: 'jsdom',
       // Independent of local .env files.
