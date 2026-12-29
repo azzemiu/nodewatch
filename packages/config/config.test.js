@@ -127,3 +127,29 @@ test('workspace import boundaries are enforced', async () => {
     assert.equal(await isRestricted(file, specifier), expected, `${file} -> ${specifier}`);
   }
 });
+
+test('the layers of the web application are enforced', async () => {
+  /** @type {[string, string, boolean][]} */
+  const cases = [
+    ['lib/api/api.js', '@/lib/env', false],
+    ['lib/api/api.js', '@/components/ui/button', true],
+    ['components/shared/notice.js', '@/features/theme/density', true],
+    ['features/members/member-table.js', '@/components/ui/button', false],
+    ['features/members/member-table.js', './use-members', false],
+    ['features/members/member-table.js', '@/features/invitations/invite-dialog', true],
+    ['features/members/member-table.js', '../../features/invitations/invite-dialog', true],
+    ['features/members/member-table.js', '@/pages/members-page', true],
+    ['features/landing/board/team-board.js', '../demo/parts', false],
+    ['layouts/public-layout.js', '@/features/theme/theme-switch', false],
+    ['layouts/public-layout.js', '@/pages/landing-page', true],
+    ['pages/members-page.js', '@/features/members/members-view', false],
+    ['pages/members-page.js', '@/dev/concepts/concepts-page', true],
+    ['pages/members-page.js', '@nodewatch/db', true],
+    ['pages/members-page.js', '@nodewatch/domain', false],
+    ['pages/members-page.test.js', '@/app/router/routes', false],
+  ];
+  for (const [file, specifier, expected] of cases) {
+    const path = `apps/web/src/${file}`;
+    assert.equal(await isRestricted(path, specifier), expected, `${path} -> ${specifier}`);
+  }
+});

@@ -44,6 +44,66 @@ function boundary(workspace, group, message) {
   };
 }
 
+const WEB_SERVER_CODE = {
+  group: [
+    '@nodewatch/db',
+    '@nodewatch/db/**',
+    '@prisma/**',
+    '@nestjs/**',
+    'node:*',
+    'pg',
+    'express',
+    'dotenv',
+    'argon2',
+    'nodemailer',
+  ],
+  message: 'The web application reaches server data through the API only.',
+};
+
+/** From the lowest layer to the highest. Each may import the ones before it. */
+const WEB_LAYERS = ['lib', 'components', 'features', 'layouts', 'pages', 'app'];
+
+/**
+ * Inside the web application, imports lead only to lower layers, and features do not know each
+ * other. Tests put several layers together, so they are free.
+ *
+ * @returns {import('eslint').Linter.Config[]}
+ */
+function webLayers() {
+  const development = {
+    group: ['@/dev', '@/dev/**'],
+    message: 'Development pages are not a part of the application.',
+  };
+  /** @param {string[]} layers */
+  const above = (layers) => ({
+    group: layers.flatMap((layer) => [`@/${layer}`, `@/${layer}/**`]),
+    message: 'Import only from lower layers: lib, components, features, layouts, pages, app.',
+  });
+  /** @param {string} files @param {object[]} patterns */
+  const layer = (files, patterns) => ({
+    files: [files],
+    ignores: ['**/*.test.{js,ts,tsx}', '**/test-page.tsx'],
+    rules: {
+      'no-restricted-imports': /** @type {import('eslint').Linter.RuleEntry} */ ([
+        'error',
+        { patterns: [...COMMON_RESTRICTIONS, WEB_SERVER_CODE, ...patterns] },
+      ]),
+    },
+  });
+  return WEB_LAYERS.flatMap((name, index) => {
+    const files = `apps/web/src/${name}/**/*.{js,ts,tsx}`;
+    // The route table loads the development pages, which builds remove.
+    if (name === 'app') return [];
+    const higher = above(WEB_LAYERS.slice(index + 1));
+    if (name !== 'features') return [layer(files, [development, higher])];
+    const sibling = {
+      regex: '^(@/features/|(\\.\\./){2,}(?!lib/|components/))',
+      message: 'Features do not import each other. Put them together in a page or layout.',
+    };
+    return [layer(files, [development, higher, sibling])];
+  });
+}
+
 /**
  * Builds the ESLint configuration for the whole monorepo.
  *
@@ -101,22 +161,8 @@ export function createConfig({ rootDir }) {
         'no-restricted-imports': ['error', { patterns: COMMON_RESTRICTIONS }],
       },
     },
-    boundary(
-      'apps/web',
-      [
-        '@nodewatch/db',
-        '@nodewatch/db/**',
-        '@prisma/**',
-        '@nestjs/**',
-        'node:*',
-        'pg',
-        'express',
-        'dotenv',
-        'argon2',
-        'nodemailer',
-      ],
-      'The web application reaches server data through the API only.',
-    ),
+    boundary('apps/web', WEB_SERVER_CODE.group, WEB_SERVER_CODE.message),
+    ...webLayers(),
     ...['apps/api', 'apps/worker', 'tests/browser'].map((workspace) =>
       boundary(
         workspace,
