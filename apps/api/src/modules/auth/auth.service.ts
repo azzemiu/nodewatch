@@ -2,8 +2,10 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import { ApiException } from '../../common/errors/api-exception.js';
 import { AppConfig } from '../../config/app-config.js';
 import { UsersService } from '../users/users.service.js';
+import type { AuthenticatedUser } from './decorators/current-user.decorator.js';
 import type { LoginDto, RegisterDto } from './dto/account.dto.js';
 import type { AccessTokenDto, LoginResponseDto } from './dto/session.dto.js';
+import { unauthorized } from './errors.js';
 import { EmailVerificationService } from './email-verification.service.js';
 import { AccessTokenService } from './services/access-token.service.js';
 import { PasswordService } from './services/password.service.js';
@@ -88,6 +90,18 @@ export class AuthService {
     if (refreshToken) await this.sessions.revokeByToken(refreshToken);
     const user = await this.accessTokens.verify(authorization);
     if (user) await this.sessions.revoke(user.sessionId, user.id);
+  }
+
+  /**
+   * Ends all sessions of the user except the one that asks. Signing in uses the same lock, so a
+   * session that starts at the same moment either ends too or started after this. The session that
+   * asks is checked again with the lock. Otherwise two sessions could end each other.
+   */
+  logoutOthers(user: AuthenticatedUser): Promise<number> {
+    return this.users.withLock(user.id, async (tx) => {
+      if (!(await this.sessions.isActive(user.sessionId, user.id, tx))) throw unauthorized();
+      return this.sessions.revokeOthers(user, tx);
+    });
   }
 
   private async issueAccessToken({ userId, sessionId }: IssuedSession): Promise<AccessTokenDto> {

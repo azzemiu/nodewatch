@@ -17,3 +17,12 @@ export function invalidCurrentPassword(): ApiException {
     'The current password is incorrect',
   );
 }
+
+/** Clients get a new access token and repeat the request once, or have to sign in again. */
+export function unauthorized(): ApiException {
+  return new ApiException(
+    HttpStatus.UNAUTHORIZED,
+    'UNAUTHORIZED',
+    'A valid access token is required',
+  );
+}

@@ -97,7 +97,9 @@ describe('authentication without a database', () => {
     for (const [method, path] of [
       ['GET', 'me'],
       ['GET', 'sessions'],
+      ['PATCH', 'me'],
       ['POST', 'logout-all'],
+      ['POST', 'logout-others'],
       ['DELETE', 'sessions/8c0f1c1e-3f0b-4d0a-9a53-0d6f7f1a2b3c'],
     ] as const) {
       const response = await fetch(`${api}/${path}`, { method });
@@ -247,12 +249,14 @@ test('the documentation describes authentication', async () => {
       'delete sessions/{id}',
       'get me',
       'get sessions',
+      'patch me',
       'post change-password',
       'post confirm-email',
       'post forgot-password',
       'post login',
       'post logout',
       'post logout-all',
+      'post logout-others',
       'post refresh',
       'post register',
       'post resend-verification',

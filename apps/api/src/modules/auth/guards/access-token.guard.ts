@@ -1,9 +1,9 @@
-import { type CanActivate, type ExecutionContext, HttpStatus, Injectable } from '@nestjs/common';
+import { type CanActivate, type ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Response } from 'express';
-import { ApiException } from '../../../common/errors/api-exception.js';
 import type { AuthenticatedRequest } from '../decorators/current-user.decorator.js';
 import { Public } from '../decorators/public.decorator.js';
+import { unauthorized } from '../errors.js';
 import { AccessTokenService } from '../services/access-token.service.js';
 import { SessionService } from '../services/session.service.js';
 
@@ -28,11 +28,7 @@ export class AccessTokenGuard implements CanActivate {
     const user = await this.accessTokens.verify(request.get('authorization'));
     if (!user || !(await this.sessions.isActive(user.sessionId, user.id))) {
       http.getResponse<Response>().setHeader('WWW-Authenticate', 'Bearer');
-      throw new ApiException(
-        HttpStatus.UNAUTHORIZED,
-        'UNAUTHORIZED',
-        'A valid access token is required',
-      );
+      throw unauthorized();
     }
     request.user = user;
     return true;

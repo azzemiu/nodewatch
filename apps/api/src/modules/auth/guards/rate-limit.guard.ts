@@ -58,6 +58,7 @@ export function createRateLimits(
       define('emailPerIp'),
       { ...define('emailPerAccount'), getTracker: accountTracker },
       define('tokenPerIp'),
+      { ...define('accountChangePerUser'), getTracker: userTracker },
       { ...define('passwordChangePerUser'), getTracker: userTracker },
       { ...define('reauthenticationPerUser'), getTracker: userTracker, generateKey },
       { ...define('workspacePerUser'), getTracker: userTracker },

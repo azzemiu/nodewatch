@@ -116,6 +116,18 @@ export class UsersService {
     });
   }
 
+  /** An unchanged name writes nothing, so `updatedAt` stays the time of the latest change. */
+  async updateName(
+    id: string,
+    { firstName, lastName }: Pick<UserSummary, 'firstName' | 'lastName'>,
+  ): Promise<UserProfile> {
+    await this.database.client.user.updateMany({
+      where: { id, NOT: { firstName, lastName } },
+      data: { firstName, lastName },
+    });
+    return this.getProfile(id);
+  }
+
   getProfile(id: string): Promise<UserProfile> {
     return this.database.client.user.findUniqueOrThrow({ where: { id }, select: PROFILE });
   }

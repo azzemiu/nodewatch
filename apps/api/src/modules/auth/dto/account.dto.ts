@@ -1,6 +1,12 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
-import type { LoginRequest, RegisterRequest, UserProfile, UserSummary } from '@nodewatch/shared';
+import type {
+  LoginRequest,
+  RegisterRequest,
+  UpdateProfileRequest,
+  UserProfile,
+  UserSummary,
+} from '@nodewatch/shared';
 import { Transform, type TransformFnParams } from 'class-transformer';
 import { IsEmail, IsNotEmpty, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 import { normalizeEmail } from '../../users/email.js';
@@ -58,13 +64,16 @@ export function ExistingPasswordField() {
   );
 }
 
-export class RegisterDto implements RegisterRequest {
+/** Never add other fields of the account here, such as the address, which needs a new proof. */
+export class UpdateProfileDto implements UpdateProfileRequest {
   @NameField('Alex')
   firstName!: string;
 
   @NameField('Morgan')
   lastName!: string;
+}
 
+export class RegisterDto extends UpdateProfileDto implements RegisterRequest {
   @EmailField()
   email!: string;
 

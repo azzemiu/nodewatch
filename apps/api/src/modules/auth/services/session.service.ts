@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { DatabaseTransaction } from '@nodewatch/db';
 import { AppConfig } from '../../../config/app-config.js';
 import { DatabaseService } from '../../../database/database.service.js';
+import type { AuthenticatedUser } from '../decorators/current-user.decorator.js';
 import { digest, generateToken } from '../../../common/security/token.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -131,8 +132,12 @@ export class SessionService {
     }
   }
 
-  async isActive(sessionId: string, userId: string): Promise<boolean> {
-    const session = await this.database.client.session.findFirst({
+  async isActive(
+    sessionId: string,
+    userId: string,
+    db: DatabaseTransaction = this.database.client,
+  ): Promise<boolean> {
+    const session = await db.session.findFirst({
       where: { id: sessionId, userId, ...activeAt(new Date()) },
       select: { id: true },
     });
@@ -178,6 +183,19 @@ export class SessionService {
       where: { userId, ...activeAt(now) },
       data: { revokedAt: now },
     });
+  }
+
+  /** Returns how many sessions ended. Use `AuthService.logoutOthers`, which holds the lock. */
+  async revokeOthers(
+    { id: userId, sessionId }: AuthenticatedUser,
+    tx: DatabaseTransaction,
+  ): Promise<number> {
+    const now = new Date();
+    const { count } = await tx.session.updateMany({
+      where: { userId, id: { not: sessionId }, ...activeAt(now) },
+      data: { revokedAt: now },
+    });
+    return count;
   }
 
   /** Deletes expired sessions and old revoked ones, together with their tokens. */

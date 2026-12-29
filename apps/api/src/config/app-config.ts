@@ -26,6 +26,8 @@ export interface RateLimitConfig {
   emailPerAccount: number;
   /** Attempts to use a token from an email. */
   tokenPerIp: number;
+  /** Changes of the own profile and sessions, for each endpoint. */
+  accountChangePerUser: number;
   passwordChangePerUser: number;
   /** Passwords entered again before serious changes, counted together for all endpoints. */
   reauthenticationPerUser: number;
@@ -186,6 +188,7 @@ function readAuthConfig(
       emailPerIp: reader.integer('AUTH_EMAIL_LIMIT_PER_IP', 20, 1, 100_000),
       emailPerAccount: reader.integer('AUTH_EMAIL_LIMIT_PER_ACCOUNT', 5, 1, 100_000),
       tokenPerIp: reader.integer('AUTH_TOKEN_LIMIT_PER_IP', 30, 1, 100_000),
+      accountChangePerUser: reader.integer('AUTH_ACCOUNT_CHANGE_LIMIT', 30, 1, 100_000),
       passwordChangePerUser: reader.integer('AUTH_PASSWORD_CHANGE_LIMIT', 10, 1, 100_000),
       reauthenticationPerUser: reader.integer('AUTH_REAUTHENTICATION_LIMIT', 10, 1, 100_000),
       workspacePerUser: reader.integer('WORKSPACE_LIMIT_PER_USER', 20, 1, 100_000),

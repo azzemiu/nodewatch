@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
   Req,
   Res,
@@ -27,11 +28,12 @@ import { UsersService } from '../users/users.service.js';
 import { AuthService } from './auth.service.js';
 import { type AuthenticatedUser, CurrentUser } from './decorators/current-user.decorator.js';
 import { Public } from './decorators/public.decorator.js';
-import { LoginDto, RegisterDto, UserProfileDto } from './dto/account.dto.js';
+import { LoginDto, RegisterDto, UpdateProfileDto, UserProfileDto } from './dto/account.dto.js';
 import { MessageDto } from './dto/account-recovery.dto.js';
 import {
   AccessTokenDto,
   LoginResponseDto,
+  LogoutOthersDto,
   SessionDto,
   SessionParamsDto,
 } from './dto/session.dto.js';
@@ -170,6 +172,25 @@ export class AuthController {
     this.cookie.clear(response);
   }
 
+  @Post('logout-others')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(RateLimitGuard)
+  @RateLimit(['accountChangePerUser'])
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'End all other sessions of the current user',
+    description:
+      'The session of the access token continues, with the same tokens. The others lose access at once and cannot be renewed. Repeating the request is safe.',
+  })
+  @ApiOkResponse({ type: LogoutOthersDto })
+  @ApiErrors({
+    401: 'No valid access token, or this session has just ended',
+    429: 'Too many attempts',
+  })
+  async logoutOthers(@CurrentUser() user: AuthenticatedUser): Promise<LogoutOthersDto> {
+    return { revokedSessions: await this.auth.logoutOthers(user) };
+  }
+
   @Get('me')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get the account of the current user' })
@@ -177,6 +198,24 @@ export class AuthController {
   @ApiErrors({ 401: 'No valid access token' })
   getCurrentUser(@CurrentUser() { id }: AuthenticatedUser): Promise<UserProfileDto> {
     return this.users.getProfile(id);
+  }
+
+  @Patch('me')
+  @UseGuards(RateLimitGuard)
+  @RateLimit(['accountChangePerUser'])
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Change the name of the current user',
+    description:
+      'The rules are those of the registration. Sessions, the address and memberships stay as they are, and other fields are rejected.',
+  })
+  @ApiOkResponse({ type: UserProfileDto })
+  @ApiErrors({ 400: 'Invalid data', 401: 'No valid access token', 429: 'Too many attempts' })
+  updateCurrentUser(
+    @CurrentUser() { id }: AuthenticatedUser,
+    @Body() body: UpdateProfileDto,
+  ): Promise<UserProfileDto> {
+    return this.users.updateName(id, body);
   }
 
   @Get('sessions')

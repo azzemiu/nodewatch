@@ -5,6 +5,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { JwtService } from '@nestjs/jwt';
 import { TestServer } from '@nodewatch/db/testing';
 import { DatabaseService } from '../../src/database/database.service.js';
+import { AuthService } from '../../src/modules/auth/auth.service.js';
+import { PasswordService } from '../../src/modules/auth/services/password.service.js';
 import { SessionService } from '../../src/modules/auth/services/session.service.js';
 import { Client, ORIGIN, PASSWORD } from '../client.js';
 import { SmtpSink } from '../smtp-sink.js';
@@ -452,6 +454,243 @@ describe('sessions', () => {
     assert.equal(await db.refreshToken.count(orphans), 0);
     assert.equal(await active.status(), 200);
   });
+});
+
+describe('changing the name', () => {
+  const rename = (client: Client, body: unknown) => client.send('PATCH', 'me', body);
+  const stored = (client: Client) =>
+    db.user.findUniqueOrThrow({
+      where: { email: client.email },
+      include: { credential: true, memberships: true, sessions: { orderBy: { createdAt: 'asc' } } },
+    });
+
+  test('changes nothing else, and only the own account', async () => {
+    const client = await signedIn();
+    const elsewhere = await client.signInElsewhere();
+    const stranger = await signedIn();
+    const [before, foreign] = [await stored(client), await stored(stranger)];
+    const { status, json } = await rename(client, { firstName: '  Zoë ', lastName: "O'Neil-Łuk " });
+    assert.equal(status, 200);
+    const { updatedAt, ...after } = await stored(client);
+    assert.deepEqual(json, {
+      id: before.id,
+      email: client.email,
+      firstName: 'Zoë',
+      lastName: "O'Neil-Łuk",
+      emailVerifiedAt: null,
+      createdAt: before.createdAt.toISOString(),
+      updatedAt: updatedAt.toISOString(),
+    });
+    assert.deepEqual(
+      { ...after, updatedAt: before.updatedAt },
+      { ...before, firstName: 'Zoë', lastName: "O'Neil-Łuk" },
+    );
+    assert.ok(updatedAt > before.updatedAt);
+    assert.deepEqual(await stored(stranger), foreign);
+    assert.equal(client.lastSetCookie, '');
+    assert.equal((await elsewhere.send('GET', 'me')).json['firstName'], 'Zoë');
+    assert.equal((await elsewhere.send('POST', 'refresh')).status, 200);
+  });
+
+  test('accepts names of every script', async () => {
+    const client = await signedIn();
+    for (const [firstName, lastName] of [
+      ['Әлихан', 'Аманқұлов'],
+      ['美咲', '山田'],
+      ['نور', 'الدين'],
+      ['X', 'x'.repeat(100)],
+    ]) {
+      const { status, json } = await rename(client, { firstName, lastName });
+      assert.deepEqual([status, json['firstName'], json['lastName']], [200, firstName, lastName]);
+    }
+  });
+
+  test('writes nothing when the name stays the same', async () => {
+    const client = await signedIn();
+    const before = await stored(client);
+    const { status, json } = await rename(client, { firstName: ' Alex', lastName: 'Morgan' });
+    assert.deepEqual([status, json['firstName']], [200, 'Alex']);
+    assert.deepEqual(await stored(client), before);
+  });
+
+  test('rejects invalid names and every other field', async () => {
+    const client = await signedIn();
+    const before = await stored(client);
+    const name = { firstName: 'Other', lastName: 'Name' };
+    for (const [body, field] of [
+      [{ ...name, firstName: '   ' }, 'firstName'],
+      [{ ...name, lastName: '' }, 'lastName'],
+      [{ ...name, lastName: 'x'.repeat(101) }, 'lastName'],
+      [{ ...name, firstName: 'A\u0000b' }, 'firstName'],
+      [{ ...name, firstName: ['Other'] }, 'firstName'],
+      [{ firstName: 'Other' }, 'lastName'],
+      ...['id', 'userId', 'email', 'emailVerifiedAt', 'password', 'role', 'createdAt'].map(
+        (extra) => [{ ...name, [extra]: 'x' }, extra] as const,
+      ),
+    ] as const) {
+      const { status, json } = await rename(client, body);
+      assert.deepEqual([status, json['code']], [400, 'VALIDATION_ERROR'], field);
+      assert.deepEqual(
+        (json['errors'] as { field: string }[]).map((error) => error.field),
+        [field],
+      );
+    }
+    assert.deepEqual(await stored(client), before);
+  });
+});
+
+describe('signing out all other sessions', () => {
+  const logoutOthers = (client: Client) => client.send('POST', 'logout-others');
+  const countActive = (client: Client) =>
+    db.session.count({ where: { user: { email: client.email }, revokedAt: null } });
+
+  test('keeps this one, and those of other accounts', async () => {
+    const client = await signedIn();
+    const others = [await client.signInElsewhere(), await client.signInElsewhere()];
+    const stranger = await signedIn();
+    const { status, json } = await logoutOthers(client);
+    assert.deepEqual([status, json], [200, { revokedSessions: 2 }]);
+    assert.equal(client.lastSetCookie, '', 'the cookie stays as it is');
+    for (const other of others) {
+      // The access tokens were issued a moment ago, and stop working at once.
+      assert.equal(await other.status(), 401);
+      assert.equal((await other.send('POST', 'refresh')).json['code'], 'INVALID_REFRESH_TOKEN');
+    }
+    assert.equal(await client.status(), 200);
+    assert.equal((await client.send('POST', 'refresh')).status, 200);
+    assert.equal(await stranger.status(), 200);
+    assert.deepEqual((await logoutOthers(client)).json, { revokedSessions: 0 });
+  });
+
+  test('counts only sessions that were still active', async () => {
+    const client = await signedIn();
+    const [expired, revoked] = [await client.signInElsewhere(), await client.signInElsewhere()];
+    await db.session.update({
+      where: { id: expired.sessionId },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    });
+    await revoked.send('POST', 'logout');
+    const read = () => db.session.findMany({ where: { user: { email: client.email } } });
+    const before = await read();
+    assert.deepEqual((await logoutOthers(client)).json, { revokedSessions: 0 });
+    assert.deepEqual(await read(), before);
+  });
+
+  test('ignores a session that the client names', async () => {
+    const client = await signedIn();
+    const other = await client.signInElsewhere();
+    const path = `logout-others?sessionId=${other.sessionId}`;
+    assert.equal((await client.send('POST', path, { sessionId: other.sessionId })).status, 200);
+    assert.deepEqual([await client.status(), await other.status()], [200, 401]);
+  });
+
+  test('ends nothing for a session that is over', async () => {
+    const client = await signedIn();
+    const other = await client.signInElsewhere();
+    const { id } = await db.user.findUniqueOrThrow({ where: { email: client.email } });
+    const user = { id, sessionId: client.sessionId };
+    await db.session.update({
+      where: { id: client.sessionId },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    });
+    assert.equal((await logoutOthers(client)).status, 401);
+    // It can also end after the guard has let the request in.
+    await assert.rejects(running.app.get(AuthService).logoutOthers(user), {
+      code: 'UNAUTHORIZED',
+    });
+    assert.equal(await other.status(), 200);
+  });
+
+  test('leaves exactly one session when several ask at the same time', async () => {
+    for (let round = 0; round < 5; round++) {
+      const client = await signedIn();
+      const all = [
+        client,
+        await client.signInElsewhere(),
+        await client.signInElsewhere(),
+        await client.signInElsewhere(),
+      ];
+      const answers = await Promise.all(all.map(logoutOthers));
+      const statuses = answers.map(({ status }) => status);
+      assert.deepEqual(statuses.sort(), [200, 401, 401, 401]);
+      assert.equal(await countActive(client), 1);
+      const after = await Promise.all(all.map((each) => each.status()));
+      assert.deepEqual(after.sort(), [200, 401, 401, 401]);
+    }
+  });
+
+  test('also ends sessions that are renewed or ended at the same time', async () => {
+    for (let round = 0; round < 5; round++) {
+      const client = await signedIn();
+      const others = await Promise.all(Array.from({ length: 4 }, () => client.signInElsewhere()));
+      const [answer, single] = await Promise.all([
+        logoutOthers(client),
+        client.send('DELETE', `sessions/${others[0]?.sessionId}`),
+        ...others.slice(1).map((other) => other.send('POST', 'refresh')),
+      ]);
+      assert.equal(answer.status, 200);
+      assert.ok([204, 404].includes(single.status));
+      // Whoever got new tokens in time cannot use them either.
+      for (const other of others) {
+        assert.equal(await other.status(), 401);
+        assert.equal((await other.send('POST', 'refresh')).status, 401);
+      }
+      assert.equal(await client.status(), 200);
+      assert.equal(await countActive(client), 1);
+    }
+  });
+
+  test('keeps a session that starts afterwards', async (t) => {
+    const client = await signedIn();
+    const passwords = running.app.get(PasswordService);
+    const original = passwords.verify.bind(passwords);
+    t.mock.method(passwords, 'verify', async (hash: string | undefined, password: string) => {
+      const isValid = await original(hash, password);
+      // Signing in has begun, but its session does not exist yet.
+      assert.equal((await logoutOthers(client)).status, 200);
+      return isValid;
+    });
+    const late = await client.signInElsewhere();
+    assert.deepEqual([await client.status(), await late.status()], [200, 200]);
+  });
+
+  test('never outlives a password change at the same time', async () => {
+    for (let round = 0; round < 5; round++) {
+      const client = await signedIn();
+      const other = await client.signInElsewhere();
+      const body = { currentPassword: PASSWORD, newPassword: 'another long passphrase' };
+      const [changed, answer] = await Promise.all([
+        client.send('POST', 'change-password', body),
+        logoutOthers(other),
+      ]);
+      assert.ok([200, 401].includes(changed.status));
+      assert.ok([200, 401].includes(answer.status));
+      if (changed.status === 200) assert.equal(await countActive(client), 0);
+    }
+  });
+});
+
+test('changes of the account are limited, for each kind', async () => {
+  const limited = await startApp(config({ AUTH_ACCOUNT_CHANGE_LIMIT: '2' }));
+  try {
+    const client = new Client(undefined, `${limited.baseUrl}/api/v1/auth`);
+    await client.register();
+    await client.login();
+    const name = { firstName: 'New', lastName: 'Name' };
+    for (const [method, path, body] of [
+      ['PATCH', 'me', name],
+      ['POST', 'logout-others', undefined],
+    ] as const) {
+      const statuses = [];
+      for (let attempt = 0; attempt < 3; attempt++) {
+        statuses.push((await client.send(method, path, body)).status);
+      }
+      assert.deepEqual(statuses, [200, 200, 429], path);
+    }
+    assert.equal(await client.status(), 200);
+  } finally {
+    await limited.app.close();
+  }
 });
 
 test('failed sign-ins are limited per account, and the limit ends by itself', async () => {

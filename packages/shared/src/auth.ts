@@ -37,6 +37,9 @@ export interface ChangePasswordRequest {
   newPassword: string;
 }
 
+/** The parts of the own profile that a user can change. The address is not one of them. */
+export type UpdateProfileRequest = Pick<RegisterRequest, 'firstName' | 'lastName'>;
+
 /** Text for people. Do not use it for decisions. */
 export interface MessageResponse {
   message: string;
@@ -65,6 +68,11 @@ export interface AccessTokenResponse {
 
 export interface LoginResponse extends AccessTokenResponse {
   user: UserSummary;
+}
+
+export interface LogoutOthersResponse {
+  /** How many sessions this request ended. Zero if there was no other one. */
+  revokedSessions: number;
 }
 
 export interface SessionResponse<Timestamp = string> {
