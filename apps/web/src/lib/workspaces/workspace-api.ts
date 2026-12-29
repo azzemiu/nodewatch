@@ -23,6 +23,7 @@ const PERMISSIONS = [
   'members:view-emails',
   'members:manage',
   'admins:manage',
+  'assets:view-details',
   'assets:manage',
   'monitors:manage',
   'incidents:respond',

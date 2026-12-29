@@ -62,6 +62,11 @@ export const PERMISSION_GROUPS: readonly PermissionGroup[] = [
     title: 'Asset management',
     isPlanned: true,
     rows: [
+      {
+        text: 'See technical details of assets',
+        permission: 'assets:view-details',
+        note: 'Such as addresses, serial numbers and locations',
+      },
       { text: 'Add, change and remove assets', permission: 'assets:manage' },
       { text: 'Be responsible for assets and tasks', permission: 'work:receive' },
     ],

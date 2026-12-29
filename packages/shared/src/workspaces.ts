@@ -8,7 +8,10 @@ export type WorkspaceRole = 'OWNER' | 'ADMIN' | 'MEMBER' | 'VIEWER';
  * which needs no permission.
  */
 export type WorkspacePermission =
-  /** See assets, checks, incidents, tasks, comments, and the names and roles of members. */
+  /**
+   * See assets without their technical details, checks, incidents, tasks, comments, and the names
+   * and roles of members.
+   */
   | 'workspace:view'
   /** Rename the workspace and change its settings. */
   | 'workspace:manage'
@@ -21,6 +24,8 @@ export type WorkspacePermission =
   | 'members:manage'
   /** Appoint, demote and remove admins. */
   | 'admins:manage'
+  /** See addresses, serial numbers, specifications, places, tags and relationships of assets. */
+  | 'assets:view-details'
   | 'assets:manage'
   | 'monitors:manage'
   /** Acknowledge and resolve incidents. */

@@ -14,6 +14,7 @@ const MATRIX: Record<WorkspacePermission, [boolean, boolean, boolean, boolean]> 
   'members:view-emails': [true, true, false, false],
   'members:manage': [true, true, false, false],
   'admins:manage': [true, false, false, false],
+  'assets:view-details': [true, true, true, false],
   'assets:manage': [true, true, false, false],
   'monitors:manage': [true, true, false, false],
   'incidents:respond': [true, true, true, false],

@@ -4,6 +4,7 @@ const VIEWER = ['workspace:view'] as const satisfies WorkspacePermission[];
 
 const MEMBER = [
   ...VIEWER,
+  'assets:view-details',
   'incidents:respond',
   'tasks:write',
   'comments:write',
