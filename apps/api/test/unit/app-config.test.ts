@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ConfigError, loadConfig } from '../../src/config/app-config.js';
+import { spawnApi } from '../support.js';
 
 const DATABASE_URL = 'postgresql://nodewatch:database-secret@127.0.0.1:5434/nodewatch';
 const JWT_SECRET = 'signing-secret-0123456789abcdef-0123';
@@ -13,7 +14,10 @@ const PRODUCTION = {
 };
 
 function load(env: Record<string, string>, databaseUrl = DATABASE_URL) {
-  return loadConfig({ AUTH_JWT_SECRET: JWT_SECRET, ...env }, () => databaseUrl);
+  return loadConfig(
+    { NODE_ENV: 'development', AUTH_JWT_SECRET: JWT_SECRET, ...env },
+    () => databaseUrl,
+  );
 }
 
 function problemsOf(env: Record<string, string>, databaseUrl?: string): readonly string[] {
@@ -58,8 +62,42 @@ test('several CORS origins are accepted', () => {
   assert.deepEqual(corsOrigins, ['https://a.example.com', 'http://localhost:5173']);
 });
 
+test('the environment has no default, so that nothing starts with weaker settings by mistake', () => {
+  const read = () => assert.fail('No other setting may be read');
+  assert.throws(() => loadConfig({ AUTH_JWT_SECRET: JWT_SECRET }, read), {
+    name: 'ConfigError',
+    message: /- NODE_ENV must be set to one of: development, test, production$/,
+  });
+  for (const missing of ['', '  ']) {
+    assert.deepEqual(problemsOf({ NODE_ENV: missing }), [
+      'NODE_ENV must be set to one of: development, test, production',
+    ]);
+  }
+});
+
+test('the API stops at once without an environment', async () => {
+  const { exited, output } = spawnApi({ NODE_ENV: '' });
+  assert.deepEqual(await exited, [1, null]);
+  assert.equal(
+    output().trim(),
+    'Invalid configuration:\n- NODE_ENV must be set to one of: development, test, production',
+  );
+});
+
+for (const environment of ['development', 'test', 'production'] as const) {
+  test(`${environment} has its own defaults, and only development the weakest`, () => {
+    const config = load({ ...PRODUCTION, NODE_ENV: environment });
+    assert.equal(config.environment, environment);
+    assert.equal(config.swaggerEnabled, environment === 'development');
+    assert.equal(config.auth.cookieSecure, environment === 'production');
+    assert.equal(config.mail.requireTls, environment === 'production');
+  });
+}
+
 for (const [name, value] of [
   ['NODE_ENV', 'staging'],
+  ['NODE_ENV', 'Production'],
+  ['NODE_ENV', 'prod'],
   ['API_HOST', 'http://localhost'],
   ['API_PORT', '0'],
   ['API_PORT', '65536'],
@@ -119,7 +157,7 @@ test('all problems are reported together, without the values', () => {
 });
 
 test('a missing database configuration is reported as a configuration problem', () => {
-  const env = { AUTH_JWT_SECRET: JWT_SECRET };
+  const env = { NODE_ENV: 'development', AUTH_JWT_SECRET: JWT_SECRET };
   const read = () => {
     throw new Error('No database is configured');
   };

@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "setup": "node scripts/setup-env.mjs",
-    "dev": "nest start --watch",
+    "dev": "node scripts/dev.mjs",
     "build": "nest build",
     "start": "node --enable-source-maps dist/main.js",
     "typecheck": "tsc --project tsconfig.json",

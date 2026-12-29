@@ -113,6 +113,18 @@ export class ConfigError extends Error {
 
 type Env = Record<string, string | undefined>;
 
+/**
+ * Has no default. The rules for all other settings depend on it, so nothing is read before it is
+ * known, and a forgotten value never starts the weaker settings for development.
+ */
+function readEnvironment(env: Env): Environment {
+  const text = env['NODE_ENV']?.trim();
+  const environment = ENVIRONMENTS.find((value) => value === text);
+  if (environment) return environment;
+  const problem = text ? 'must be one of' : 'must be set to one of';
+  throw new ConfigError([`NODE_ENV ${problem}: ${ENVIRONMENTS.join(', ')}`]);
+}
+
 class EnvReader {
   readonly problems: string[] = [];
 
@@ -266,13 +278,13 @@ function readAppUrl(reader: EnvReader, isProduction: boolean): string {
 }
 
 /**
- * Validates the environment and applies defaults.
+ * Validates the environment and applies defaults, except for `NODE_ENV`, which has none.
  *
  * @throws {ConfigError} when any setting is invalid.
  */
 export function loadConfig(env: Env, readDatabaseUrl: () => string = loadDatabaseUrl): AppConfig {
+  const environment = readEnvironment(env);
   const reader = new EnvReader(env);
-  const environment = reader.oneOf('NODE_ENV', ENVIRONMENTS, 'development');
   const isDevelopment = environment === 'development';
   const isProduction = environment === 'production';
 
