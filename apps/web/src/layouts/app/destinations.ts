@@ -9,7 +9,7 @@ import {
   TriangleAlert,
   Users,
 } from 'lucide-react';
-import { workspacePath } from '@/lib/workspaces/describe-workspace';
+import { membersPath, workspacePath } from '@/lib/workspaces/describe-workspace';
 
 export interface Destination {
   label: string;
@@ -39,7 +39,7 @@ export const GROUPS: { label: string; items: Destination[] }[] = [
     label: 'Management',
     items: [
       { label: 'Tasks', Icon: SquareCheckBig },
-      { label: 'Members', Icon: Users },
+      { label: 'Members', Icon: Users, path: membersPath },
     ],
   },
 ];

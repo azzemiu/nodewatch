@@ -9,7 +9,13 @@ beforeEach(() => {
   window.matchMedia = matchMedia;
   observers.clear();
   window.IntersectionObserver = FakeIntersectionObserver as never;
+  window.ResizeObserver = FakeResizeObserver;
   window.scrollTo = () => {};
+  // Only for IDs, which need no escaping.
+  window.CSS ??= {} as typeof CSS;
+  CSS.escape = (text) => text;
+  // Lists of options move the chosen one into view.
+  Element.prototype.scrollIntoView = () => {};
 });
 
 afterEach(() => {
@@ -19,6 +25,13 @@ afterEach(() => {
   document.documentElement.className = '';
   delete document.documentElement.dataset['density'];
 });
+
+/** Sizes never change here. */
+class FakeResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
 
 let systemTheme: 'light' | 'dark' = 'light';
 let isMotionReduced = false;

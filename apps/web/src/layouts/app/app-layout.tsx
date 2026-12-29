@@ -1,6 +1,8 @@
-import { type RefObject, useLayoutEffect, useRef } from 'react';
+import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
 import { Outlet, ScrollRestoration, useLocation } from 'react-router';
+import { toast } from 'sonner';
 import { Notice } from '@/components/shared/notice';
+import { Toaster } from '@/components/ui/sonner';
 import { useSignOut } from '@/features/auth/use-account-actions';
 import { useDensity } from '@/features/theme/density';
 import { useAuth } from '@/lib/auth/use-auth';
@@ -132,7 +134,19 @@ export function AppLayout() {
           <Outlet />
         </main>
       </div>
+      {isSignedIn && <Messages key={auth.userId} />}
       <ScrollRestoration />
     </>
   );
+}
+
+/** They can name people, so they go away together with the user. */
+function Messages() {
+  useEffect(
+    () => () => {
+      toast.dismiss();
+    },
+    [],
+  );
+  return <Toaster />;
 }

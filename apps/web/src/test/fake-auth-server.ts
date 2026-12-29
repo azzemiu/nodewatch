@@ -5,14 +5,24 @@ import type {
   WorkspaceResponse,
   WorkspaceRole,
 } from '@nodewatch/shared';
+import { FakeTeam, type FakeWorkspace, TIME } from './fake-team';
 import { errorBody, json, mockFetch } from './mock-api';
 
 export const PASSWORD = '  spaces and Ünicode stay  ';
 export const LIFETIME_SECONDS = 900;
 
-const TIME = '2026-01-01T12:00:00.000Z';
-
 type Answer = () => Response | Promise<Response>;
+
+/** All fields that requests of the application can have. */
+interface Body {
+  name?: string;
+  email?: string;
+  password?: string;
+  firstName?: string;
+  token?: string;
+  newPassword?: string;
+  role?: string;
+}
 
 interface FakeSession {
   id: string;
@@ -20,17 +30,16 @@ interface FakeSession {
   isActive: boolean;
 }
 
-interface FakeWorkspace {
-  id: string;
-  name: string;
-  /** By the ID of the user. */
-  roles: Map<string, WorkspaceRole>;
-}
-
 /** Shorter than the real ones. The application must show what it gets, and not what it expects. */
 const PERMISSIONS: Record<WorkspaceRole, WorkspacePermission[]> = {
-  OWNER: ['workspace:view', 'members:manage', 'workspace:delete'],
-  ADMIN: ['workspace:view', 'members:manage'],
+  OWNER: [
+    'workspace:view',
+    'members:view-emails',
+    'members:manage',
+    'admins:manage',
+    'workspace:delete',
+  ],
+  ADMIN: ['workspace:view', 'members:view-emails', 'members:manage'],
   MEMBER: ['workspace:view', 'tasks:write'],
   VIEWER: ['workspace:view'],
 };
@@ -41,6 +50,13 @@ export const workspaceId = (number: number) =>
 
 export function apiError(statusCode: number, code: string, headers?: Record<string, string>) {
   return json(errorBody({ statusCode, code }), statusCode, headers);
+}
+
+function describeWorkspace({ id, name, roles }: FakeWorkspace, userId: string) {
+  const role = roles.get(userId);
+  const dates = { createdAt: TIME, updatedAt: TIME };
+  const known = role && { id, name, role, permissions: PERMISSIONS[role], ...dates };
+  return known ? [known satisfies WorkspaceResponse] : [];
 }
 
 /** Lets other requests run in between. Works with fake timers. */
@@ -63,6 +79,14 @@ export class FakeAuthServer {
   readonly linkOwners = new Map<string, string>();
   readonly sessions: FakeSession[] = [];
   readonly workspaces: FakeWorkspace[] = [];
+  readonly team = new FakeTeam(
+    this.workspaces,
+    (id) => this.person(id),
+    (actor, role) =>
+      role !== 'OWNER' &&
+      PERMISSIONS[actor].includes(role === 'ADMIN' ? 'admins:manage' : 'members:manage'),
+    (workspace, userId) => describeWorkspace(workspace, userId)[0],
+  );
   cookie: string | undefined;
   reusedTokens = 0;
   readonly requests: { name: string; init: RequestInit }[] = [];
@@ -146,13 +170,7 @@ export class FakeAuthServer {
 
   private route(name: string, init: RequestInit): Response {
     const headers = init.headers as Record<string, string>;
-    const body = (typeof init.body === 'string' ? JSON.parse(init.body) : {}) as {
-      email?: string;
-      password?: string;
-      firstName?: string;
-      token?: string;
-      newPassword?: string;
-    };
+    const body = (typeof init.body === 'string' ? JSON.parse(init.body) : {}) as Body;
     const access = this.accessTokens.get(headers['Authorization']?.replace('Bearer ', '') ?? '');
 
     switch (name) {
@@ -180,6 +198,8 @@ export class FakeAuthServer {
         }
         return json({ message: 'Done' });
       }
+      case 'POST /invitations/preview':
+        return this.team.preview(body.token);
       case 'POST /auth/reset-password': {
         const owner = this.linkOwners.get(body.token ?? '');
         if (!owner && body.token !== 'valid') return apiError(400, 'INVALID_TOKEN');
@@ -209,11 +229,23 @@ export class FakeAuthServer {
     if (!access?.session.isActive || access.expiresAt <= Date.now()) {
       return apiError(401, 'UNAUTHORIZED');
     }
-    return this.routeProtected(name, access.session, body as { name?: string });
+    return this.routeProtected(name, access.session, body);
   }
 
-  private routeProtected(name: string, session: FakeSession, body: { name?: string }): Response {
-    if (name.includes(' /workspaces')) return this.routeWorkspaces(name, session, body);
+  private routeProtected(name: string, session: FakeSession, body: Body): Response {
+    const [method = '', address = ''] = name.split(' ');
+    const [path = '', query] = address.split('?');
+    if (path.startsWith('/invitations') || path.startsWith('/workspaces/')) {
+      if (path.startsWith('/invitations') && !this.profile(session).emailVerifiedAt) {
+        return apiError(403, 'EMAIL_NOT_VERIFIED');
+      }
+      const { userId } = session;
+      const request = { method, path, query: new URLSearchParams(query), body, userId };
+      const answer = this.team.route(request);
+      if (answer) return answer;
+    }
+    if (path.startsWith('/workspaces')) return this.routeWorkspaces(name, session, body);
+    if (name === 'POST /auth/confirm-email') return json({ message: 'Done' }, 202);
     if (name === 'GET /auth/me') return json(this.profile(session));
     if (name === 'GET /auth/sessions') return json(this.list(session));
     if (name === 'POST /auth/logout-all' || name === 'POST /auth/change-password') {
@@ -235,11 +267,7 @@ export class FakeAuthServer {
 
   private routeWorkspaces(name: string, session: FakeSession, body: { name?: string }): Response {
     const { userId } = session;
-    const describe = ({ id, name, roles }: FakeWorkspace): WorkspaceResponse[] => {
-      const role = roles.get(userId);
-      const dates = { createdAt: TIME, updatedAt: TIME };
-      return role ? [{ id, name, role, permissions: PERMISSIONS[role], ...dates }] : [];
-    };
+    const describe = (workspace: FakeWorkspace) => describeWorkspace(workspace, userId);
     if (name === 'GET /workspaces') {
       const sorted = this.workspaces.toSorted((a, b) => a.name.localeCompare(b.name));
       return json(sorted.flatMap(describe));
@@ -288,6 +316,13 @@ export class FakeAuthServer {
     const expiresAt = Date.now() + LIFETIME_SECONDS * 1000;
     this.accessTokens.set(accessToken, { session, expiresAt });
     return { accessToken, tokenType: 'Bearer', expiresIn: LIFETIME_SECONDS };
+  }
+
+  private person(userId: string) {
+    const [email, user] = [...this.users].find(([, { id }]) => id === userId) ?? [];
+    return email && user
+      ? { id: userId, firstName: user.firstName, lastName: 'Morgan', email }
+      : undefined;
   }
 
   private profile({ userId }: FakeSession): UserProfile {

@@ -7,7 +7,7 @@ import type {
 import { z } from 'zod';
 import type { HttpMethods, RequestOptions } from '@/lib/api/http-methods';
 
-const ROLES = ['OWNER', 'ADMIN', 'MEMBER', 'VIEWER'] as const satisfies WorkspaceRole[];
+export const ROLES = ['OWNER', 'ADMIN', 'MEMBER', 'VIEWER'] as const satisfies WorkspaceRole[];
 
 /** What a role allows is decided by the API alone. The web application only knows the names. */
 const PERMISSIONS = [
@@ -29,7 +29,7 @@ const PERMISSIONS = [
 const isPermission = (value: string): value is WorkspacePermission =>
   PERMISSIONS.some((permission) => permission === value);
 
-const workspaceSchema = z.object({
+export const workspaceSchema = z.object({
   id: z.uuid(),
   name: z.string(),
   role: z.enum(ROLES),

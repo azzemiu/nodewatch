@@ -527,11 +527,12 @@ test('planned pages are named, but are neither links nor buttons', async () => {
   const navigation = within(screen.getByRole('navigation', { name: 'Workspace' }));
   expect(navigation.getAllByRole('link').map(({ textContent }) => textContent)).toEqual([
     'Overview',
+    'Members',
   ]);
   expect(navigation.queryByRole('button')).toBeNull();
-  expect(navigation.getAllByText(', planned')).toHaveLength(6);
+  expect(navigation.getAllByText(', planned')).toHaveLength(5);
   // Settings stand at the bottom, next to the appearance and the account.
-  expect(screen.getAllByText(', planned')).toHaveLength(7);
+  expect(screen.getAllByText(', planned')).toHaveLength(6);
   expect(screen.queryByRole('link', { name: /Settings/ })).toBeNull();
 });
 

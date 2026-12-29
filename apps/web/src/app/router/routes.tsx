@@ -167,6 +167,12 @@ export const routes: RouteObject[] = [
                           Component: (await import('@/pages/overview-page')).OverviewPage,
                         }),
                       },
+                      {
+                        path: 'members',
+                        lazy: async () => ({
+                          Component: (await import('@/pages/members-page')).MembersPage,
+                        }),
+                      },
                       { path: '*', element: <NotFoundPage /> },
                     ],
                   },
