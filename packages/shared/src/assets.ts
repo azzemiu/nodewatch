@@ -1,5 +1,5 @@
 /**
- * Contracts of the asset registry. No endpoint uses them yet.
+ * Contracts of the asset registry. Those of locations, tags and relationships have no endpoint yet.
  *
  * What everybody in the workspace may see and what needs `assets:view-details` are separate types.
  * An answer has `details: null` for everybody else, so no code can send a technical field by
@@ -194,10 +194,12 @@ export interface AssetFilters {
 export type AssetSortField = 'name' | 'inventoryNumber' | 'updatedAt' | 'criticality';
 
 export interface AssetListQuery extends AssetFilters {
+  /** By name unless told otherwise. */
   sort?: AssetSortField;
+  /** `asc` begins with `CRITICAL`. Without it, `updatedAt` begins with the latest change. */
   direction?: 'asc' | 'desc';
   limit?: number;
-  /** Belongs to one sort order and is refused with another one. */
+  /** Belongs to one order and one set of filters, and is refused with others. */
   cursor?: string;
 }
 
@@ -236,6 +238,12 @@ export interface UpdateAssetRequest extends Partial<AssetInput> {
   type?: AssetType;
   /** Null empties a field. */
   specs?: { [Field in keyof AssetSpecs]?: AssetSpecs[Field] | null };
+}
+
+/** For archiving and restoring. Has no effect when the asset is already in that state. */
+export interface ChangeAssetArchiveRequest {
+  /** The version that the person has seen. */
+  version: number;
 }
 
 export interface LocationResponse extends LocationReference {

@@ -23,6 +23,7 @@ export type {
   AssetSpecs,
   AssetStatus,
   AssetType,
+  ChangeAssetArchiveRequest,
   CreateAssetRequest,
   CreateLocationRequest,
   CreateRelationshipRequest,
