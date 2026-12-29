@@ -36,6 +36,8 @@ async function createPair(role: Role = 'MEMBER') {
 async function choose(page: Page, person: Person): Promise<void> {
   await button(page, 'Transfer ownership').click();
   await dialog(page).getByRole('searchbox').fill(person.firstName);
+  // The rows move when the result arrives, and a click at that moment would miss.
+  await expect(dialog(page).getByRole('radio')).toHaveCount(1);
   await dialog(page)
     .getByRole('radio', { name: new RegExp(person.email) })
     .click();
@@ -114,6 +116,7 @@ test('members without a verified address, and former members, are rejected', asy
   await expect(dialog(page).getByRole('alert').filter({ hasText: /verif/i })).toBeVisible();
 
   await dialog(page).getByRole('searchbox').fill('Cat');
+  await expect(dialog(page).getByRole('radio')).toHaveCount(1);
   await dialog(page).getByRole('radio', { name: /Cat/ }).click();
   await button(page, 'Continue').click();
   await removeMember(ann, harbor, cat);
