@@ -26,6 +26,11 @@ export const ASSIGNABLE_ROLES: { id: InvitableRole; label: string; text: string 
   },
 ];
 
+/** What a role means, in one sentence. */
+export const describeRole = (role: WorkspaceRole): string =>
+  ASSIGNABLE_ROLES.find(({ id }) => id === role)?.text ??
+  'Has every right in this workspace, and is the only one who can delete it.';
+
 export const fullName = ({ firstName, lastName }: { firstName: string; lastName: string }) =>
   `${firstName} ${lastName}`;
 
@@ -33,3 +38,5 @@ export const WORKSPACES_PATH = '/app/workspaces';
 export const NEW_WORKSPACE_PATH = '/app/workspaces/new';
 export const workspacePath = (workspaceId: string) => `/w/${workspaceId}`;
 export const membersPath = (workspaceId: string) => `${workspacePath(workspaceId)}/members`;
+export const settingsPath = (workspaceId: string) => `${workspacePath(workspaceId)}/settings`;
+export const rolesPath = (workspaceId: string) => `${settingsPath(workspaceId)}/roles`;

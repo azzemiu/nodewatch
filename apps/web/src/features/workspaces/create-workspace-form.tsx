@@ -6,7 +6,7 @@ import { getFieldErrors } from '@/lib/describe-error';
 import { UnknownOutcomeError } from '@/lib/outcome';
 import { useFailure } from '@/lib/use-failure';
 import { useCreateWorkspace } from '@/lib/workspaces/use-workspaces';
-import { checkWorkspaceName, normalizeWorkspaceName } from './workspace-rules';
+import { checkWorkspaceName, normalizeWorkspaceName } from '@/lib/workspaces/workspace-rules';
 
 const describeUnknown = ({ wasChecked }: UnknownOutcomeError) =>
   wasChecked

@@ -47,12 +47,17 @@ export const memberApi = {
   list: (
     http: HttpMethods,
     workspaceId: string,
-    { search, role, cursor }: MemberFilter & { cursor?: string | undefined },
+    {
+      search,
+      role,
+      cursor,
+      limit,
+    }: MemberFilter & { cursor?: string | undefined; limit?: number | undefined },
     options?: RequestOptions,
   ) =>
     http.get(members(workspaceId), {
       ...options,
-      query: { search, role, cursor },
+      query: { search, role, cursor, limit },
       schema: listSchema,
     }),
   get: (http: HttpMethods, workspaceId: string, userId: string, options?: RequestOptions) =>

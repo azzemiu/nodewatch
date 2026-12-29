@@ -33,7 +33,7 @@ interface EntryProps {
 }
 
 export function Entry({
-  item: { label, Icon, path },
+  item: { label, Icon, path, hasSubpages },
   isCompact,
   workspaceId,
   onClick,
@@ -65,12 +65,14 @@ export function Entry({
   }
   const target = path(workspaceId);
   // Addresses can contain the ID in upper case.
-  const isCurrent = pathname.toLowerCase().replace(/\/$/, '') === target;
+  const address = pathname.toLowerCase().replace(/\/$/, '');
+  const isPage = address === target;
+  const isCurrent = isPage || (hasSubpages === true && address.startsWith(`${target}/`));
   return (
     <Hint text={label} isOn={isCompact}>
       <Link
         to={target}
-        aria-current={isCurrent ? 'page' : undefined}
+        aria-current={isPage ? 'page' : isCurrent || undefined}
         onClick={onClick}
         className={cn(
           ACTIVE_ROW,

@@ -9,13 +9,15 @@ import {
   TriangleAlert,
   Users,
 } from 'lucide-react';
-import { membersPath, workspacePath } from '@/lib/workspaces/describe-workspace';
+import { membersPath, settingsPath, workspacePath } from '@/lib/workspaces/describe-workspace';
 
 export interface Destination {
   label: string;
   Icon: LucideIcon;
   /** Without one, the page does not exist yet, and the entry only says so. */
   path?: (workspaceId: string) => string;
+  /** The entry also belongs to the pages below its own. */
+  hasSubpages?: boolean;
 }
 
 /** The order of the finished application. Give an entry its path together with its page. */
@@ -44,4 +46,9 @@ export const GROUPS: { label: string; items: Destination[] }[] = [
   },
 ];
 
-export const SETTINGS: Destination = { label: 'Settings', Icon: Settings };
+export const SETTINGS: Destination = {
+  label: 'Settings',
+  Icon: Settings,
+  path: settingsPath,
+  hasSubpages: true,
+};

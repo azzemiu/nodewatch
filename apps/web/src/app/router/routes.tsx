@@ -203,6 +203,29 @@ export const routes: RouteObject[] = [
                           Component: (await import('@/pages/members-page')).MembersPage,
                         }),
                       },
+                      {
+                        path: 'settings',
+                        lazy: async () => ({
+                          Component: (await import('@/layouts/workspace-settings-layout'))
+                            .WorkspaceSettingsLayout,
+                        }),
+                        children: [
+                          {
+                            index: true,
+                            lazy: async () => ({
+                              Component: (await import('@/pages/workspace-settings/general-page'))
+                                .GeneralSettingsPage,
+                            }),
+                          },
+                          {
+                            path: 'roles',
+                            lazy: async () => ({
+                              Component: (await import('@/pages/workspace-settings/roles-page'))
+                                .RolesPage,
+                            }),
+                          },
+                        ],
+                      },
                       { path: '*', element: <NotFoundPage /> },
                     ],
                   },

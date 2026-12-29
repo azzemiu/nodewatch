@@ -289,7 +289,8 @@ test('details have one place in the history, however often somebody closes them'
   const bea = server.team.addMember(harbor, 'Bea Berg');
   const { router, address } = open(`/w/${harbor.id}`);
   await title('Harbor');
-  fireEvent.click(screen.getByRole('link', { name: 'Members' }));
+  const navigation = within(screen.getByRole('navigation', { name: 'Workspace' }));
+  fireEvent.click(navigation.getByRole('link', { name: 'Members' }));
   await screen.findByText('Bea Berg');
   click('Bea Berg');
   await screen.findByRole('dialog', { name: 'Bea Berg' });

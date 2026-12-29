@@ -29,10 +29,13 @@ beforeAll(() =>
     import('@/pages/start-page'),
     import('@/layouts/account-layout'),
     import('@/pages/account/profile-page'),
-    import('@/pages/account/appearance-page'),
     import('@/pages/workspaces-page'),
     import('@/pages/new-workspace-page'),
     import('@/pages/overview-page'),
+    import('@/layouts/workspace-settings-layout'),
+    import('@/pages/workspace-settings/general-page'),
+    import('@/pages/workspace-settings/roles-page'),
+    import('@/pages/account/appearance-page'),
     import('@/layouts/auth-layout'),
     import('@/layouts/workspace-layout'),
     import('@/layouts/app/app-layout'),
@@ -110,9 +113,12 @@ test('the only workspace opens at once, with the role from the API', async () =>
   expect(address()).toBe(`/w/${id}`);
   expect(document.title).toBe('Harbor · Nodewatch');
   button(/^Harbor ?Viewer ?, switch workspace/);
+  screen.getByText('Sees everything and changes nothing. Cannot receive tasks or assets.');
   // Only what the API allows.
-  screen.getByText('See assets, incidents, tasks and members');
-  expect(screen.queryByText('Create and change tasks')).toBeNull();
+  follow('Settings');
+  await title('Settings');
+  screen.getByText('The owner and admins can change the name.');
+  expect(screen.queryByRole('textbox', { name: 'Name' })).toBeNull();
 });
 
 test('with several, the last one opens, and without one the list', async () => {
@@ -422,13 +428,14 @@ test('a workspace that is lost while it is open disappears everywhere', async ()
 test('a new role is noticed when the user comes back', async () => {
   const harbor = server.addWorkspace('Harbor');
   server.rememberUser();
-  open(`/w/${harbor.id}`);
+  const { router } = open(`/w/${harbor.id}`);
   await title('Harbor');
-  screen.getByText('Delete the workspace');
+  await act(() => router.navigate(`/w/${harbor.id}/settings`));
+  await screen.findByRole('textbox', { name: 'Name' });
   harbor.roles.set('alex', 'VIEWER');
   comeBack();
   await screen.findByRole('button', { name: /^Harbor ?Viewer/ });
-  expect(screen.queryByText('Delete the workspace')).toBeNull();
+  expect(screen.queryByRole('textbox', { name: 'Name' })).toBeNull();
 });
 
 test('a failed check keeps the page and says that it may be old', async () => {
@@ -534,8 +541,15 @@ test('planned pages are named, but are neither links nor buttons', async () => {
   expect(navigation.queryByRole('button')).toBeNull();
   expect(navigation.getAllByText(', planned')).toHaveLength(5);
   // Settings stand at the bottom, next to the appearance and the account.
-  expect(screen.getAllByText(', planned')).toHaveLength(6);
-  expect(screen.queryByRole('link', { name: /Settings/ })).toBeNull();
+  expect(screen.getAllByText(', planned')).toHaveLength(5);
+  const settings = screen.getByRole('link', { name: 'Settings' });
+  fireEvent.click(settings);
+  await title('Settings');
+  expect(settings.getAttribute('aria-current')).toBe('page');
+  follow('Roles and permissions');
+  await screen.findByRole('heading', { level: 2, name: 'Roles and permissions' });
+  expect(settings.getAttribute('aria-current')).toBe('true');
+  expect(screen.getByRole('link', { name: 'Overview' }).getAttribute('aria-current')).toBeNull();
 });
 
 test('the frame stays while the pages change', async () => {

@@ -106,6 +106,7 @@ test('workspace import boundaries are enforced', async () => {
   const cases = [
     ['apps/web/src/main.js', '@nodewatch/db', true],
     ['apps/web/src/main.js', '@nodewatch/shared', false],
+    ['apps/web/src/main.js', '@nodewatch/domain', false],
     ['apps/web/src/main.js', '@nodewatch/api', true],
     ['apps/web/src/main.js', '@nestjs/common', true],
     ['apps/web/src/main.js', '@prisma/client', true],

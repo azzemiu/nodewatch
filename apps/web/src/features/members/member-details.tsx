@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { describeError } from '@/lib/describe-error';
 import { formatDay } from '@/lib/format-day';
-import { ASSIGNABLE_ROLES, fullName, ROLE_NAMES } from '@/lib/workspaces/describe-workspace';
+import { describeRole, fullName, ROLE_NAMES } from '@/lib/workspaces/describe-workspace';
 import type { MemberActions, MemberRights } from './member-table';
 import { isMemberMissing, useMember } from './use-members';
 
@@ -124,7 +124,6 @@ function Member({
   onRemove,
   onLeave,
 }: { member: MemberResponse } & MemberRights & Omit<MemberActions, 'onOpen'>) {
-  const about = ASSIGNABLE_ROLES.find(({ id }) => id === member.role)?.text;
   return (
     <>
       <header className="flex items-start gap-3.5 px-5 pt-6 pr-14 pb-4">
@@ -142,9 +141,7 @@ function Member({
       <dl className="divide-y border-y px-5">
         <Fact label="Role">
           <span className="font-medium">{ROLE_NAMES[member.role]}</span>
-          <span className="mt-0.5 block text-muted-foreground">
-            {about ?? 'Has every right in this workspace, and is the only one who can delete it.'}
-          </span>
+          <span className="mt-0.5 block text-muted-foreground">{describeRole(member.role)}</span>
         </Fact>
         <Fact label="Joined">{formatDay(member.joinedAt)}</Fact>
       </dl>

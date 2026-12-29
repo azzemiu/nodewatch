@@ -260,3 +260,28 @@ export function useLeaveWorkspace(onLeft: () => Promise<void> | void) {
     },
   });
 }
+
+/** Who owns the workspace. Everybody in it may know the name. */
+export function useOwner({ isNeeded }: { isNeeded: boolean }) {
+  const session = useAuthSession();
+  const queryClient = useQueryClient();
+  const userId = useUserId();
+  const { id } = useCurrentWorkspace().workspace;
+  return useQuery({
+    queryKey: workspaceKeys.one(userId, id, 'owner'),
+    queryFn: async ({ signal }) => {
+      try {
+        const filter = { role: 'OWNER', limit: 1 } as const;
+        const { items } = await memberApi.list(session.api, id, filter, { signal });
+        const [owner] = items;
+        // Only the name, so that this needs no attention when the role of the user changes.
+        return owner ? { firstName: owner.firstName, lastName: owner.lastName } : null;
+      } catch (error) {
+        checkAccess(queryClient, userId, id, error);
+        throw error;
+      }
+    },
+    enabled: isNeeded,
+    ...ONLINE,
+  });
+}
