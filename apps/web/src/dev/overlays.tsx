@@ -1,6 +1,7 @@
 import { ChevronDown, Info } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import {
   Accordion,
   AccordionContent,
@@ -218,6 +219,7 @@ function AbovePage() {
           </SheetContent>
         </Sheet>
       ))}
+      <ConfirmExample />
     </Example>
   );
 }
@@ -245,6 +247,32 @@ function Notifications() {
         Error with action
       </Button>
     </Example>
+  );
+}
+
+/** Stays open until the result is known, and explains a failure. */
+function ConfirmExample() {
+  const [isOpen, setOpen] = useState(false);
+  const [problem, setProblem] = useState<string>();
+  return (
+    <>
+      <Button variant="outline" onClick={() => setOpen(true)}>
+        ConfirmDialog
+      </Button>
+      <ConfirmDialog
+        isOpen={isOpen}
+        onClose={() => {
+          setOpen(false);
+          setProblem(undefined);
+        }}
+        title="Remove sample host?"
+        action="Remove host"
+        problem={problem}
+        onConfirm={() => setProblem('This is only an example, so nothing was removed.')}
+      >
+        <p>It says what happens, and what stays as it is.</p>
+      </ConfirmDialog>
+    </>
   );
 }
 

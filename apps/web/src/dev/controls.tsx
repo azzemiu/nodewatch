@@ -1,5 +1,7 @@
 import { ArrowRight, Plus, Settings, Trash2 } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
+import { Choice } from '@/components/shared/choice';
+import { Pick } from '@/components/shared/pick';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -16,6 +18,11 @@ import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { Example, Section } from './section';
+
+const SIZES = [
+  { id: 'small', label: 'Small', text: 'Fits everywhere.' },
+  { id: 'large', label: 'Large', text: 'Easier to read from a distance.' },
+] as const;
 
 export function Buttons() {
   const [isLoading, setIsLoading] = useState(false);
@@ -86,6 +93,7 @@ function Option({ id, label, children }: { id: string; label: string; children: 
 export function Forms() {
   const [name, setName] = useState('');
   const isInvalid = name.trim() === '';
+  const [size, setSize] = useState<'small' | 'large'>('small');
   return (
     <Section id="forms" title="Form controls">
       <div className="grid gap-6 md:grid-cols-2">
@@ -164,6 +172,14 @@ export function Forms() {
           </Option>
         </RadioGroup>
       </div>
+      <Example title="Choice: options that need an explanation">
+        <div className="w-full max-w-96">
+          <Choice label="Size" options={SIZES} value={size} onChange={setSize} />
+        </div>
+      </Example>
+      <Example title="Pick: a filter above a list">
+        <Pick label="Size" options={SIZES} value={size} onChange={setSize} />
+      </Example>
     </Section>
   );
 }

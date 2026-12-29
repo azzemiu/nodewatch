@@ -1,7 +1,7 @@
 import { CircleUser, LogOut } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Face } from '@/components/shared/face';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,23 +16,16 @@ import type { Leaving } from './use-leaving';
 
 export const ACCOUNT_PATH = '/app/account';
 
-/** The first letter counts as people see it, also for emoji and combined signs. */
-const first = (text: string) => [...new Intl.Segmenter().segment(text.trim())][0]?.segment ?? '';
-
 export function Initials({ className, isBusy }: { className?: string; isBusy?: boolean }) {
   const { data: user } = useCurrentUser();
   return (
-    <Avatar aria-hidden="true" className={className}>
-      <AvatarFallback className="bg-sidebar-accent text-[0.6875rem] font-medium text-sidebar-accent-foreground">
-        {isBusy ? (
-          <Spinner className="size-3.5" />
-        ) : user ? (
-          (first(user.firstName) + first(user.lastName)).toUpperCase()
-        ) : (
-          <CircleUser className="size-4" />
-        )}
-      </AvatarFallback>
-    </Avatar>
+    <Face person={user} {...(className && { className })}>
+      {isBusy ? (
+        <Spinner className="size-3.5" />
+      ) : user ? undefined : (
+        <CircleUser className="size-4" />
+      )}
+    </Face>
   );
 }
 

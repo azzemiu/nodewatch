@@ -1,7 +1,9 @@
 import { CircleCheck, Inbox, Info, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { CheckStrip } from '@/components/shared/check-strip';
+import { Face } from '@/components/shared/face';
 import { Notice } from '@/components/shared/notice';
+import { ShowMore } from '@/components/shared/show-more';
 import { EmptyState, ErrorState, LoadingState } from '@/components/shared/states';
 import { StatusBadge, StatusIndicator, STATUSES } from '@/components/shared/status';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -56,6 +58,17 @@ export function Statuses() {
   );
 }
 
+function ShowMoreExample() {
+  const [isLoading, setIsLoading] = useState(false);
+  return (
+    <Example title="ShowMore: the next page of a list">
+      <div className="w-full rounded-xl border bg-card">
+        <ShowMore what="hosts" isLoading={isLoading} onClick={() => setIsLoading(true)} />
+      </div>
+    </Example>
+  );
+}
+
 export function Content() {
   return (
     <Section id="content" title="Cards, badges and avatars">
@@ -85,6 +98,12 @@ export function Content() {
           {SAMPLE_LOG}
         </pre>
       </div>
+      <Example title="Face: initials, also of long and foreign names">
+        <Face person={{ firstName: 'Zoë', lastName: 'Example' }} />
+        <Face person={{ firstName: '花', lastName: '山田' }} />
+        <Face person={undefined} />
+      </Example>
+      <ShowMoreExample />
       <Example title="Badges">
         <Badge>Default</Badge>
         <Badge variant="secondary">Secondary</Badge>
