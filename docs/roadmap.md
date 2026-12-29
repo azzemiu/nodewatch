@@ -264,9 +264,21 @@ Each phase must leave the repository in a working state, with tests and document
 - Measurements of creating at the same time, and a review of what older general kinds lose
 - No endpoints and no pages
 
+### Phase 10.3 — Assets, core API
+
+- [Endpoints](backend.md#assets) to create, find, change, archive and restore assets, and to read their history
+- Viewers receive no technical details, neither directly nor through search, filters, order or history
+- A repeated creation returns the existing asset, and a change of an old version is refused
+- Measurements over HTTP with up to 10,000 assets
+
+### Phase 10.3.1 — Assets, audit of the core API
+
+- Review of permissions, visibility, simultaneous changes and validation, with [corrections](assets-architecture.md#implementation) of three defects
+- [What the pages need to know](assets-architecture.md#what-the-api-means-for-pages) about the API, and the exact behavior of [rate limits](authentication.md#rate-limits)
+
 ## Planned
 
-1. **Web application.** Add the dashboard, equipment registry and Kanban board. The [design references](design-references.md) describe the approved direction. The equipment registry is Phase 10. Its [next steps](assets-architecture.md#implementation) are the API (10.3), the design (10.4), locations, tags and activity (10.5), the pages (10.6), relationships and changing several assets (10.7), and an audit (10.8).
+1. **Web application.** Add the dashboard, equipment registry and Kanban board. The [design references](design-references.md) describe the approved direction. The equipment registry is Phase 10. Its [next steps](assets-architecture.md#implementation) are the design (10.4), locations, tags and groups (10.5), the pages (10.6), relationships and changing several assets (10.7), and an audit (10.8). The design and the pages follow the [requirements from the audit of the API](assets-architecture.md#what-the-api-means-for-pages). Changes of several assets begin with two decisions: when permissions are checked again (TD-30) and what the rate limit counts (TD-31). An import (TD-31) and a second API process (TD-13) also need a new look at the rate limits. All are in the [technical debt](technical-debt.md).
 2. **Monitoring worker.** Run scheduled HTTP checks against a controlled test service. The [retention](database.md#retention) of results and the restrictions of destinations (TD-05) come first.
 3. **Incident response.** Automate incident creation, task ownership, notifications and confirmed recovery. The notifications include messages about a removal from a workspace, a transfer and a deletion, which were deferred in 09.4.
 4. **Live overview.** Add WebSocket updates and demonstrate an outage with two users.

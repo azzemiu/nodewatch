@@ -66,7 +66,7 @@ The fifth migration does not choose an owner for existing workspaces. It [stops 
 
 ## Assets
 
-The [asset architecture](assets-architecture.md) shows all columns, indexes and reasons. No endpoint uses these tables yet. Rules for everybody who writes them:
+The [asset architecture](assets-architecture.md) shows all columns, indexes and reasons. The API writes assets with their addresses, and nothing writes locations, tags and relationships yet. Rules for everybody who writes them:
 
 - **`Asset.inventoryNumber`** comes only from `reserveInventoryNumbers`, in the transaction that creates the asset. It cannot change, and `WorkspaceCounter` can only grow. A workspace gets its counter with its first asset.
 - **`Asset.externalInventoryNumber`** and `externalInventoryKey` are written together, from one result of `checkExternalInventoryNumber`. Both are empty when there is none. The unique index on the key counts archived assets as well.

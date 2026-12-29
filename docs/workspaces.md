@@ -29,7 +29,7 @@ A workspace contains the people, infrastructure and work of one IT team. It is t
 
 ## Role matrix
 
-The rules are implemented in `packages/domain`. The features themselves follow in later phases. Technical details are addresses, serial numbers, external inventory numbers, specifications, descriptions, locations, tags and relationships. The [asset architecture](assets-architecture.md#permissions) lists every field.
+The rules are implemented in `packages/domain`. The API applies them to workspaces, members, invitations and assets. The other features follow in later phases. Technical details are addresses, serial numbers, external inventory numbers, specifications, descriptions, locations, tags and relationships. The [asset architecture](assets-architecture.md#permissions) lists every field.
 
 | Action                                             | Owner | Admin | Member | Viewer |
 | -------------------------------------------------- | ----- | ----- | ------ | ------ |

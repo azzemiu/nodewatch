@@ -1,6 +1,6 @@
 # Asset architecture
 
-**Status:** the plan is approved. Phases 10.2 and 10.2.1 implemented the database, the rules and the contracts. **There is no endpoint, no page and no monitoring for assets yet.** Each section says what exists, and [what guarantees what](#what-guarantees-what) says which rules nothing enforces so far. The approved [decisions](#decisions) are at the end.
+**Status:** the plan is approved. Phases 10.2 and 10.2.1 implemented the database, the rules and the contracts, and 10.3 the API for assets themselves. **There is no page and no monitoring for assets yet, and no endpoint for locations, tags, groups, relationships and changes of several assets.** Each section says what exists, and [what guarantees what](#what-guarantees-what) says which rules nothing enforces so far. The approved [decisions](#decisions) are at the end.
 
 It covers the inventory of an IT team: what assets are, how they are stored, found, connected and archived, and how monitoring, incidents and tasks build on them later.
 
@@ -248,7 +248,7 @@ Many organizations have an inventory already, with stickers and lists. `external
 
 **Why a column for the key:** an index on `lower(…)` would be enough for case, but Prisma does not notice when it is missing. The column has an ordinary unique index, which ignores empty values. It follows `nameKey` of locations and tags. The database checks the form of the key and that number and key come together. **It cannot check that the key belongs to the number.** Writing both from one result of the function is the duty of the API.
 
-**For the API (10.3):**
+**In the API:**
 
 - `isUniqueViolation(error, 'Asset_workspaceId_externalInventoryKey_key')` becomes `409 EXTERNAL_INVENTORY_NUMBER_TAKEN`. Never look for the number first and trust the result, because somebody else can be faster.
 - Two assets cannot exchange their numbers in one step. One has to give up its number first, also within one transaction.
@@ -341,20 +341,19 @@ Rows are converted when they are read, and stored in the new form with the next 
 | "Runs on" and "Part of" have no circle, each for itself                              | Trigger `asset_relationship_no_cycle`, with the same lock                                               |
 | Events cannot be changed or deleted                                                  | Trigger `workspace_event_append_only`                                                                   |
 
-**The rules in `packages/domain`** are implemented and tested, but **nothing calls them yet**. The database accepts rows that break them, so the API of the later phases has to use them.
+**The API** enforces these with the functions in `packages/domain`. The database accepts rows that break them, so every other program that writes assets has to call them as well.
 
-| Rule                                                                               | Function                                   | To call in |
-| ---------------------------------------------------------------------------------- | ------------------------------------------ | ---------- |
-| Fields and values fit the type                                                     | `checkSpecs`, `unsupportedFields`          | 10.3       |
-| Texts and addresses are normalized, and URLs have no credentials                   | `checkName`, `checkText`, `checkAddresses` | 10.3       |
-| People do not change an [archived asset](#read-only-for-people-not-for-the-system) | `isEditable`                               | 10.3       |
-| The key belongs to the external number                                             | `checkExternalInventoryNumber`             | 10.3       |
-| `nameKey` belongs to the name                                                      | `nameKey`                                  | 10.5       |
-| 20 tags for each asset                                                             | `ASSET_LIMITS`                             | 10.5       |
-| Combinations of relationships, 200 for each asset                                  | `canRelate`, `relationshipEnds`            | 10.7       |
-| Who sees which field, filter, order, search result and event                       | `asset-access.ts`, `asset-history.ts`      | 10.3, 10.5 |
-
-**Limits of a workspace** are settings that nothing reads yet, see [limits](#limits).
+| Rule                                                                               | Function                                               | Called                              |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------- |
+| Fields and values fit the type                                                     | `checkSpecs`, `unsupportedFields`                      | `applyInput`                        |
+| Texts and addresses are normalized, and URLs have no credentials                   | `checkName`, `checkText`, `checkAddresses`             | `applyInput`                        |
+| The key belongs to the external number                                             | `checkExternalInventoryNumber`                         | `applyInput`                        |
+| People do not change an [archived asset](#read-only-for-people-not-for-the-system) | `isEditable`                                           | `AssetsService`                     |
+| `WORKSPACE_MAX_ASSETS`                                                             |                                                        | `AssetsService`                     |
+| 20 tags for each asset                                                             | `ASSET_LIMITS`                                         | DTO                                 |
+| Who sees which field, filter, order, search result and event                       | `asset-access.ts`, `asset-history.ts`, `asset-rows.ts` | Queries of the list, asset, history |
+| `nameKey` belongs to the name, limits of locations and tags                        | `nameKey`                                              | **Nothing yet**, 10.5               |
+| Combinations of relationships, 200 for each asset, and types that still fit them   | `canRelate`, `relationshipEnds`                        | **Nothing yet**, 10.7               |
 
 `RESTRICT` stays everywhere. `ON DELETE SET NULL` with a list of columns would keep `workspaceId`, but Prisma cannot describe it, and an explicit change can be counted and recorded.
 
@@ -362,8 +361,8 @@ Rows are converted when they are read, and stored in the new form with the next 
 
 `AppConfig.assets` contains `WORKSPACE_MAX_ASSETS` (10,000), `WORKSPACE_MAX_LOCATIONS` (1,000) and `WORKSPACE_MAX_TAGS` (200). Archived assets count, because they still take space.
 
-- **Assets:** call `reserveInventoryNumbers` first and check the limit afterwards. The locked counter makes sure that nobody else adds one in between. There are never more assets than numbers, so **count only when the number is above the limit**. Counting always is correct too, but keeps the others waiting longer.
-- **Locations and tags:** call `lockWorkspaceStructure` first and count afterwards.
+- **Assets**, implemented: call `reserveInventoryNumbers` first and check the limit afterwards. The locked counter makes sure that nobody else adds one in between. There are never more assets than numbers, so **count only when the number is above the limit**. Counting always is correct too, but keeps the others waiting longer.
+- **Locations and tags**, from 10.5: call `lockWorkspaceStructure` first and count afterwards.
 - **Changing a limit** needs a new value in the environment of the API and a restart. It holds for all workspaces, which is the approved behavior. There are no plans, subscriptions or quotas for single workspaces. A lower limit removes nothing and only stops new ones.
 
 ### Indexes
@@ -588,7 +587,7 @@ For this reason, no trigger makes archived rows read-only. Deleting a tag or a l
 
 An asset that was created by mistake can only be archived. That is acceptable, because the archive is out of sight.
 
-**Events** use `WorkspaceEvent` with the target `ASSET`, in the transaction of the change. The types and `assetChangeEvents`, which compares two states and returns the events, exist. Only the removal and demotion of members write one today. The API of 10.3 writes the others up to `ASSET_RESTORED`, and that of 10.7 those of relationships.
+**Events** use `WorkspaceEvent` with the target `ASSET`, in the transaction of the change. The types and `assetChangeEvents`, which compares two states and returns the events, exist. The API writes all of them up to `ASSET_RESTORED`, and also when a member is removed or becomes a Viewer. Those of relationships follow in 10.7.
 
 | Type                                                | Metadata                                                                                                           |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -634,8 +633,8 @@ Being responsible gives **no** right to edit the asset.
 | Who created it                                                                  | No     | Not needed                                                                        |
 
 - **The contracts separate both.** `AssetResponse` is `{ asset, details }`, and a list item has the same two parts. For a Viewer, `details` is `null`, so there is no field that somebody could forget to remove. `ASSET_FIELD_PERMISSIONS` names every field of both, and a missing one is a compile error.
-- **The query must not read them** either. The API of 10.3 decides by the permissions of the role on the server.
-- **TypeScript alone does not protect the answer.** It accepts a whole row of the database where `AssetOverview` is expected, and the additional columns would be sent. The API has to build every answer field by field, and a test has to compare the names of all fields that a Viewer receives with this list.
+- **The query does not read them** either. `selectAssets` adds the restricted columns only for a role that has the permission.
+- **TypeScript alone does not protect the answer.** It accepts a whole row of the database where `AssetOverview` is expected, and the additional columns would be sent. So `asset-rows.ts` builds every answer field by field, and a test compares the names of all fields that each role receives with a list written by hand. A new column reaches nobody by itself.
 - **Sorting** reveals the order of values, and a cursor contains one. `ASSET_SORT_PERMISSIONS` allows only general fields for everybody. Sorting by a restricted field is a compile error.
 - **Errors** name restricted values only in answers to changes. Everybody who may change assets also sees their details, which a test checks.
 - **Other features** that name an asset, such as tasks, incidents, monitors, notifications and numbers on a start page, use `AssetReference`: ID, generated number, name and type. The address that a monitor checks is restricted.
@@ -646,31 +645,50 @@ Being responsible gives **no** right to edit the asset.
 
 ## API
 
-**Planned.** Only the contracts and codes of errors exist.
+The first seven rows are implemented. **The others are planned:** groups, locations and tags for 10.5, several assets and relationships for 10.7.
 
 Below `/api/v1/workspaces/:workspaceId`. Contracts are in `packages/shared`, DTOs implement them. "View" is `workspace:view`, "Manage" is `assets:manage`.
 
-| Method and path                                         | Permission | Request                            | Answer                                                 |
-| ------------------------------------------------------- | ---------- | ---------------------------------- | ------------------------------------------------------ |
-| `GET /assets`                                           | View       | Filters, `sort`, `limit`, `cursor` | `{ items: AssetListItem[], nextCursor }`               |
-| `GET /assets/groups`                                    | View       | `by`, and the same filters         | `{ items: [{ key, label, count }], total }`            |
-| `POST /assets`                                          | Manage     | `CreateAssetRequest` with `id`     | 201 `AssetResponse`                                    |
-| `GET /assets/:assetId`                                  | View       |                                    | `AssetResponse`                                        |
-| `PATCH /assets/:assetId`                                | Manage     | `version` and the changed fields   | `AssetResponse`                                        |
-| `POST /assets/:assetId/archive`, `/restore`             | Manage     |                                    | `AssetResponse`                                        |
-| `GET /assets/:assetId/activity`                         | View       | `limit`, `cursor`                  | `{ items: AssetEvent[], nextCursor }`, newest first    |
-| `POST /assets/bulk`                                     | Manage     | `assetIds` and one change          | `{ changed, unchanged }`                               |
-| `GET /assets/:assetId/relationships`                    | Details    |                                    | `{ items }`, at most 200                               |
-| `POST /assets/:assetId/relationships`                   | Manage     | `type`, `direction`, `assetId`     | 201 relationship                                       |
-| `DELETE /assets/:assetId/relationships/:relationshipId` | Manage     |                                    | 204                                                    |
-| `GET /locations`, `GET /tags`                           | Details    |                                    | `{ items }` with the number of assets. Limited by size |
-| `POST /locations`, `POST /tags`                         | Manage     | `name`, `parentId`                 | 201                                                    |
-| `PATCH /locations/:locationId`, `/tags/:tagId`          | Manage     | `name`, `parentId`                 | The changed one                                        |
-| `DELETE /locations/:locationId`, `/tags/:tagId`         | Manage     |                                    | `{ changedAssets }`                                    |
+| Method and path                                         | Permission | Request                            | Answer                                                                                   |
+| ------------------------------------------------------- | ---------- | ---------------------------------- | ---------------------------------------------------------------------------------------- |
+| `GET /assets`                                           | View       | Filters, `sort`, `limit`, `cursor` | `{ items: AssetListItem[], nextCursor }`                                                 |
+| `POST /assets`                                          | Manage     | `CreateAssetRequest` with `id`     | 201 `AssetResponse`, or 200 for a [repeated request](#repeated-and-conflicting-requests) |
+| `GET /assets/:assetId`                                  | View       |                                    | `AssetResponse`                                                                          |
+| `PATCH /assets/:assetId`                                | Manage     | `version` and the changed fields   | `AssetResponse`                                                                          |
+| `POST /assets/:assetId/archive`, `/restore`             | Manage     | `version`                          | `AssetResponse`                                                                          |
+| `GET /assets/:assetId/activity`                         | View       | `limit`, `cursor`                  | `AssetActivityResponse`, newest first                                                    |
+| `GET /assets/groups`                                    | View       | `by`, and the same filters         | `{ items: [{ key, label, count }], total }`                                              |
+| `POST /assets/bulk`                                     | Manage     | `assetIds` and one change          | `{ changed, unchanged }`                                                                 |
+| `GET /assets/:assetId/relationships`                    | Details    |                                    | `{ items }`, at most 200                                                                 |
+| `POST /assets/:assetId/relationships`                   | Manage     | `type`, `direction`, `assetId`     | 201 relationship                                                                         |
+| `DELETE /assets/:assetId/relationships/:relationshipId` | Manage     |                                    | 204                                                                                      |
+| `GET /locations`, `GET /tags`                           | Details    |                                    | `{ items }` with the number of assets. Limited by size                                   |
+| `POST /locations`, `POST /tags`                         | Manage     | `name`, `parentId`                 | 201                                                                                      |
+| `PATCH /locations/:locationId`, `/tags/:tagId`          | Manage     | `name`, `parentId`                 | The changed one                                                                          |
+| `DELETE /locations/:locationId`, `/tags/:tagId`         | Manage     |                                    | `{ changedAssets }`                                                                      |
 
 Responsibility, tags, addresses, status and location are fields of `PATCH`. They get no endpoints of their own. `addresses` and `tagIds` replace the whole list, which is short and protected by `version`.
 
 `AssetListItem` contains the general fields and, with `assets:view-details`, the location, the first address and the tags. `AssetResponse` adds everything else. "View" gives access to the endpoint, and [what a Viewer sees](#permissions) limits its answer. `GET /locations`, `GET /tags` and relationships need `assets:view-details`.
+
+**What a change means.** A field that is left out stays. `null` empties a field, and so does an empty text. `name`, `type`, `status`, `criticality`, `addresses` and `tagIds` cannot be `null`. `specs` contains only the fields that change. All problems of a request are reported together, with names such as `specs.memoryGb` and `addresses.0.value`. A request without an effect writes nothing, keeps `version` and adds no event.
+
+**Another type.** Values that both types have stay. If the asset has values that the new type does not have, the answer is `FIELDS_NOT_SUPPORTED` and names all of them. The request has to empty each one with `null`, so nothing disappears without a decision. Sending a value for a field that the type does not have is a `VALIDATION_ERROR`.
+
+**Structure.** `apps/api/src/modules/assets`:
+
+| File                                                         | Task                                                                                 |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| `assets.controller.ts`                                       | Endpoints, permissions and documentation                                             |
+| `asset-request.dto.ts`, `asset-query.dto.ts`, `asset.dto.ts` | Shape of requests and answers                                                        |
+| `asset-input.ts`                                             | Applies a request to an asset with the rules of `packages/domain`. Reads nothing     |
+| `assets.service.ts`                                          | Transactions of all changes                                                          |
+| `asset-directory.service.ts`                                 | List and details                                                                     |
+| `asset-query.ts`                                             | Filters, search, order and cursor as SQL                                             |
+| `asset-rows.ts`                                              | The columns for each kind of reader, and the only place that turns them into answers |
+| `asset-activity.service.ts`                                  | History                                                                              |
+
+Lists need conditions, orders and row comparisons that Prisma cannot express, so they use the SQL fragments of `packages/db`, where every value is a parameter.
 
 ### Errors
 
@@ -690,32 +708,43 @@ Responsibility, tags, addresses, status and location are fields of `PATCH`. They
 | `LOCATION_NOT_EMPTY`                                                               | 409      | It has locations below                                                     |
 | `ASSET_LIMIT_REACHED`                                                              | 409      | `WORKSPACE_MAX_ASSETS`, proposed as 10,000. Similar for locations and tags |
 
-Changes get a rate limit of their own, because 200 in an hour, as for members, is too few for somebody who registers an office.
+The codes of relationships, `NAME_TAKEN` and `LOCATION_…` belong to later phases, and so does `RELATIONSHIP_NOT_SUPPORTED`: as long as nobody can create relationships, a new type cannot break one.
+
+Changes of assets have a rate limit of their own, because 200, as for members, is too few for somebody who registers an office. `ASSET_CHANGE_LIMIT_PER_USER` allows an account 2,000 requests in 15 minutes (`AUTH_RATE_LIMIT_WINDOW_SECONDS`), for all workspaces and the four changing endpoints together. Requests that change nothing, are invalid or get a conflict count as well. Reading and requests without the permission do not. [How the window works](authentication.md#rate-limits).
 
 ### Transactions
 
-Every change runs in `DatabaseService.transaction` and writes its events there. The order of locks extends the [existing one](workspace-architecture.md#concurrency): account, workspace, membership, structure of the workspace, assets by ID, other rows, and the counter as late as possible because everybody who creates an asset waits for it. The limit has to be counted after it. A removal locks the assets of the person by ID with one statement.
+Every change runs in `DatabaseService.transaction` and writes its events there. The order of locks extends the [existing one](workspace-architecture.md#concurrency): account, workspace, membership, structure of the workspace, assets by ID, other rows, and the counter as late as possible because everybody who creates an asset waits for it. The limit has to be counted after it. A removal locks the assets of the person by ID with one statement. An assignment locks the membership of the new person with `FOR SHARE` before the asset, so both take the same order.
 
-The guard checks the permission. Ordinary changes of assets do not check it again in the transaction, as [decided](workspace-architecture.md#concurrency) for running requests: an Admin who loses the role in this moment may finish one change.
+A creation reads its answer after the transaction, because others wait for the counter until it ends. **For 10.5:** assets check a location or tag without locking it. The foreign key refuses one that is deleted in this moment, so the endpoint that deletes them has to lock the structure, and assets have to answer with the right code.
+
+**When access ends meanwhile.** The guard checks the membership, the role and that the workspace is active at the start of each request. Ordinary changes of assets do not check it again in the transaction, as [decided](workspace-architecture.md#concurrency) for running requests:
+
+- Somebody who becomes a Viewer or is removed, or whose workspace is deleted, in this moment may finish the one request that has already passed the guard. It is saved completely, with its event and their name, and its answer still contains the details.
+- Every later request is refused, with 403 or 404. A transaction may last 5 seconds, so nobody can use the old role for longer than a request that waits.
+- What the change refers to is always checked under a lock: a Viewer or a former member never becomes responsible, and an archived asset does not change.
+- A change that finishes in a deleted workspace is hidden with it, and exists after a restoration.
+
+Tests hold a change back while each of the three happens. Phase 10.7 has to decide again for changes of several assets, because one request then does more (TD-30 in the [technical debt](technical-debt.md)). `WorkspaceAccessService.require` accepts a transaction for this.
 
 ### Repeated and conflicting requests
 
-- **Creating twice.** The form chooses the ID with `crypto.randomUUID()` and keeps it for every attempt. If the row exists with the same creator and content, the API answers with it. The key contains the workspace, so the ID says nothing about others.
+- **Creating twice.** The form chooses the ID with `crypto.randomUUID()` and keeps it for every attempt. If the row exists with the same creator and content, the API answers with it and 200. This also holds when both requests arrive at the same time, or when the first one took the last place. Every difference, also a later change of the asset, is `ASSET_ID_TAKEN`: then the client reads the asset with its ID. The key contains the workspace, so the ID says nothing about others.
 - **Lost answer.** `withKnownOutcome` reads the asset with this ID, and knows for certain. Comparing names, as for workspaces, would be a guess.
-- **Two people edit.** `PATCH` needs the `version` that the form was opened with, and changes the row only `WHERE version = …`. No changed row means a conflict. The trigger makes sure that no program can forget to count. After a conflict, the form shows the current values beside the own ones and keeps what was typed. It never overwrites silently.
-- **Archiving twice** answers with the current state.
+- **Two people edit.** `PATCH`, archiving and restoring need the `version` that the person has seen. The API locks the row, compares, and answers `ASSET_CHANGED` when it differs, also when the request would change nothing. The trigger makes sure that no program can forget to count. After a conflict, the form shows the current values beside the own ones and keeps what was typed. It never overwrites silently.
+- **Archiving twice** answers with the current state, whatever the `version` is, and adds no event. So a lost answer can be repeated.
 - **Removing a member** at the same time increases `version`, so an open form cannot bring the person back by accident. The trigger refuses it as well.
 
 ## Finding assets
 
-| Part        | Rule                                                                                                                                                                                            |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Search**  | Part of the name, address, manufacturer and model, serial number, external number. `A-142` finds the generated number                                                                           |
-| **Filters** | Category, type, status, criticality, environment, responsible person or nobody, location, tag, archived. Several values of one filter mean "or", several filters "and". Several tags mean "and" |
-| **Sort**    | Name, number, last change, criticality. The ID always decides last, so the order is stable                                                                                                      |
-| **Pages**   | 50, at most 100. A cursor contains the sort values of the last row, as for members, and is refused with another sort                                                                            |
-| **Total**   | Only from `GET /assets/groups`, so that each page does not count everything                                                                                                                     |
-| **Health**  | Joins the filters with monitoring                                                                                                                                                               |
+| Part        | Rule                                                                                                                                                                                                                                                                                                               |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Search**  | Part of the name, address, manufacturer and model, serial number, external number, without regard to case. `A-142` finds the generated number. `%` and `_` are ordinary characters. A complete address is also found in another spelling, such as `08-00-2B-01-02-03`                                              |
+| **Filters** | Category, type, status, criticality, environment, responsible person or nobody, location, tag, archived. Several values of one filter mean "or", several filters "and". Several tags mean "and". A location includes those below it. All work today, but the lists to choose a location or tag from follow in 10.5 |
+| **Sort**    | Name (default), number, last change (latest first), criticality (critical first). The ID always decides last, so the order is stable                                                                                                                                                                               |
+| **Pages**   | 50, at most 100. A cursor contains the sort value and ID of the last row, and a digest of the workspace, order and filters. With others it is refused as `VALIDATION_ERROR`. It never contains the search                                                                                                          |
+| **Total**   | Only from `GET /assets/groups`, so that each page does not count everything                                                                                                                                                                                                                                        |
+| **Health**  | Joins the filters with monitoring                                                                                                                                                                                                                                                                                  |
 
 The web application does it like the [members](members-and-invitations.md): a quarter of a second after the last key, with cancellation, and the previous rows stay until the answer arrives. A row that changes between two pages can appear twice, which is removed by ID, or be missed until the list is loaded again.
 
@@ -749,7 +778,7 @@ Made on 2026-12-29 on the development computer (Windows 11, Docker) with Postgre
 | Taking 10,251 assets from one person, with one event for each                            | 1.7 s                     |
 
 - **No query read rows of another workspace.** All plans start with the `workspaceId`.
-- **Compared with 10.1**, the search takes 16 ms in place of 12, now with the way to the client and one more field. The naive search with `EXISTS` read the addresses of all workspaces then and took 70 ms. **The subquery must name the `workspaceId` itself**, and a test in 10.3 should check the plan.
+- **Compared with 10.1**, the search takes 16 ms in place of 12, now with the way to the client and one more field. The naive search with `EXISTS` read the addresses of all workspaces then and took 70 ms. **The subquery must name the `workspaceId` itself**, and a test checks the plan.
 - **The archive needs no index of its own.** It finds its first page through the names. An almost empty archive reads all 10,000 rows, as the search does.
 - **Creating in one workspace happens one after another**, see below.
 
@@ -767,6 +796,29 @@ Made on 2026-12-29 on the development computer (Windows 11, Docker) with Postgre
 - **An import** should reserve one block and create its rows in one transaction. Others in this workspace wait until it ends, so it should use blocks of limited size.
 - **No sequence of PostgreSQL** is used. It would not wait, but leave gaps, and need one object for each workspace. That is not worth it at these numbers.
 - Finding a complete external number takes 0.6 ms, and a part of it 4.9 ms among 10,000 assets.
+
+**The API over HTTP**, measured on 2026-12-29 on the same computer with the real API in a process of its own, 10 connections and invented data: 38 workspaces, one with 9,900 assets close to its limit and 26 with 1,000. Each request ran 40 times. Median, and 95 % below, in milliseconds. The times include sign-in, access, JSON and the client.
+
+| Request                       | 100 assets  | 1,000 assets | 9,900 assets | Statements | Answer |
+| ----------------------------- | ----------- | ------------ | ------------ | ---------- | ------ |
+| First page of 50              | 5.3 (5.8)   | 6.4 (7.2)    | 7.5 (11.0)   | 3          | 40 KB  |
+| The same for a Viewer         | 4.4 (5.0)   | 4.3 (5.4)    | 5.3 (6.0)    | 3          | 24 KB  |
+| Next page of 40               | 5.6 (7.0)   | 5.7 (7.0)    | 7.3 (8.5)    | 3          | 32 KB  |
+| By criticality, no index      | 5.7 (6.7)   | 6.2 (7.2)    | 8.9 (9.7)    | 3          | 40 KB  |
+| Search, no match              | 4.6 (5.6)   | 6.0 (6.9)    | 24.4 (25.4)  | 3          | 0 KB   |
+| Search for a host name        | 4.6 (5.8)   | 6.4 (7.2)    | 24.8 (26.6)  | 3          | 1 KB   |
+| Search for an external number | 5.0 (5.8)   | 6.4 (7.1)    | 24.3 (26.2)  | 3          | 1 KB   |
+| Details                       | 4.1 (5.2)   | 4.1 (4.8)    | 4.9 (5.8)    | 3          | 1 KB   |
+| Activity                      | 5.1 (7.3)   | 5.3 (6.3)    | 6.2 (8.5)    | 6          | 1 KB   |
+| Create with name and type     | 9.6 (11.0)  | 9.5 (11.0)   | 13.5 (14.4)  | 9 or 10    | 1 KB   |
+| Create with everything        | 12.2 (13.1) | 12.2 (14.2)  |              | 11         | 1 KB   |
+| Change or assign              | 11.8 (13.7) | 11.4 (12.8)  | 12.6 (15.6)  | 11         | 1 KB   |
+| Archive or restore            | 10.6 (12.1) | 10.7 (12.9)  | 11.5 (13.1)  | 11         | 1 KB   |
+
+- **The number of statements does not depend on the number of rows.** Two of them are the session and the membership, and a list is a single one. `BEGIN` and `COMMIT` count as well.
+- **Near the limit**, a creation counts all assets, which adds about 4 ms.
+- **At the same time:** creating reached 106 a second one after another, 270 with 10 and 281 with 30 requests at once in one workspace, and 452 with 10 at once in ten workspaces. That is less than in the database alone, because the API and the client share the computer and each request needs two more statements. With 30 at once, half of the creations in one workspace took more than 95 ms. First pages of the largest workspace reached 624 a second and searches 318.
+- **All 9,447 active assets** came back exactly once in 95 pages.
 
 **Recommendation:** the `IN` query, without an extension and without a second copy of the data. Trigram indexes (`pg_trgm`) are the next step if real workspaces need it. In 10.1, they took 2 ms. They do not help with one or two characters.
 
@@ -826,6 +878,25 @@ Code goes into `features/assets`, with small features for locations and tags. Th
 **The list should be the default**, unlike in the prototype. Its split view is good because each row shows health and the last 24 hours. Without monitoring, only names remain there, and the first task is to complete and compare an inventory. The question should be asked again when health exists.
 
 Groups come from the API, because the page never has all assets. An asset with two tags would appear twice, so there is no grouping by tag.
+
+### What the API means for pages
+
+Results of the audit in 10.3.1. Nothing here needs another endpoint before 10.6, except the planned ones.
+
+| Situation            | What the page does                                                                                                                                                                                                   |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Form for a type      | Built from `technicalFieldsOf`, `SPEC_FIELDS` and `ASSET_LIMITS` in `packages/domain`. No endpoint describes types                                                                                                   |
+| Responsible person   | `GET /members` with its search. It has one role at a time and no filter for "may receive work", so the page leaves out Viewers by the permission of their role                                                       |
+| `ASSET_CHANGED`      | The answer does not contain the current asset. Read it again, and the latest entries of the activity for who changed which fields                                                                                    |
+| `ASSET_ID_TAKEN`     | After a lost answer, read the asset with this ID. It exists, and somebody has changed it already                                                                                                                     |
+| Repeated creation    | 200 also when the asset has been archived meanwhile. Look at `archivedAt`                                                                                                                                            |
+| External number used | The answer does not say by which asset. Search for the number, once among active and once among archived assets, because one list never contains both                                                                |
+| Nothing found        | An empty list does not tell whether the workspace is empty. Without filters it means "no active assets", and `?archived=true&limit=1` tells whether there are archived ones                                          |
+| Numbers              | There is no total before `GET /assets/groups` (10.5). Show "50 loaded", never "50 assets"                                                                                                                            |
+| Refused cursor       | A 400 for `cursor` means that filters or order have changed. Start with the first page                                                                                                                               |
+| Role changes         | A Viewer who still sends a filter for a location or tag gets 403 that names it. Remove these filters when `assets:view-details` is missing                                                                           |
+| Errors               | Every `VALIDATION_ERROR`, and the 409 for external numbers and unsupported fields, has `errors` with names of fields, such as `addresses.0.value`. Addresses that are no objects at all are reported for `addresses` |
+| First responsible    | The entry "created" does not name the first responsible person. Only later changes have an entry                                                                                                                     |
 
 ### Details
 
@@ -941,15 +1012,19 @@ Only invented data and disposable databases, never the development database.
 | Database | `packages/db/asset-cases.mjs`, in PGlite and PostgreSQL                        | Each rule with a row that breaks it, references across workspaces, archive, deleted workspaces, history                                                                                                                                                   |
 | Database | `packages/db/assets.integration.test.mjs`                                      | Migration with older rows, drift, and parallel connections: generated and external numbers, limits, versions, archiving against editing, equal addresses, assigning against removing and demoting, circles, equal names and relationships, order of locks |
 | API      | `asset-foundation.test.ts`, `workspace-members.test.ts` in `apps/api/test/e2e` | Definitions and database agree on values, addresses, texts, external numbers, limits and the largest specifications of each type. Events and `version` when a member leaves, also with 10,000 assets                                                      |
+| API      | `apps/api/test/unit/assets.test.ts`                                            | Applying a request, all 25 types with every allowed and refused field, shape of requests and filters, changed cursors                                                                                                                                     |
+| API      | `assets.test.ts` in `apps/api/test/e2e`                                        | Exact fields for each role, search, filters, every order over all pages, changes, types, addresses, archive, history, documentation, no network connection, plan of the search                                                                            |
+| API      | `asset-concurrency.test.ts` in `apps/api/test/e2e`                             | The same creation several times, limit, equal versions, assigning against demoting and removing, people who left, deleted and restored workspaces, losing access while a change waits, rate limit                                                         |
+| API      | `workspace-permissions.test.ts` in `apps/api/test/e2e`                         | Every endpoint for each role, for people outside and for a deleted workspace. Refused requests change nothing                                                                                                                                             |
 
 **Planned with their phases**
 
-| Level       | Covers                                                                                                                                                                                                                                                                                          |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| API         | Every endpoint for each role, for people outside and for a deleted workspace, in the existing matrix. No restricted field, filter or search for Viewers. Pages with equal names and with changes between them. Search plan stays in the workspace. No network connection when an asset is saved |
-| Web         | Forms for each kind of type, changed type with lost fields, conflict, lost answer, filters in the address, nothing shown before the confirmation                                                                                                                                                |
-| Browser     | The journeys below in three browsers, both widths of the sidebar, keyboard, axe in both themes, 320 px and text at 200 %                                                                                                                                                                        |
-| Performance | A repeatable script with 10,000 assets checks plans and rows read, not times, because times depend on the computer                                                                                                                                                                              |
+| Level       | Covers                                                                                                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| API         | Locations, tags and groups (10.5), relationships and several assets (10.7), in the same way                                                      |
+| Web         | Forms for each kind of type, changed type with lost fields, conflict, lost answer, filters in the address, nothing shown before the confirmation |
+| Browser     | The journeys below in three browsers, both widths of the sidebar, keyboard, axe in both themes, 320 px and text at 200 %                         |
+| Performance | A repeatable script with 10,000 assets checks plans and rows read, not times, because times depend on the computer                               |
 
 **Journeys**
 
@@ -968,16 +1043,16 @@ The approved order differs from the first proposal in two places:
 - **Design comes before the grouping, the bulk changes and the relationships.** Their API depends on how they are used, and the prototype was made before these requirements.
 - **Relationships and bulk changes go through all layers in one step, after the inventory works.** Otherwise two phases of API wait for a page, and mistakes are found late.
 
-| Phase                              | Objective                              | Depends on                |
-| ---------------------------------- | -------------------------------------- | ------------------------- |
-| 10.1 Architecture                  | This plan. **Done**                    |                           |
-| 10.2 Database, domain, contracts   | Foundation without endpoints. **Done** | Decisions                 |
-| 10.3 Core API                      | Assets can be managed through the API  | 10.2                      |
-| 10.4 Design                        | Approved prototype                     | 10.1. Can run beside 10.3 |
-| 10.5 Organization API              | Locations, tags, groups, activity      | 10.3, 10.4                |
-| 10.6 Inventory                     | **First usable version**               | 10.4, 10.5                |
-| 10.7 Relationships, several assets | Both, through all layers               | 10.6                      |
-| 10.8 Audit                         | Proof that everything works together   | 10.7                      |
+| Phase                              | Objective                                       | Depends on                |
+| ---------------------------------- | ----------------------------------------------- | ------------------------- |
+| 10.1 Architecture                  | This plan. **Done**                             |                           |
+| 10.2 Database, domain, contracts   | Foundation without endpoints. **Done**          | Decisions                 |
+| 10.3 Core API                      | Assets can be managed through the API. **Done** | 10.2                      |
+| 10.4 Design                        | Approved prototype                              | 10.1. Can run beside 10.3 |
+| 10.5 Organization API              | Locations, tags, groups                         | 10.3, 10.4                |
+| 10.6 Inventory                     | **First usable version**                        | 10.4, 10.5                |
+| 10.7 Relationships, several assets | Both, through all layers                        | 10.6                      |
+| 10.8 Audit                         | Proof that everything works together            | 10.7                      |
 
 **10.2 Database, domain, contracts** — done
 
@@ -988,17 +1063,20 @@ The approved order differs from the first proposal in two places:
 
 - _Database:_ external inventory number. _Domain, contracts:_ its rules, orders for Viewers, refusal of broken Unicode. _Tests:_ all types, more parallel changes. _API, frontend:_ none.
 
-**10.3 Core API**
+**10.3 Core API** — done
 
-- _Database:_ none. _Backend:_ list, details, creating, changing, archiving, restoring, events, the limit of assets, what Viewers see. _Frontend:_ none.
-- _Must enforce:_ the rows with 10.3 in [what guarantees what](#what-guarantees-what), the [limit](#limits), the [external number](#external-inventory-numbers) and [what Viewers see](#permissions).
-- _Tests:_ the matrix of roles, the exact fields for a Viewer, pages, search, parallel changes, repeated requests, no network connection.
-- _Done when_ all of these pass, and the plan of the search stays inside the workspace.
-- _Risk:_ deadlocks between assigning and removing. Tested with real connections.
+- _Database:_ none. _Domain:_ names must be visible and must not contain marks that reverse text, as for workspaces. _Contracts:_ `ChangeAssetArchiveRequest`. _Backend:_ list, details, creating, changing, archiving, restoring, activity, the limit of assets, what Viewers see. _Frontend:_ none.
+- **Different from the plan:** archiving and restoring need the `version`, so that nobody archives an asset that somebody else has just changed. Approved, together with the rate limit and `ASSET_ID_TAKEN` for a repeated creation after a later change.
+
+**10.3.1 Audit of the core API** — done
+
+- _Backend:_ lists inside of `addresses` and cursors with an impossible time get 400 and not 500. A removal of a member that had to wait does not turn back `updatedAt`. _Database, contracts, frontend:_ none.
+- Checked beyond the permanent tests: every character of Unicode against the rules of the database, 400 random combinations of filters, orders and pages against a second implementation, and the history after 540 random operations at the same time.
 
 **10.4 Design**
 
 - _Frontend:_ prototypes below `/dev` only, for the views, both forms, conflicts, selection, relationships and phones. _Database, backend:_ none.
+- _Must cover:_ the [situations that follow from the API](#what-the-api-means-for-pages), such as conflicts, empty lists and lists without a total.
 - _Tests:_ keyboard, themes, 320 px, 200 %.
 - _Done when_ the design is approved, including the default view.
 - _Risk:_ designing for health that does not exist. The prototype gets the states without monitoring first.
@@ -1013,6 +1091,7 @@ The approved order differs from the first proposal in two places:
 **10.6 Inventory**
 
 - _Frontend:_ list, filters, panel and page of an asset, forms, archive, pages for locations and tags, entry in the navigation. _Backend:_ corrections only. _Database:_ none.
+- _Must cover:_ all [situations that follow from the API](#what-the-api-means-for-pages).
 - _Tests:_ journeys 1, 2, 4 to 7, accessibility, both densities.
 - _Done when_ a new user can build and maintain an inventory. This step may be split into the list with details and the forms if it becomes too large.
 - _Risk:_ the largest step.
@@ -1020,6 +1099,7 @@ The approved order differs from the first proposal in two places:
 **10.7 Relationships, several assets**
 
 - _Database:_ none expected. _Backend:_ relationships and `bulk`. _Frontend:_ section Relationships, selection, split and groups.
+- _Decide first:_ when the permission is checked again (TD-30), and what the rate limit counts (TD-31). See the [technical debt](technical-debt.md).
 - _Must enforce:_ no new relationship with an archived asset. Lock both assets by ID with `FOR SHARE` before checking, because the foreign key does not wait for somebody who archives one.
 - _Tests:_ circles at the same time, archiving while relating, all or nothing, journey 3 and 6.
 - _Done when_ both work through the page, and 200 assets change in one request.

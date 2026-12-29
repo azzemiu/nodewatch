@@ -4,7 +4,7 @@ Infrastructure monitoring, incident response and team tasks in one workspace.
 
 Nodewatch is designed for IT teams that maintain services and equipment. When a service goes down, the team should see one incident, who owns the response, and what restored service last time. Engineers can also plan maintenance without reporting an outage.
 
-**Status** — Database design, executable constraints, the monorepo foundation and a local PostgreSQL environment are implemented. The NestJS API provides registration, email verification, sign-in, session management and password recovery, and manages workspaces with their members, roles, owners and invitations. Monitoring is not available yet. The web app has its technical foundation, a design system, session management, a landing page with interactive demonstrations, a system status page, pages for registration, email verification, sign-in and password recovery, and the frame of the application, in which users create workspaces, switch between them, manage members and invitations, change the settings, transfer, delete and restore a workspace, and manage their account. It has no pages for assets, incidents or tasks yet. The monitoring worker is planned.
+**Status** — Database design, executable constraints, the monorepo foundation and a local PostgreSQL environment are implemented. The NestJS API provides registration, email verification, sign-in, session management and password recovery, and manages workspaces with their members, roles, owners and invitations, and their assets. Monitoring is not available yet. The web app has its technical foundation, a design system, session management, a landing page with interactive demonstrations, a system status page, pages for registration, email verification, sign-in and password recovery, and the frame of the application, in which users create workspaces, switch between them, manage members and invitations, change the settings, transfer, delete and restore a workspace, and manage their account. It has no pages for assets, incidents or tasks yet. The monitoring worker is planned.
 
 ## Objectives
 
@@ -121,7 +121,7 @@ The messages that the API sends appear at `http://localhost:8025`. The [email gu
 - [Development guide](docs/development.md)
 - [Workspaces and roles](docs/workspaces.md)
 - [Workspace architecture](docs/workspace-architecture.md)
-- [Asset architecture](docs/assets-architecture.md), with its database and rules implemented and its API and pages planned
+- [Asset architecture](docs/assets-architecture.md), with its database, rules and API implemented and its pages planned
 - [Architecture and incident flow](docs/architecture.md)
 - [Backend](docs/backend.md)
 - [Frontend](docs/frontend.md)

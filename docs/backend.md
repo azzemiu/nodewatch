@@ -59,33 +59,34 @@ Each feature gets a directory in `modules/` with its module, controller, DTOs an
 
 Defaults suit local development. Two settings have none: `NODE_ENV`, which `npm run dev:api` sets, and `AUTH_JWT_SECRET`, which `npm run api:setup` generates. Change settings in `apps/api/.env` or in the shell, which takes precedence. `apps/api/.env.example` lists them all, and the [authentication guide](authentication.md#configuration) describes those that start with `AUTH_`. The [email guide](email.md#configuration) describes `APP_URL`, `MAIL_*` and the lifetimes of links. The API validates everything at startup. It lists all invalid settings by name, without their values, and stops. An invalid `NODE_ENV` is reported alone, because the rules for the others depend on it.
 
-| Variable                                   | Default                                  | Purpose                                                                                                  |
-| ------------------------------------------ | ---------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `NODE_ENV`                                 | None, [required](#environment)           | `development`, `test` or `production`                                                                    |
-| `API_HOST`                                 | `127.0.0.1`                              | Address to listen on. Use `0.0.0.0` inside a container                                                   |
-| `API_PORT`                                 | `3000`                                   | Port to listen on                                                                                        |
-| `API_TRUSTED_PROXY_HOPS`                   | `0`                                      | Number of reverse proxies in front of the API. [Rate limits](authentication.md#rate-limits) depend on it |
-| `API_PREFIX`                               | `api`                                    | First part of every API path                                                                             |
-| `CORS_ORIGIN`                              | `http://localhost:5173`                  | Trusted browser origins, separated by commas. Required in production. A wildcard is rejected             |
-| `LOG_LEVEL`                                | `debug` in development, otherwise `info` | `fatal`, `error`, `warn`, `info`, `debug` or `verbose`                                                   |
-| `SWAGGER_ENABLED`                          | `true` in development, otherwise `false` | Serve the documentation                                                                                  |
-| `DATABASE_POOL_MAX`                        | `10`                                     | Largest number of connections per process                                                                |
-| `DATABASE_CONNECTION_TIMEOUT_MS`           | `5000`                                   | Time to wait for a connection                                                                            |
-| `DATABASE_IDLE_TIMEOUT_MS`                 | `30000`                                  | Time after which an unused connection is closed                                                          |
-| `DATABASE_STATEMENT_TIMEOUT_MS`            | `15000`                                  | Time after which PostgreSQL cancels a statement                                                          |
-| `WORKSPACE_LIMIT_PER_USER`                 | `20`                                     | New workspaces of one account within `AUTH_RATE_LIMIT_WINDOW_SECONDS`                                    |
-| `WORKSPACE_CHANGE_LIMIT_PER_USER`          | `200`                                    | Changes of members and settings by one account, for each endpoint and window                             |
-| `WORKSPACE_MAX_PEOPLE`                     | `200`                                    | Members and pending invitations of one workspace, 1 to 10000                                             |
-| `WORKSPACE_MAX_ASSETS`                     | `10000`                                  | Assets of one workspace, also archived ones. Nothing reads it before the asset API                       |
-| `WORKSPACE_MAX_LOCATIONS`                  | `1000`                                   | Locations of one workspace. As above                                                                     |
-| `WORKSPACE_MAX_TAGS`                       | `200`                                    | Tags of one workspace. As above                                                                          |
-| `INVITATION_TTL_DAYS`                      | `7`                                      | Days until an invitation expires, 1 to 30                                                                |
-| `INVITATION_RESEND_COOLDOWN`               | `60`                                     | Seconds between two invitations of one workspace to one address, 60 to 3600                              |
-| `INVITATION_LIMIT_PER_USER`                | `20`                                     | Invitations sent by one account within `AUTH_RATE_LIMIT_WINDOW_SECONDS`                                  |
-| `INVITATION_LIMIT_PER_WORKSPACE`           | `50`                                     | Invitations sent by one workspace within the same window                                                 |
-| `INVITATION_RECIPIENT_LIMIT_PER_WORKSPACE` | `5`                                      | Invitations of one workspace to one address within 24 hours                                              |
-| `INVITATION_RECIPIENT_LIMIT`               | `20`                                     | Invitations of all workspaces to one address within 24 hours                                             |
-| `INVITATION_CONFIRMATION_MAX_AGE_DAYS`     | `90`                                     | Oldest confirmation of an address that is enough to answer invitations without the link                  |
+| Variable                                   | Default                                  | Purpose                                                                                                                                  |
+| ------------------------------------------ | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                                 | None, [required](#environment)           | `development`, `test` or `production`                                                                                                    |
+| `API_HOST`                                 | `127.0.0.1`                              | Address to listen on. Use `0.0.0.0` inside a container                                                                                   |
+| `API_PORT`                                 | `3000`                                   | Port to listen on                                                                                                                        |
+| `API_TRUSTED_PROXY_HOPS`                   | `0`                                      | Number of reverse proxies in front of the API. [Rate limits](authentication.md#rate-limits) depend on it                                 |
+| `API_PREFIX`                               | `api`                                    | First part of every API path                                                                                                             |
+| `CORS_ORIGIN`                              | `http://localhost:5173`                  | Trusted browser origins, separated by commas. Required in production. A wildcard is rejected                                             |
+| `LOG_LEVEL`                                | `debug` in development, otherwise `info` | `fatal`, `error`, `warn`, `info`, `debug` or `verbose`                                                                                   |
+| `SWAGGER_ENABLED`                          | `true` in development, otherwise `false` | Serve the documentation                                                                                                                  |
+| `DATABASE_POOL_MAX`                        | `10`                                     | Largest number of connections per process                                                                                                |
+| `DATABASE_CONNECTION_TIMEOUT_MS`           | `5000`                                   | Time to wait for a connection                                                                                                            |
+| `DATABASE_IDLE_TIMEOUT_MS`                 | `30000`                                  | Time after which an unused connection is closed                                                                                          |
+| `DATABASE_STATEMENT_TIMEOUT_MS`            | `15000`                                  | Time after which PostgreSQL cancels a statement                                                                                          |
+| `WORKSPACE_LIMIT_PER_USER`                 | `20`                                     | New workspaces of one account within `AUTH_RATE_LIMIT_WINDOW_SECONDS`                                                                    |
+| `WORKSPACE_CHANGE_LIMIT_PER_USER`          | `200`                                    | Changes of members and settings by one account, for each endpoint and window                                                             |
+| `WORKSPACE_MAX_PEOPLE`                     | `200`                                    | Members and pending invitations of one workspace, 1 to 10000                                                                             |
+| `ASSET_CHANGE_LIMIT_PER_USER`              | `2000`                                   | Changes of assets by one account, for all endpoints together, within the same window. See [how it counts](authentication.md#rate-limits) |
+| `WORKSPACE_MAX_ASSETS`                     | `10000`                                  | Assets of one workspace, also archived ones. A lower value keeps what exists                                                             |
+| `WORKSPACE_MAX_LOCATIONS`                  | `1000`                                   | Locations of one workspace. Nothing creates them yet                                                                                     |
+| `WORKSPACE_MAX_TAGS`                       | `200`                                    | Tags of one workspace. As above                                                                                                          |
+| `INVITATION_TTL_DAYS`                      | `7`                                      | Days until an invitation expires, 1 to 30                                                                                                |
+| `INVITATION_RESEND_COOLDOWN`               | `60`                                     | Seconds between two invitations of one workspace to one address, 60 to 3600                                                              |
+| `INVITATION_LIMIT_PER_USER`                | `20`                                     | Invitations sent by one account within `AUTH_RATE_LIMIT_WINDOW_SECONDS`                                                                  |
+| `INVITATION_LIMIT_PER_WORKSPACE`           | `50`                                     | Invitations sent by one workspace within the same window                                                                                 |
+| `INVITATION_RECIPIENT_LIMIT_PER_WORKSPACE` | `5`                                      | Invitations of one workspace to one address within 24 hours                                                                              |
+| `INVITATION_RECIPIENT_LIMIT`               | `20`                                     | Invitations of all workspaces to one address within 24 hours                                                                             |
+| `INVITATION_CONFIRMATION_MAX_AGE_DAYS`     | `90`                                     | Oldest confirmation of an address that is enough to answer invitations without the link                                                  |
 
 ### Environment
 
@@ -399,7 +400,28 @@ Lock an account before a workspace, and a workspace before any other row. Do not
 
 ### History
 
-`WorkspaceEventsService.record` adds an entry to the history of a workspace and needs the transaction of the change. Add each new event with its exact metadata to the type `WorkspaceEvent`. It must not contain secrets, email addresses, names of people or request bodies. There is no endpoint that reads the history yet.
+`WorkspaceEventsService.record` adds an entry to the history of a workspace and needs the transaction of the change. Add each new event with its exact metadata to the type `WorkspaceEvent`. It must not contain secrets, email addresses, names of people or request bodies. Only the [history of an asset](#assets) can be read.
+
+## Assets
+
+The [asset architecture](assets-architecture.md#api) explains the rules, errors and transactions. Below `/api/v1/workspaces/:workspaceId`:
+
+| Endpoint                        | Permission       | Answer                                                             |
+| ------------------------------- | ---------------- | ------------------------------------------------------------------ |
+| `GET /assets`                   | `workspace:view` | One page, with search, filters and order                           |
+| `POST /assets`                  | `assets:manage`  | 201 with the asset, or 200 when the same request created it before |
+| `GET /assets/:assetId`          | `workspace:view` | The asset, also when it is archived                                |
+| `PATCH /assets/:assetId`        | `assets:manage`  | The changed asset. Needs its `version`                             |
+| `POST /assets/:assetId/archive` | `assets:manage`  | The archived asset. Needs its `version`                            |
+| `POST /assets/:assetId/restore` | `assets:manage`  | The restored asset. Needs its `version`                            |
+| `GET /assets/:assetId/activity` | `workspace:view` | One page of the history, the newest first                          |
+
+Without `assets:view-details`, `details` is `null` everywhere, the search uses only the name and the inventory number, and filters by location and tag answer `403 PERMISSION_DENIED`.
+
+- **New columns** reach an answer only through `asset-rows.ts`. Decide there whether they belong to the overview or to the details, and add them to `ASSET_FIELD_PERMISSIONS` and to the test of exact fields.
+- **New filters** need an entry in `ASSET_FILTER_PERMISSIONS` and in `conditions` of `asset-query.ts`. Every condition names the `workspaceId`, also inside of a subquery.
+- **Other changes of assets** go through the same steps as `AssetsService.update`: lock the membership and then the asset, compare states with `assetChangeEvents`, add 1 to `version`, and record the events in the same transaction.
+- Saving an asset never connects to its addresses.
 
 ## Health endpoints
 

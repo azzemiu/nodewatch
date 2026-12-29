@@ -1,6 +1,6 @@
 # @nodewatch/shared
 
-Contracts exchanged between the web app, API and worker. It currently contains the types of the health, authentication and workspace endpoints and of error responses, and those of the planned [asset endpoints](../../docs/assets-architecture.md#api).
+Contracts exchanged between the web app, API and worker. It currently contains the types of the health, authentication, workspace and asset endpoints and of error responses, and those of the planned endpoints for locations, tags and relationships of [assets](../../docs/assets-architecture.md#api).
 
 **Assets have two kinds of information.** `AssetOverview` and `AssetReference` are for every member, also Viewers. `AssetDetails`, `AssetListDetails` and `RelationshipResponse` need `assets:view-details`. Never move a field from the second kind to the first, and never make it optional there. TypeScript accepts objects with more fields than a contract has, so the API must build answers field by field. The [guide](../../docs/assets-architecture.md#permissions) explains the rules. The API's DTO classes implement them, so a difference is a compile error.
 

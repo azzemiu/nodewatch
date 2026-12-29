@@ -153,7 +153,7 @@ flowchart TD
 
 ### Permission matrix
 
-The matrix is approved and implemented in `packages/domain`. The permissions for assets, monitors, incidents, tasks and comments have no endpoints yet.
+The matrix is approved and implemented in `packages/domain`. The permissions for monitors, incidents, tasks and comments have no endpoints yet.
 
 | Action                                            | Permission            | Owner | Admin | Member | Viewer |
 | ------------------------------------------------- | --------------------- | ----- | ----- | ------ | ------ |
@@ -276,7 +276,7 @@ All changes of members, roles, ownership and invitations, renaming and deletion 
 - **Changes with a password** use `ReauthenticationService.withPassword`, which locks the account, and then `WorkspaceAccessService.lock` in the same transaction.
 - **For the phase that adds tasks:** the triggers lock the new assignee with `FOR SHARE`. Assign work before changing other rows of tasks in a transaction, or lock the membership first. Otherwise a removal at the same time can cause a deadlock, which PostgreSQL ends with an error.
 - **Tested on PostgreSQL 17 with separate connections:** transfers against transfers, removals and role changes, an Admin who is demoted or removed while their own changes wait, assignments before and after a removal or demotion, and deletions against recoveries and changes. After each, the tests replay the history and compare it with the memberships.
-- Ordinary requests that have passed the guard may finish while a removal happens. Every later request is refused.
+- Ordinary requests that have passed the guard may finish while a removal, a change of the role or a deletion of the workspace happens. Every later request is refused. For assets, [tests](assets-architecture.md#transactions) hold a change back for each of the three.
 
 ### Migration
 

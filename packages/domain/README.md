@@ -13,7 +13,7 @@ Business rules used by the API and later by the worker. The web application read
 | `needsFreshConfirmation`          | Whether an invitation needs a newer proof of the address |
 | `isRecentConfirmation`            | Whether the proof of an address is recent enough         |
 
-`src/assets` contains the rules for [assets](../../docs/assets-architecture.md). No endpoint calls them yet, except that the API uses the types of the events.
+`src/assets` contains the rules for [assets](../../docs/assets-architecture.md). The API calls them for assets. Those of locations, tags and relationships wait for their endpoints.
 
 | File                     | Decides                                                    |
 | ------------------------ | ---------------------------------------------------------- |

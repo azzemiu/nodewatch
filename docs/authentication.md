@@ -215,7 +215,7 @@ CORS allows credentials for the configured origins only. A wildcard is rejected 
 
 ## Rate limits
 
-Attempts are counted within a window of 15 minutes. A blocked client can try again when the window has passed. Accounts are never locked permanently.
+The window is 15 minutes (`AUTH_RATE_LIMIT_WINDOW_SECONDS`, 900). It is not a fixed quarter of an hour: each attempt counts for 15 minutes from its own time. The first attempt above the limit starts a block of another 15 minutes, and further ones do not extend it. Afterwards the counter begins at zero. The answer is 429, and `Retry-After` contains the remaining seconds. Accounts are never locked permanently.
 
 | Endpoint                                | Limit per window                                                      |
 | --------------------------------------- | --------------------------------------------------------------------- |
